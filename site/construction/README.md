@@ -82,3 +82,7 @@ oracles, keyboard interaction, selection, isolation, exploded/source separation,
 export/import round-trip, rejection controls, mobile layout, rendered pixels and
 console/network errors. Screenshots and the machine-readable receipt are retained
 as CI artifacts. They are generated UI observations, not synthesized images.
+
+## Pinned viewer runtime policy
+
+The construction page permits WebAssembly execution required by the pinned same-origin model-viewer runtime with the scoped CSP token `wasm-unsafe-eval`. Inline script and JavaScript string evaluation remain blocked; no third-party script or connect origin is added. The actual browser witness proves minimal WASM compilation and rejects JavaScript Function evaluation. Model bytes are fetched only after the user chooses 3D, even though the selected model loads eagerly once requested.

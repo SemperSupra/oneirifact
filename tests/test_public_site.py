@@ -29,8 +29,8 @@ class PublicSiteTests(unittest.TestCase):
 
     def test_static_showcase_only(self):
         names={p.name for p in SITE.iterdir()}
-        self.assertTrue({'anatomy','index.html','motion'} <= names)
-        self.assertTrue(names <= {'anatomy','gallery','index.html','inspect','morph','motion','human'})
+        self.assertTrue({'anatomy','construction','index.html','motion'} <= names)
+        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human'})
         self.assertTrue((SITE / "index.html").is_file())
         self.assertFalse((SITE / "index.html").is_symlink())
         self.assertIn("Browser research previews available", self.parser.text)
@@ -78,6 +78,7 @@ class PublicSiteTests(unittest.TestCase):
             "https://github.com/SemperSupra/oneirifact",
             "https://github.com/SemperSupra/oneirifact/issues",
             "anatomy/",
+            "construction/",
             "morph/",
             "motion/",
         } | {f"gallery/{p}{ext}" for p in profiles for ext in (".png",".blend",".glb",".json")} | {f"inspect/{p}.html" for p in profiles} | {"inspect/index.html","inspect/specs.json.html","inspect/pavilion.py.html","inspect/export_gallery.py.html","inspect/bearing.py.html"})

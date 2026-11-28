@@ -1,0 +1,21 @@
+{
+  "schema": "oneirifact.construction-browser-source-lock/v1",
+  "public_source_commit": "87c7efaed752f6d0492e71805df72c7f180b94f5",
+  "files": {
+    "fixtures/brick_bridge/spec.json": "fb594294eb7b5f87e2b1a376a8ce17265354a434c544a2c875ad0cd5d0348085",
+    "fixtures/brick_bridge/assembly-plan.json": "0381f7e579069264c94d2c8f50bae4290b0399450d21bfc4abfb05eb288e9bff",
+    "fixtures/brick_bridge/components/brick_8x2.json": "28d3441df13bb8f05413e6970c60ba49cf34a8e1f91c145f850b577ccdcc8d6b",
+    "fixtures/brick_bridge/components/brick_2x2.json": "43196e19fbe25a9c14326d0bff7f3fb276fde8061631365431e27c3758caf830",
+    "fixtures/log_cabin/spec.json": "32ec105c69f255c65ee3c683bab66207fefa53f2f02ec4f381df3cb5038dd533",
+    "fixtures/log_cabin/assembly-plan.json": "b3f639539423dbac03a478d57c9cf43d252882bc2ea7784d55e09159b01f2551",
+    "fixtures/log_cabin/components/notched_log.json": "59c2af6b060f11b8a41851841ac2c661e5a2125cc042ce63df26cc0a84f36bf4",
+    "fixtures/log_cabin/components/roof_panel.json": "35253674d9cb389a08370d899e31e541897815364852ae479c8a93dcce65fc6a",
+    "fixtures/rod_hub_frame/spec.json": "c345a9acd6830846d362e958b180a7b8bd25b5430845a6236a7850b3ed8b5371",
+    "fixtures/rod_hub_frame/assembly-plan.json": "9a8bdeb9009fe0ab32973d1f346fd690c32e835015ccc03ae924a79d917fc562",
+    "fixtures/rod_hub_frame/components/socket_hub_0.json": "e4e659f57d650737f713c3edb9ee10fb83d430000d9f1f4fb5a77eaccbc52af9",
+    "fixtures/rod_hub_frame/components/frame_rod.json": "87f44a1ae193ef75085b5ad36c55472632b1985974f0839c44ff68847d899ef9",
+    "fixtures/rod_hub_frame/components/socket_hub_1.json": "c9b0e61f2852737d6e3c1a72f046c0c8e8229481119da57097bbcd42358d7e4f",
+    "fixtures/rod_hub_frame/components/socket_hub_3.json": "111a837dcf605856bc283bc9ee0898664ec9ea15ebb028e870f9665ba8c1e171",
+    "fixtures/rod_hub_frame/components/socket_hub_2.json": "e9cf45043ec25409b9c0a4ad1c4feebd3b1527a67094438bafe3f37064c8ca6b"
+  }
+}

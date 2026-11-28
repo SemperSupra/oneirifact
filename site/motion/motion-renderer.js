@@ -1,5 +1,6 @@
 /* Original WebGL2 display: all three skin sets, with a GPU readback qualification hook. */
 import {IDENTITY,multiply} from './motion-runtime.js';
+import {assertRigidAnatomyPose} from './anatomy-motion.js';
 const VERTEX=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -11,6 +12,7 @@ layout(location=5) in vec4 weights1;
 layout(location=6) in vec4 joints2;
 layout(location=7) in vec4 weights2;
 uniform bool skinned;
+uniform bool rigidAnatomy;
 uniform sampler2D boneMatrices;
 uniform mat4 nodeMatrix;
 uniform mat4 viewProjection;
@@ -20,7 +22,7 @@ mat4 bone(float index){int j=int(index);return mat4(texelFetch(boneMatrices,ivec
 mat4 group(vec4 joints,vec4 weights){return weights.x*bone(joints.x)+weights.y*bone(joints.y)+weights.z*bone(joints.z)+weights.w*bone(joints.w);}
 void main(){
   mat4 m=nodeMatrix;
-  if(skinned)m=group(joints0,weights0)+group(joints1,weights1)+group(joints2,weights2);
+  if(skinned){if(rigidAnatomy)m=bone(joints0.x);else m=group(joints0,weights0)+group(joints1,weights1)+group(joints2,weights2);}
   worldPosition=(m*vec4(position,1.0)).xyz;
   worldNormal=normalize(mat3(m)*normal);
   gl_Position=viewProjection*vec4(worldPosition,1.0);
@@ -45,7 +47,7 @@ export class MotionRenderer{
     this.canvas=canvas;this.model=model;const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl)throw Error('WebGL2 is unavailable. The rendered video and native downloads remain available.');this.gl=gl;this.resources=[];
     const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};
     const p=gl.createProgram(),vs=compile(gl.VERTEX_SHADER,VERTEX),fs=compile(gl.FRAGMENT_SHADER,FRAGMENT);gl.attachShader(p,vs);gl.attachShader(p,fs);gl.transformFeedbackVaryings(p,['worldPosition'],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(p);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));this.program=p;
-    this.uniforms=Object.fromEntries(['skinned','boneMatrices','nodeMatrix','viewProjection','baseColor'].map(k=>[k,gl.getUniformLocation(p,k)]));
+    this.uniforms=Object.fromEntries(['skinned','rigidAnatomy','boneMatrices','nodeMatrix','viewProjection','baseColor'].map(k=>[k,gl.getUniformLocation(p,k)]));
     if(gl.getParameter(gl.MAX_VERTEX_ATTRIBS)<8||gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)<1)throw Error('Full-weight shader limits are unavailable on this device.');
     const attribute=(index,width,data)=>{const b=gl.createBuffer();this.resources.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,width,gl.FLOAT,false,0,0)};
     this.draws=model.meshes.map(m=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);attribute(0,3,m.position);attribute(1,3,m.normals);for(let i=0;i<3;i++){attribute(2+i*2,4,m.joints[i]||new Float32Array(m.count*4));attribute(3+i*2,4,m.weights[i]||new Float32Array(m.count*4))}
@@ -58,11 +60,13 @@ export class MotionRenderer{
   }
   attachAnatomy(binding){
     if(!binding?.meshes?.length)throw Error('No derived anatomical meshes were supplied.');
+    assertRigidAnatomyPose(this.model,binding);
     const g=this.gl,resources=[],draws=[];
     // The overlay owns separate buffers. Original geometry, palettes and camera are untouched.
     try{
       for(const m of binding.meshes){
         if(!Number.isInteger(m.skin)||!this.model.skins[m.skin]||m.position.length!==m.count*3||m.normals.length!==m.position.length||m.weightSets<1||m.weightSets>3)throw Error('Invalid anatomical display binding.');
+        for(let v=0;v<m.count;v++)if(m.weights[0][v*4]!==1||m.weights[0][v*4+1]!==0||m.weights[0][v*4+2]!==0||m.weights[0][v*4+3]!==0)throw Error('Rigid reference structure has nonrigid skin weights.');
         const vao=g.createVertexArray();const draw={vao,count:m.indices.length};draws.push(draw);g.bindVertexArray(vao);
         const attr=(index,width,data)=>{const b=g.createBuffer();resources.push(b);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),g.STATIC_DRAW);g.enableVertexAttribArray(index);g.vertexAttribPointer(index,width,g.FLOAT,false,0,0)};
         attr(0,3,m.position);attr(1,3,m.normals);
@@ -90,8 +94,8 @@ export class MotionRenderer{
     for(const part of m.parts)if(this.anatomyPartSelection.has(m.actorIndex+':'+part.id))g.drawElements(g.TRIANGLES,part.indexCount,g.UNSIGNED_INT,part.firstIndex*4);
   }
   setExteriorMode(mode){if(!['solid','ghost','hidden'].includes(mode))throw Error('Unknown exterior display mode.');this.exteriorMode=mode;this.draw()}
-  bindAnatomyMesh(i,vp){const g=this.gl,m=this.anatomy.meshes[i],u=this.uniforms;g.bindVertexArray(this.anatomyDraws[i].vao);g.uniform1i(u.skinned,true);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(IDENTITY));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
-  upload(){const g=this.gl;this.model.palettes.forEach((p,i)=>{g.bindTexture(g.TEXTURE_2D,this.textures[i]);g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,p.length/16,g.RGBA,g.FLOAT,p)})}
+  bindAnatomyMesh(i,vp){const g=this.gl,m=this.anatomy.meshes[i],u=this.uniforms;g.bindVertexArray(this.anatomyDraws[i].vao);g.uniform1i(u.skinned,true);g.uniform1i(u.rigidAnatomy,true);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(IDENTITY));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
+  upload(){if(this.anatomy)assertRigidAnatomyPose(this.model,this.anatomy);const g=this.gl;this.model.palettes.forEach((p,i)=>{g.bindTexture(g.TEXTURE_2D,this.textures[i]);g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,p.length/16,g.RGBA,g.FLOAT,p)})}
   pose(name,time){this.model.pose(name,time);this.upload();this.draw()}
   frame(includeContext=false){const useSkins=!includeContext&&this.model.meshes.some(m=>m.skin!==undefined);this.frameScope=useSkins?'actors':'scene';const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let m=0;m<this.model.meshes.length;m++){if(useSkins&&this.model.meshes[m].skin===undefined)continue;const v=this.model.vertices(m);for(let i=0;i<v.length;i++) {const k=i%3;lo[k]=Math.min(lo[k],v[i]);hi[k]=Math.max(hi[k],v[i])}}
     this.target=lo.map((x,i)=>(x+hi[i])/2);
@@ -100,7 +104,7 @@ export class MotionRenderer{
     this.distance=required*1.12;this.followOrigin=this.rootPosition();this.followTarget=[...this.target];this.draw();}
   rootPosition(){const s=this.model.skins[0];if(!s)return [0,0,0];const a=this.model.worlds[s.joints[0]];return [a[12],a[13],a[14]]}
   matrix(){if(this.follow){const r=this.rootPosition();this.target=this.followTarget.map((x,i)=>x+r[i]-this.followOrigin[i])}const [x,y,z]=this.target,r=this.distance,e=this.elevation,a=this.azimuth;return multiply(perspective(this.canvas.width/this.canvas.height),lookAt([x+r*Math.cos(e)*Math.sin(a),y+r*Math.sin(e),z+r*Math.cos(e)*Math.cos(a)],this.target))}
-  bindMesh(i,vp){const g=this.gl,m=this.model.meshes[i],u=this.uniforms;g.bindVertexArray(this.draws[i].vao);g.uniform1i(u.skinned,m.skin!==undefined);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(this.model.worlds[m.node]));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,m.skin===undefined?this.rigidTexture:this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
+  bindMesh(i,vp){const g=this.gl,m=this.model.meshes[i],u=this.uniforms;g.bindVertexArray(this.draws[i].vao);g.uniform1i(u.skinned,m.skin!==undefined);g.uniform1i(u.rigidAnatomy,false);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(this.model.worlds[m.node]));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,m.skin===undefined?this.rigidTexture:this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
   draw(){
     if(!this.gl||!this.target)return;const g=this.gl,c=this.canvas,ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(c.clientWidth*ratio)),h=Math.max(1,Math.round(c.clientHeight*ratio));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     g.viewport(0,0,w,h);g.clearColor(.055,.078,.095,1);g.depthMask(true);g.disable(g.BLEND);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(this.program);const vp=this.matrix();

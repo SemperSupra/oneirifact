@@ -181,7 +181,7 @@ try{
   function call(method,params={}){return new Promise((r,j)=>{const n=++id;pending.set(n,[r,j]);ws.send(JSON.stringify({id:n,method,params}));setTimeout(()=>{if(pending.delete(n))j(Error('CDP timeout '+method));},60000).unref();});}
   cdp=call;
   async function value(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
-  async function until(expression){for(let i=0;i<400;i++){try{if(await value(expression))return;}catch{}await delay(150);}throw Error('Browser state timeout: '+expression);}
+  async function until(expression,timeoutMs=60000){const deadline=Date.now()+timeoutMs;do{try{if(await value(expression))return;}catch{}await delay(150);}while(Date.now()<deadline);throw Error('Browser state timeout after '+timeoutMs+' ms: '+expression);}
   async function screenshot(name){const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(out,'human-'+name+'.png'),Buffer.from(shot.data,'base64'));}
   async function navSnapshot(route){const x=await value(`(()=>{const routes=['anatomy','morph','motion'];const navs=[...document.querySelectorAll('nav')];const nav=navs.find(n=>routes.every(r=>[...n.querySelectorAll('a')].some(a=>new URL(a.href).pathname.endsWith('/'+r+'/'))));if(!nav)throw Error('Shared human-demo navigation missing');const links=[...nav.querySelectorAll('a')].filter(a=>routes.some(r=>new URL(a.href).pathname.endsWith('/'+r+'/')));const active=links.filter(a=>a.getAttribute('aria-current')==='page');return {route:${JSON.stringify(route)},label:nav.getAttribute('aria-label'),links:links.map(a=>({text:a.textContent.trim(),path:new URL(a.href).pathname,current:a.getAttribute('aria-current')})),active:active.map(a=>new URL(a.href).pathname),overflow:document.documentElement.scrollWidth>innerWidth+1}})()`);assert.equal(x.active.length,1,'Exactly one current human demo');assert(x.active[0].endsWith('/'+route+'/'));assert(!x.overflow,'Horizontal overflow');report.navigation.push(x);return x;}
   await call('Page.enable');await call('Runtime.enable');await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'motion/'});
@@ -230,10 +230,44 @@ try{
     // A source-rest miss or an actor/palette misbinding must not be masked by a
     // renderer-only comparison. Deliberately corrupt the actual GPU palette.
     if(!report.negative_controls.length){const negative=await value("(()=>{const r=motionStudio.state.renderer,old=r.model.palettes.map(p=>p.slice()),skin=r.anatomy.layers[0].skinIndex??r.anatomy.layers[0].skin;for(let j=0;j<r.model.palettes[skin].length;j+=16)r.model.palettes[skin][j+12]+=.02;r.upload();let bad;try{bad=__independentAnatomyCheck(false)}finally{r.model.palettes=old;r.upload();r.draw();}return {name:'actual_GPU_palette_translation_corruption',maximum_error_m:bad.maximum_error_m,detected:bad.maximum_error_m>.005}})()");assert(negative.detected,'Independent anatomy oracle did not detect corrupt GPU palette');report.negative_controls.push(negative);}
-    await value("(()=>{const t=document.getElementById('seek');t.value='0';t.dispatchEvent(new Event('input'));document.getElementById('play').click()})()");await delay(150);const t0=await value('motionStudio.state.time');
-    await value("(()=>{const id=motionStudio.state.renderer.anatomy.layers.find(m=>m.system!=='skin').system;motionStudio.setAnatomySystem(id,false);window.__toggledSystem=id})()");assert(await value('motionStudio.state.playing'),'Filter stopped playback');await delay(150);const t1=await value('motionStudio.state.time');assert(t1>t0,'Filter restarted or stalled time');
-    await value("motionStudio.setAnatomySystem(window.__toggledSystem,true);document.getElementById('play').click();document.getElementById('studio').scrollIntoView({block:'start',behavior:'instant'})");
-    await screenshot(c.id+'-anatomy');report.cases.push({id:c.id,inventory,census,hidden_seek_replay:hiddenReplay,structure_selection:structureSelection,bind_rest:rest,samples,masks,continuous_filtering:{time_before_s:t0,time_after_s:t1,playing_preserved:true}});console.log('HUMAN_SYSTEMS_CASE_PASS',c.id,inventory.parts,samples.reduce((m,s)=>Math.max(m,s.maximum_error_m),0));
+    // The software GPU need not produce a frame in a fixed 150 ms interval. Prove
+    // exact synchronous invariance, then wait for the actual animation clock.
+    // Looping separates short-clip completion from a filter-induced stop; the
+    // elapsed RAF clock still predicts the precise time, including a wrap.
+    await value(`(()=>{
+      const s=motionStudio.state,loop=document.getElementById('loop'),seek=document.getElementById('seek');
+      if(s.playing)throw Error('Playback test must begin paused');
+      window.__continuousPlayback={originalLoop:loop.checked};loop.checked=true;
+      seek.value='0';seek.dispatchEvent(new Event('input'));document.getElementById('play').click();
+      __continuousPlayback.started={time:s.time,frameClockMs:s.last,wallMs:performance.now()};
+    })()`);
+    await until('motionStudio.state.playing && motionStudio.state.last>__continuousPlayback.started.frameClockMs',20000);
+    await value(`(()=>{
+      const s=motionStudio.state,r=s.renderer,id=r.anatomy.layers.find(m=>m.system!=='skin').system;
+      const camera=()=>[...r.matrix(),...r.target,r.distance,r.azimuth,r.elevation];
+      const before={time:s.time,frameClockMs:s.last,wallMs:performance.now(),camera:camera()};
+      if(!s.playing)throw Error('Playback was not active before filtering');
+      motionStudio.setAnatomySystem(id,false);
+      if(!s.playing||s.time!==before.time||s.last!==before.frameClockMs)throw Error('Hiding a system changed the active player or clock');
+      if(camera().some((v,i)=>v!==before.camera[i]))throw Error('Hiding a system changed the active camera');
+      __continuousPlayback.hidden={...before,id};
+    })()`);
+    try{await until('motionStudio.state.playing && motionStudio.state.last>__continuousPlayback.hidden.frameClockMs && motionStudio.state.time!==__continuousPlayback.hidden.time',20000);}
+    catch(e){const diagnostic=await value('({probe:__continuousPlayback,playing:motionStudio.state.playing,time:motionStudio.state.time,frameClockMs:motionStudio.state.last,wallMs:performance.now()})');throw Error('Filtered playback did not advance: '+JSON.stringify(diagnostic)+'; '+e);}
+    const continuousFiltering=await value(`(()=>{
+      const s=motionStudio.state,r=s.renderer,b=__continuousPlayback.hidden;
+      const time=s.time,frameClockMs=s.last,wallMs=performance.now(),speed=Number(document.getElementById('speed').value),duration=s.clip.duration_s;
+      const predictedTime=(b.time+(frameClockMs-b.frameClockMs)/1000*speed)%duration;
+      if(!s.playing||Math.abs(time-predictedTime)>1e-8)throw Error('Filter reset or altered elapsed animation time: '+JSON.stringify({time,predictedTime,b,frameClockMs}));
+      const camera=[...r.matrix(),...r.target,r.distance,r.azimuth,r.elevation];
+      motionStudio.setAnatomySystem(b.id,true);
+      if(!s.playing||s.time!==time||s.last!==frameClockMs)throw Error('Revealing a system changed the active player or clock');
+      if([...r.matrix(),...r.target,r.distance,r.azimuth,r.elevation].some((v,i)=>v!==camera[i]))throw Error('Revealing a system changed the active camera');
+      document.getElementById('play').click();document.getElementById('loop').checked=__continuousPlayback.originalLoop;
+      document.getElementById('studio').scrollIntoView({block:'start',behavior:'instant'});
+      return {system:b.id,time_before_s:b.time,time_after_s:time,predicted_time_s:predictedTime,frame_clock_delta_ms:frameClockMs-b.frameClockMs,elapsed_wall_ms:wallMs-b.wallMs,first_frame_wait_ms:b.wallMs-__continuousPlayback.started.wallMs,wait_bound_ms:20000,playing_preserved:true,clock_preserved_at_both_toggles:true,camera_preserved_at_both_toggles:true};
+    })()`);
+    await screenshot(c.id+'-anatomy');report.cases.push({id:c.id,inventory,census,hidden_seek_replay:hiddenReplay,structure_selection:structureSelection,bind_rest:rest,samples,masks,continuous_filtering:continuousFiltering});console.log('HUMAN_SYSTEMS_CASE_PASS',c.id,inventory.parts,samples.reduce((m,s)=>Math.max(m,s.maximum_error_m),0),JSON.stringify(continuousFiltering));
   }
   // Atlas system changes retain actual full-donor camera values, even for small
   // organs. This catches model-viewer's per-src auto framing/clamping behavior.

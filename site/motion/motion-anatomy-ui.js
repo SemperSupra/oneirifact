@@ -1,10 +1,10 @@
 /* The anatomical overlay shares motion time, never visibility-dependent transforms. */
 const $=id=>document.getElementById(id);
-const names={skin:'Atlas exterior / skin',skeletal:'Skeleton',muscular:'Muscles',connective:'Connective tissue',vascular:'Blood vessels',neural:'Nervous system',lymphatic:'Lymphatic system',reproductive:'Reproductive anatomy',respiratory:'Respiratory system',digestive:'Digestive system',urinary:'Urinary system',endocrine:'Endocrine system',sensory:'Sensory organs',cardiac:'Heart',other:'Other / unclassified'};
+const names={skin:'Atlas skin · rigid reference',skeletal:'Skeleton',muscular:'Muscles',connective:'Connective tissue',vascular:'Blood vessels',neural:'Nervous system',lymphatic:'Lymphatic system',reproductive:'Reproductive anatomy',respiratory:'Respiratory system',digestive:'Digestive system',urinary:'Urinary system',endocrine:'Endocrine system',sensory:'Sensory organs',cardiac:'Heart',other:'Other / unclassified'};
 export function createAnatomyControls({state,load3d}){
   let generation=0,pending=null,receiptURL=null,taxonomyPromise=null;
   const referenceCache=new Map();
-  const readyText='Reference anatomy follows the activity. Filters preserve scale, position and time. Body fit is approximate; tissue mechanics are not simulated.';
+  const readyText='Reference structures follow the activity with their individual shapes preserved. Filters preserve scale, position and time. Fit and connections between structures are approximate; soft-tissue deformation is not simulated.';
   async function taxonomy(){if(!taxonomyPromise)taxonomyPromise=fetch(new URL('../human/anatomy-taxonomy.json',location.href)).then(r=>{if(!r.ok)throw Error('Anatomical classification unavailable.');return r.json()}).catch(e=>{taxonomyPromise=null;throw e});return taxonomyPromise}
   const message=(text,error=false)=>{$('anatomy-status').textContent=text;$('anatomy-status').dataset.state=error?'error':'ready'};
   function refreshMode(){$('anatomy-controls').hidden=!state.renderer?.anatomy||state.mode!=='3d';$('anatomy-mode-note').hidden=state.mode==='3d'}
@@ -22,9 +22,10 @@ export function createAnatomyControls({state,load3d}){
   function updateSelection(){const r=state.renderer;if(!r?.anatomy)return;const visible=[...r.systemVisibility].filter(([,v])=>v).length;$('anatomy-selected').textContent=visible+' of '+r.systemVisibility.size+' available systems shown';message(!visible&&r.exteriorMode==='hidden'?'All anatomical systems and the model exterior are hidden. Select a system or show the exterior to see the body.':readyText)}
   function renderControls(){
     const r=state.renderer;
+    $('view-label').textContent=r.model.parametricReceipt?'Reference anatomy · customized body':'Reference anatomy · source motion';
     $('anatomy-systems').replaceChildren(...[...r.systemVisibility.keys()].map(id=>{const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');input.type='checkbox';input.value=id;input.checked=r.systemVisibility.get(id);input.dataset.system=id;input.addEventListener('change',()=>setAnatomySystem(id,input.checked));span.textContent=names[id]||id;label.append(input,span);return label}));
     const parts=r.anatomy.meshes.reduce((n,m)=>n+(m.sourceIds?.length||m.parts?.length||0),0);
-    $('anatomy-coverage').textContent=state.selected.actors.length+' actor'+(state.selected.actors.length===1?'':'s')+' · '+parts.toLocaleString()+' reference elements · incomplete source anatomy. The atlas exterior is a separate reference surface.';
+    $('anatomy-coverage').textContent=state.selected.actors.length+' actor'+(state.selected.actors.length===1?'':'s')+' · '+parts.toLocaleString()+' reference elements · incomplete source anatomy. Atlas skin is an unarticulated reference shell. The Model exterior control shows the moving human.';
     $('anatomy-report').hidden=false;
     setExteriorMode('ghost');$('anatomy-part-search').value='';listParts();setAnatomyPartSelection(null);updateSelection();refreshMode();
   }

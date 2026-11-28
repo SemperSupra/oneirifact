@@ -125,3 +125,23 @@ filter draw masks, hidden seek/replay, source preservation, negative palette
 corruption, static donor frames and all three navigation surfaces.
 `.github/workflows/r258-human-systems.yml` executes this on the exact public
 PR head; the main showcase gate repeats it before deployment.
+
+### Structure shape and tissue limits
+
+The initial cross-joint anatomical skinning failed measured shape conservation:
+some bones stretched and compact structures tore. The reference assembly now
+uses one rigid source-joint attachment per exact structure, with reviewed bone
+IDs where available and an explicitly recorded dominant-area proxy otherwise.
+The original registered positions are conserved. A numerical rigidity guard
+rejects scale or shear before uploading anatomical palettes. A specialized
+single-joint shader implements the same derived rule while retaining the full
+nine-influence path for the original or customized exterior.
+
+This removes within-structure motion distortion. It does not provide continuous
+tissue deformation or correct attachment between parts. Joint-spanning vessel,
+nerve and muscle surfaces can lose fit, and atlas skin is a separate rigid
+reference shell. The articulated exterior remains separately controlled. The
+UI and receipts state these limitations. `tests/anatomy_deformation_diagnostics.mjs`
+measures exact-part edge distortion and reports algebraic volume only where
+mesh closure and orientation support that calculation; neither is a material
+or physiology model.

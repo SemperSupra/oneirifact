@@ -4,7 +4,7 @@ const parserModule={exports:{}};
 vm.runInNewContext(process.binding('natives')['internal/deps/acorn/acorn/dist/acorn'],{exports:parserModule.exports,module:parserModule});
 const source=fs.readFileSync(process.argv[2],'utf8'),ast=parserModule.exports.parse(source,{ecmaVersion:'latest',sourceType:'module',locations:true});
 function visit(node,fn){if(!node||typeof node!=='object')return;fn(node);for(const [key,value]of Object.entries(node))if(key!=='loc'&&value&&typeof value==='object')if(Array.isArray(value))value.forEach(x=>visit(x,fn));else visit(value,fn);}
-const context={JSON,route:'motion',c:{id:'example-study',configurations:['male','female']},expectedCensus:{male:{parts:[],systems:[]},female:{parts:[],systems:[]}},phase:.137,sex:'male',layer:'male-endocrine'};
+const context={JSON,route:'motion',c:{id:'example-study',configurations:['male','female']},expectedCensus:{male:{parts:[],systems:[]},female:{parts:[],systems:[]}},phase:.137,sex:'male',layer:'male-endocrine',oracleName:'fixture',width:390,height:844};
 visit(ast,node=>{if(node.type==='FunctionDeclaration')context[node.id.name]={toString:()=>source.slice(node.start,node.end)};});
 const result=[];let relay=0;
 function compile(node){

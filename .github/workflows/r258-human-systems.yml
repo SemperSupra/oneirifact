@@ -32,6 +32,8 @@ jobs:
           python3 tests/verify_anatomy_taxonomy.py site/anatomy/data --candidate site/anatomy/data/canonical-catalog.json --out "$RUNNER_TEMP/human-taxonomy-qualification.json"
           node tests/test_anatomy_motion.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomy-invariants.json"
           node tests/test_human_details.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-detail-invariants.json"
+          node tests/test_anatomy_digit_controls.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomical-digits.json"
+          node tests/anatomy_rigid_palette_diagnostics.mjs site/motion/data "$RUNNER_TEMP/human-rigid-palettes.json"
           node tests/qualify_parametric_human.mjs site "$RUNNER_TEMP/human-parametric"
           node tests/verify_parametric_human.mjs site site/motion/data "$RUNNER_TEMP/human-parametric-independent.json"
           python3 -m unittest discover -s tests -p test_anatomy_frames.py -v
@@ -39,6 +41,8 @@ jobs:
         run: |
           node tests/check_browser_expressions.cjs tests/smoke_human_systems.mjs > "$RUNNER_TEMP/human-browser-expression-syntax.json"
           node tests/smoke_human_systems.mjs site
+          node tests/check_browser_expressions.cjs tests/smoke_parametric_human.mjs > "$RUNNER_TEMP/human-parametric-browser-syntax.json"
+          node tests/smoke_parametric_human.mjs site "$RUNNER_TEMP/human-parametric-browser"
       - name: Retain actual witnesses including failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
@@ -48,6 +52,7 @@ jobs:
             ${{ runner.temp }}/human-*.png
             ${{ runner.temp }}/human-*.json
             ${{ runner.temp }}/human-parametric/**
+            ${{ runner.temp }}/human-parametric-browser/**
             site/anatomy/data/canonical-report.json
             site/anatomy/frames.json
             site/morph/human-shell-receipt.json

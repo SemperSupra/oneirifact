@@ -1,0 +1,1712 @@
+{
+  "schema": "oneirifact.anatomy-deformation-review/v1",
+  "status": "WITHIN_PART_TEARING_CORRECTED; REGISTRATION_CONTINUITY_AND_TISSUE_MECHANICS_UNQUALIFIED",
+  "source_runtime_commit": "507d56cd6d3cc899722e33b6693bc78ab50357e2",
+  "measurements": [
+    {
+      "dataset": "male",
+      "before": {
+        "source_parts": 2234,
+        "sampled_poses": 16,
+        "edge_ratio_range": [
+          0.0151708645,
+          53.9717103
+        ],
+        "maximum_relative_edge_length_rms": 2.57940821,
+        "maximum_rms_witness": {
+          "source_id": "FJ3134",
+          "names": [
+            "glans penis",
+            "zone of cavernous organ",
+            "zone of corpus spongiosum of penis",
+            "organ zone",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part"
+          ],
+          "sample": {
+            "clip": "sitting",
+            "fraction": 0,
+            "time_s": 0
+          }
+        },
+        "closed_oriented_algebraic_volume_ratio_range": [
+          -1.1055208,
+          2.20280866
+        ],
+        "eligible_algebraic_volume_parts": 830,
+        "unavailable_volume_parts": 1404
+      },
+      "after": {
+        "source_parts": 2234,
+        "sampled_poses": 16,
+        "edge_ratio_range": [
+          0.99999992,
+          1.00000007
+        ],
+        "maximum_relative_edge_length_rms": 6.85546068e-08,
+        "maximum_rms_witness": {
+          "source_id": "FJ2329",
+          "names": [
+            "tributary of venous anastomosis",
+            "tributary of superficial palmar venous arch",
+            "tributary of common palmar digital vein",
+            "venous trunk",
+            "region of vascular tree organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "proper palmar digital vein of little finger",
+            "proper palmar digital vein of left little finger",
+            "organ segment",
+            "segment of venous tree organ"
+          ],
+          "sample": {
+            "clip": "walking",
+            "fraction": 0.5,
+            "time_s": 1.100000023841858
+          }
+        },
+        "closed_oriented_algebraic_volume_ratio_range": [
+          0.999999863,
+          1.00000012
+        ],
+        "eligible_algebraic_volume_parts": 830,
+        "unavailable_volume_parts": 1404
+      },
+      "continuity": {
+        "coincident_source_locations": 960,
+        "source_id_pairs": 13,
+        "different_attachment_pairs": 0,
+        "pairs": []
+      },
+      "representative_parts": [
+        {
+          "id": "FJ3259",
+          "names": [
+            "left femur",
+            "bone organ",
+            "cavitated organ",
+            "organ with cavitated organ parts",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "long bone",
+            "femur"
+          ],
+          "before_max_relative_rms": 0.0952647402,
+          "before_witness_sample": {
+            "clip": "squatting",
+            "fraction": 0.5,
+            "time_s": 2
+          },
+          "after_max_relative_rms": 3.8964449e-08
+        },
+        {
+          "id": "FJ3365",
+          "names": [
+            "right femur",
+            "bone organ",
+            "cavitated organ",
+            "organ with cavitated organ parts",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "long bone",
+            "femur"
+          ],
+          "before_max_relative_rms": 0.101254758,
+          "before_witness_sample": {
+            "clip": "squatting",
+            "fraction": 0.5,
+            "time_s": 2
+          },
+          "after_max_relative_rms": 3.43058481e-08
+        },
+        {
+          "id": "FJ3134",
+          "names": [
+            "glans penis",
+            "zone of cavernous organ",
+            "zone of corpus spongiosum of penis",
+            "organ zone",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part"
+          ],
+          "before_max_relative_rms": 2.57940821,
+          "before_witness_sample": {
+            "clip": "sitting",
+            "fraction": 0,
+            "time_s": 0
+          },
+          "after_max_relative_rms": 2.36130269e-08
+        },
+        {
+          "id": "FJ3323",
+          "names": [
+            "phalanx of finger",
+            "proximal phalanx of little finger",
+            "proximal phalanx of right little finger",
+            "phalanx of little finger",
+            "bone organ",
+            "cavitated organ",
+            "organ with cavitated organ parts",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "long bone"
+          ],
+          "before_max_relative_rms": 1.19312473,
+          "before_witness_sample": {
+            "clip": "brushing_teeth",
+            "fraction": 0.75,
+            "time_s": 2.25
+          },
+          "after_max_relative_rms": 2.43152241e-08
+        }
+      ]
+    },
+    {
+      "dataset": "female",
+      "before": {
+        "source_parts": 948,
+        "sampled_poses": 16,
+        "edge_ratio_range": [
+          0.0373890074,
+          23.8965892
+        ],
+        "maximum_relative_edge_length_rms": 1.35111374,
+        "maximum_rms_witness": {
+          "source_id": "hra_0309_VH_F_areolar_tubercles_L",
+          "names": [
+            "VH_F_areolar_tubercles_L"
+          ],
+          "sample": {
+            "clip": "squatting",
+            "fraction": 0,
+            "time_s": 0
+          }
+        },
+        "closed_oriented_algebraic_volume_ratio_range": [
+          -1098.80562,
+          4.99864467
+        ],
+        "eligible_algebraic_volume_parts": 337,
+        "unavailable_volume_parts": 611
+      },
+      "after": {
+        "source_parts": 948,
+        "sampled_poses": 16,
+        "edge_ratio_range": [
+          0.999999944,
+          1.00000006
+        ],
+        "maximum_relative_edge_length_rms": 5.23804317e-08,
+        "maximum_rms_witness": {
+          "source_id": "hra_0727_VH_F_posterior_segmental_right_hepatic_artery",
+          "names": [
+            "VH_F_posterior_segmental_right_hepatic_artery"
+          ],
+          "sample": {
+            "clip": "walking",
+            "fraction": 0,
+            "time_s": 0
+          }
+        },
+        "closed_oriented_algebraic_volume_ratio_range": [
+          0.999999908,
+          1.00000011
+        ],
+        "eligible_algebraic_volume_parts": 337,
+        "unavailable_volume_parts": 611
+      },
+      "continuity": {
+        "coincident_source_locations": 2228,
+        "source_id_pairs": 250,
+        "different_attachment_pairs": 48,
+        "pairs": [
+          {
+            "source_ids": [
+              "hra_0405_VH_F_femur_L",
+              "hra_0311_VH_F_articular_cartilage_of_knee_L"
+            ],
+            "names": [
+              [
+                "VH_F_femur_L"
+              ],
+              [
+                "VH_F_articular_cartilage_of_knee_L"
+              ]
+            ],
+            "joint_indices": [
+              5,
+              10
+            ],
+            "coincident_source_points": 3,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.045628792,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0468_VH_F_inferior_rectal_vein_R",
+              "hra_0479_VH_F_internal_pudendal_vein_R"
+            ],
+            "names": [
+              [
+                "VH_F_inferior_rectal_vein_R"
+              ],
+              [
+                "VH_F_internal_pudendal_vein_R"
+              ]
+            ],
+            "joint_indices": [
+              3,
+              6
+            ],
+            "coincident_source_points": 4,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0359529247,
+            "witness_sample": {
+              "clip": "sitting",
+              "fraction": 0,
+              "time_s": 0
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0615_VH_F_medial_epicondylar_enthesis_R",
+              "hra_0617_VH_F_medial_perichondular_surface_R"
+            ],
+            "names": [
+              [
+                "VH_F_medial_epicondylar_enthesis_R"
+              ],
+              [
+                "VH_F_medial_perichondular_surface_R"
+              ]
+            ],
+            "joint_indices": [
+              9,
+              11
+            ],
+            "coincident_source_points": 4,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0332028369,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0405_VH_F_femur_L",
+              "hra_0616_VH_F_medial_perichondular_surface_L"
+            ],
+            "names": [
+              [
+                "VH_F_femur_L"
+              ],
+              [
+                "VH_F_medial_perichondular_surface_L"
+              ]
+            ],
+            "joint_indices": [
+              5,
+              10
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0314835825,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0614_VH_F_medial_epicondylar_enthesis_L",
+              "hra_0616_VH_F_medial_perichondular_surface_L"
+            ],
+            "names": [
+              [
+                "VH_F_medial_epicondylar_enthesis_L"
+              ],
+              [
+                "VH_F_medial_perichondular_surface_L"
+              ]
+            ],
+            "joint_indices": [
+              8,
+              10
+            ],
+            "coincident_source_points": 3,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0240641983,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0476_VH_F_internal_iliac_vein_L",
+              "hra_0478_VH_F_internal_pudendal_vein_L"
+            ],
+            "names": [
+              [
+                "VH_F_internal_iliac_vein_L"
+              ],
+              [
+                "VH_F_internal_pudendal_vein_L"
+              ]
+            ],
+            "joint_indices": [
+              3,
+              5
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0226531958,
+            "witness_sample": {
+              "clip": "sitting",
+              "fraction": 0,
+              "time_s": 0
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0406_VH_F_femur_R",
+              "hra_0617_VH_F_medial_perichondular_surface_R"
+            ],
+            "names": [
+              [
+                "VH_F_femur_R"
+              ],
+              [
+                "VH_F_medial_perichondular_surface_R"
+              ]
+            ],
+            "joint_indices": [
+              6,
+              11
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0142981256,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0571_VH_F_left_superomedial_segment",
+              "hra_0572_VH_F_left_superomedial_segment1"
+            ],
+            "names": [
+              [
+                "VH_F_left_superomedial_segment"
+              ],
+              [
+                "VH_F_left_superomedial_segment1"
+              ]
+            ],
+            "joint_indices": [
+              7,
+              12
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0082233748,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment",
+              "hra_0583_VH_F_lingula_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_lingula_inferior_bronchopulmonary_segment"
+              ],
+              [
+                "VH_F_lingula_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 74,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00702405084,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0472_VH_F_inferior_vena_cava_b",
+              "hra_0540_VH_F_left_common_iliac_vein"
+            ],
+            "names": [
+              [
+                "VH_F_inferior_vena_cava_b"
+              ],
+              [
+                "VH_F_left_common_iliac_vein"
+              ]
+            ],
+            "joint_indices": [
+              7,
+              3
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00689227836,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0472_VH_F_inferior_vena_cava_b",
+              "hra_0808_VH_F_right_common_iliac_vein"
+            ],
+            "names": [
+              [
+                "VH_F_inferior_vena_cava_b"
+              ],
+              [
+                "VH_F_right_common_iliac_vein"
+              ]
+            ],
+            "joint_indices": [
+              7,
+              3
+            ],
+            "coincident_source_points": 2,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00660738765,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0444_VH_F_hilum_lower_R",
+              "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_lower_R"
+              ],
+              [
+                "VH_F_right_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 38,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00453609572,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment",
+              "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_right_posterior_basal_bronchopulmonary_segment"
+              ],
+              [
+                "VH_F_right_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 31,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00435481354,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0442_VH_F_hilum_R",
+              "hra_0444_VH_F_hilum_lower_R"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_R"
+              ],
+              [
+                "VH_F_hilum_lower_R"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 80,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00420546884,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment",
+              "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_left_posterior_basal_bronchopulmonary_segment"
+              ],
+              [
+                "VH_F_left_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 27,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00393400074,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0547_VH_F_left_lateral_basal_bronchopulmonary_segment",
+              "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_left_lateral_basal_bronchopulmonary_segment"
+              ],
+              [
+                "VH_F_left_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 10,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00372555692,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0453_VH_F_ileocolic_vein",
+              "hra_0880_VH_F_superior_mesenteric_vein"
+            ],
+            "names": [
+              [
+                "VH_F_ileocolic_vein"
+              ],
+              [
+                "VH_F_superior_mesenteric_vein"
+              ]
+            ],
+            "joint_indices": [
+              3,
+              4
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00369074592,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0442_VH_F_hilum_R",
+              "hra_0820_VH_F_right_medial_basal_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_R"
+              ],
+              [
+                "VH_F_right_medial_basal_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 2,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0036361149,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0442_VH_F_hilum_R",
+              "hra_0445_VH_F_hilum_middle_R"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_R"
+              ],
+              [
+                "VH_F_hilum_middle_R"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 17,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00362992798,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0442_VH_F_hilum_R",
+              "hra_0822_VH_F_right_medial_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_R"
+              ],
+              [
+                "VH_F_right_medial_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 2,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00362992798,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0807_VH_F_right_colic_vein",
+              "hra_0880_VH_F_superior_mesenteric_vein"
+            ],
+            "names": [
+              [
+                "VH_F_right_colic_vein"
+              ],
+              [
+                "VH_F_superior_mesenteric_vein"
+              ]
+            ],
+            "joint_indices": [
+              3,
+              4
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0033102616,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0449_VH_F_hilum_upper_L",
+              "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_upper_L"
+              ],
+              [
+                "VH_F_lingula_inferior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 6,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00315459347,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0806_VH_F_right_colic_artery",
+              "hra_0879_VH_F_superior_mesenteric_artery"
+            ],
+            "names": [
+              [
+                "VH_F_right_colic_artery"
+              ],
+              [
+                "VH_F_superior_mesenteric_artery"
+              ]
+            ],
+            "joint_indices": [
+              3,
+              4
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00311836494,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0443_VH_F_hilum_lower_L",
+              "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_lower_L"
+              ],
+              [
+                "VH_F_left_medial_basal_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 32,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00293023005,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+              "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_left_medial_basal_bronchopulmonary_segment"
+              ],
+              [
+                "VH_F_left_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 17,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00293023005,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0442_VH_F_hilum_R",
+              "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_R"
+              ],
+              [
+                "VH_F_right_anterior_basal_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00287786092,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0814_VH_F_right_lateral_basal_bronchopulmonary_segment",
+              "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_right_lateral_basal_bronchopulmonary_segment"
+              ],
+              [
+                "VH_F_right_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 9,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00286284449,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0581_VH_F_ligamentum_venosum",
+              "hra_0926_VH_F_triangular_ligament_of_liver"
+            ],
+            "names": [
+              [
+                "VH_F_ligamentum_venosum"
+              ],
+              [
+                "VH_F_triangular_ligament_of_liver"
+              ]
+            ],
+            "joint_indices": [
+              7,
+              12
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00283856038,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0362_VH_F_common_bile_duct",
+              "hra_0944_VH_F_ventral_pancreatic_duct"
+            ],
+            "names": [
+              [
+                "VH_F_common_bile_duct"
+              ],
+              [
+                "VH_F_ventral_pancreatic_duct"
+              ]
+            ],
+            "joint_indices": [
+              7,
+              4
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00276229858,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0441_VH_F_hilum_L",
+              "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_L"
+              ],
+              [
+                "VH_F_left_medial_basal_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 2,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00200885234,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0442_VH_F_hilum_R",
+              "hra_0816_VH_F_right_lateral_bronchopulmonary_segmennt"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_R"
+              ],
+              [
+                "VH_F_right_lateral_bronchopulmonary_segmennt"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0019407018,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0524_VH_F_left_anterior_basal_bronchopulmonary_segment",
+              "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_left_anterior_basal_bronchopulmonary_segment"
+              ],
+              [
+                "VH_F_left_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 9,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0019087115,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0378_VH_F_descending_aorta_a",
+              "hra_0379_VH_F_descending_aorta_b"
+            ],
+            "names": [
+              [
+                "VH_F_descending_aorta_a"
+              ],
+              [
+                "VH_F_descending_aorta_b"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              7
+            ],
+            "coincident_source_points": 2,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0019019414,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0545_VH_F_left_inferior_lobar_bronchus",
+              "hra_0569_VH_F_left_superior_bronchus"
+            ],
+            "names": [
+              [
+                "VH_F_left_inferior_lobar_bronchus"
+              ],
+              [
+                "VH_F_left_superior_bronchus"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 14,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00182509951,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0545_VH_F_left_inferior_lobar_bronchus",
+              "hra_0551_VH_F_left_main_bronchus"
+            ],
+            "names": [
+              [
+                "VH_F_left_inferior_lobar_bronchus"
+              ],
+              [
+                "VH_F_left_main_bronchus"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 16,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.001717974,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0442_VH_F_hilum_R",
+              "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_R"
+              ],
+              [
+                "VH_F_right_posterior_basal_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00171008996,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0443_VH_F_hilum_lower_L",
+              "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_hilum_lower_L"
+              ],
+              [
+                "VH_F_left_posterior_basal_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              17,
+              12
+            ],
+            "coincident_source_points": 2,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00165477371,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0813_VH_F_right_inferior_lobar_bronchus",
+              "hra_0818_VH_F_right_main_bronchus"
+            ],
+            "names": [
+              [
+                "VH_F_right_inferior_lobar_bronchus"
+              ],
+              [
+                "VH_F_right_main_bronchus"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 14,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00128985579,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0471_VH_F_inferior_vena_cava_a",
+              "hra_0472_VH_F_inferior_vena_cava_b"
+            ],
+            "names": [
+              [
+                "VH_F_inferior_vena_cava_a"
+              ],
+              [
+                "VH_F_inferior_vena_cava_b"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              7
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.0010921646,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment",
+              "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+            ],
+            "names": [
+              [
+                "VH_F_right_anterior_basal_bronchopulmonary_segment"
+              ],
+              [
+                "VH_F_right_superior_bronchopulmonary_segment"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 28,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.00106929083,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0813_VH_F_right_inferior_lobar_bronchus",
+              "hra_0837_VH_F_right_superior_bronchus"
+            ],
+            "names": [
+              [
+                "VH_F_right_inferior_lobar_bronchus"
+              ],
+              [
+                "VH_F_right_superior_bronchus"
+              ]
+            ],
+            "joint_indices": [
+              12,
+              17
+            ],
+            "coincident_source_points": 16,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 0.000674697626,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0726_VH_F_posterior_part_of_tongue",
+              "hra_0945_VH_F_ventral_tongue"
+            ],
+            "names": [
+              [
+                "VH_F_posterior_part_of_tongue"
+              ],
+              [
+                "VH_F_ventral_tongue"
+              ]
+            ],
+            "joint_indices": [
+              23,
+              36
+            ],
+            "coincident_source_points": 11,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 2.86407271e-07,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0387_VH_F_dorsal_tongue",
+              "hra_0726_VH_F_posterior_part_of_tongue"
+            ],
+            "names": [
+              [
+                "VH_F_dorsal_tongue"
+              ],
+              [
+                "VH_F_posterior_part_of_tongue"
+              ]
+            ],
+            "joint_indices": [
+              36,
+              23
+            ],
+            "coincident_source_points": 6,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 2.86040597e-07,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.5,
+              "time_s": 2
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0406_VH_F_femur_R",
+              "hra_0521_VH_F_lateral_perichondular_surface_R"
+            ],
+            "names": [
+              [
+                "VH_F_femur_R"
+              ],
+              [
+                "VH_F_lateral_perichondular_surface_R"
+              ]
+            ],
+            "joint_indices": [
+              6,
+              9
+            ],
+            "coincident_source_points": 1,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 2.25467169e-07,
+            "witness_sample": {
+              "clip": "walking",
+              "fraction": 0.25,
+              "time_s": 0.550000011920929
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0406_VH_F_femur_R",
+              "hra_0519_VH_F_lateral_epicondylar_enthesis_R"
+            ],
+            "names": [
+              [
+                "VH_F_femur_R"
+              ],
+              [
+                "VH_F_lateral_epicondylar_enthesis_R"
+              ]
+            ],
+            "joint_indices": [
+              6,
+              9
+            ],
+            "coincident_source_points": 3,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 2.24727384e-07,
+            "witness_sample": {
+              "clip": "walking",
+              "fraction": 0.25,
+              "time_s": 0.550000011920929
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0406_VH_F_femur_R",
+              "hra_0615_VH_F_medial_epicondylar_enthesis_R"
+            ],
+            "names": [
+              [
+                "VH_F_femur_R"
+              ],
+              [
+                "VH_F_medial_epicondylar_enthesis_R"
+              ]
+            ],
+            "joint_indices": [
+              6,
+              9
+            ],
+            "coincident_source_points": 3,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 2.20545972e-07,
+            "witness_sample": {
+              "clip": "walking",
+              "fraction": 0.25,
+              "time_s": 0.550000011920929
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0405_VH_F_femur_L",
+              "hra_0518_VH_F_lateral_epicondylar_enthesis_L"
+            ],
+            "names": [
+              [
+                "VH_F_femur_L"
+              ],
+              [
+                "VH_F_lateral_epicondylar_enthesis_L"
+              ]
+            ],
+            "joint_indices": [
+              5,
+              8
+            ],
+            "coincident_source_points": 4,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 1.4756891e-07,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.25,
+              "time_s": 1
+            }
+          },
+          {
+            "source_ids": [
+              "hra_0405_VH_F_femur_L",
+              "hra_0614_VH_F_medial_epicondylar_enthesis_L"
+            ],
+            "names": [
+              [
+                "VH_F_femur_L"
+              ],
+              [
+                "VH_F_medial_epicondylar_enthesis_L"
+              ]
+            ],
+            "joint_indices": [
+              5,
+              8
+            ],
+            "coincident_source_points": 4,
+            "bind_separation_m": [
+              0,
+              0
+            ],
+            "maximum_sampled_separation_m": 1.43335328e-07,
+            "witness_sample": {
+              "clip": "squatting",
+              "fraction": 0.25,
+              "time_s": 1
+            }
+          }
+        ]
+      },
+      "representative_parts": [
+        {
+          "id": "hra_0405_VH_F_femur_L",
+          "names": [
+            "VH_F_femur_L"
+          ],
+          "before_max_relative_rms": 0.105627167,
+          "before_witness_sample": {
+            "clip": "squatting",
+            "fraction": 0.5,
+            "time_s": 2
+          },
+          "after_max_relative_rms": 3.2406694e-08
+        },
+        {
+          "id": "hra_0406_VH_F_femur_R",
+          "names": [
+            "VH_F_femur_R"
+          ],
+          "before_max_relative_rms": 0.0986428058,
+          "before_witness_sample": {
+            "clip": "squatting",
+            "fraction": 0.5,
+            "time_s": 2
+          },
+          "after_max_relative_rms": 2.28944242e-08
+        },
+        {
+          "id": "hra_0309_VH_F_areolar_tubercles_L",
+          "names": [
+            "VH_F_areolar_tubercles_L"
+          ],
+          "before_max_relative_rms": 1.35111374,
+          "before_witness_sample": {
+            "clip": "squatting",
+            "fraction": 0,
+            "time_s": 0
+          },
+          "after_max_relative_rms": 1.87258639e-08
+        }
+      ]
+    }
+  ],
+  "rigid_source_palette_sweep": {
+    "packages": 30,
+    "clips": 153,
+    "poses": 1377,
+    "maximum_orthonormal_affine_error": 1.6114022216573431e-07
+  },
+  "full_receipts": {
+    "deformation-diagnostics-v1.json": {
+      "sha256": "7d594501299f7901bb2b06539e31b20d75cf9b7d2b9e5ca0f44bfbeef71c6969",
+      "bytes": 6531978
+    },
+    "deformation-diagnostics-v2-final.json": {
+      "sha256": "260f6f232a751791f269bec6536f9cb855417bd56306c79e61afa94b66119474",
+      "bytes": 6628241
+    },
+    "source-rigid-palette-sweep.json": {
+      "sha256": "f5945b1d7d4fa80d4870f0089cf7b8a0fe4927bc37636f6f3a2d031479f147c8",
+      "bytes": 429615
+    },
+    "digit-control-invariants.json": {
+      "sha256": "1c1768467960cf98811f42ea8ea93930e54256afcfcf37223fdc16e426649c1f",
+      "bytes": 399
+    }
+  },
+  "limits": [
+    "This is a geometric screen of display meshes and authored animation, not physical strain, stiffness, tissue stress, pressure or material validation.",
+    "Sampling does not establish maximum error over unsampled clip time.",
+    "A closed indexed mesh can still self-intersect, overlap another part, or represent a boundary rather than material.",
+    "Topology is examined without repairing or welding source seams; an unavailable volume is not evidence that the biological organ is open.",
+    "Bone shape change is reported as a defect of shared smooth kinematic following; no rigid-bone acceptance follows from transport."
+  ]
+}

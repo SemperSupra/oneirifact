@@ -4,7 +4,7 @@ const names={skin:'Atlas skin · rigid reference',skeletal:'Skeleton',muscular:'
 export function createAnatomyControls({state,load3d}){
   let generation=0,pending=null,receiptURL=null,taxonomyPromise=null;
   const referenceCache=new Map();
-  const readyText='Reference structures follow the activity with their individual shapes preserved. Filters preserve scale, position and time. Fit and connections between structures are approximate; soft-tissue deformation is not simulated.';
+  const readyText='Each fitted reference structure moves as a rigid piece. Filters preserve scale, position and time. Fit and connections between structures are approximate; soft-tissue deformation is not simulated.';
   async function taxonomy(){if(!taxonomyPromise)taxonomyPromise=fetch(new URL('../human/anatomy-taxonomy.json',location.href)).then(r=>{if(!r.ok)throw Error('Anatomical classification unavailable.');return r.json()}).catch(e=>{taxonomyPromise=null;throw e});return taxonomyPromise}
   const message=(text,error=false)=>{$('anatomy-status').textContent=text;$('anatomy-status').dataset.state=error?'error':'ready'};
   function refreshMode(){$('anatomy-controls').hidden=!state.renderer?.anatomy||state.mode!=='3d';$('anatomy-mode-note').hidden=state.mode==='3d'}

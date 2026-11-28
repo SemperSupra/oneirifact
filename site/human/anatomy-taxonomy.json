@@ -4573,7 +4573,7 @@
     "organ_parametric_morphology": "NOT_QUALIFIED",
     "pose_dependent_soft_tissue_mechanics": "NOT_IMPLEMENTED",
     "source_eye_geometry": "PARTIAL_REFERENCE_PRESENT",
-    "iris_color_parameter": "NOT_IMPLEMENTED",
+    "iris_color_parameter": "EXACT_SOURCE_IRIS_MATERIAL_VARIANT",
     "facial_expression_model": "NOT_QUALIFIED",
     "finger_toe_behavior": "NOT_QUALIFIED"
   },

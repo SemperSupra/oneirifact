@@ -110,6 +110,14 @@ These checks establish visibility/camera and shell behavior. They do not admit
 anatomical registration, completeness, soft-tissue mechanics or physical-device
 and native assistive-technology behavior.
 
+The pinned model-viewer dependency initializes its embedded Meshopt WebAssembly
+decoder. Anatomy and model inspector pages therefore permit
+`script-src 'self' 'wasm-unsafe-eval'`; ordinary JavaScript string evaluation
+and inline scripts remain blocked. This is the WebAssembly-specific allowance
+defined by [CSP Level 3](https://www.w3.org/TR/CSP3/#wasm-unsafe-eval), not the
+broader `unsafe-eval` allowance. Browser qualification retains unexpected
+runtime exceptions, including decoder initialization failures.
+
 The independent source taxonomy critic is
 `python3 tests/verify_anatomy_taxonomy.py site/anatomy/data --candidate site/anatomy/data/canonical-catalog.json`.
 It checks all 3,190 original source IDs, exact membership sets, conserved

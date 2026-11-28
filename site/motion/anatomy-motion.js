@@ -135,7 +135,7 @@ export function regroupReference(reference,taxonomy,inventory){
     return {id:reference.dataset+'-'+group.key,system:group.system,memberships:group.memberships,label:group.label,positions,indices,parts,count:group.count,color:group.color,bounds:bounds(positions),sha256:null,sourceFiles:[...group.inputs],classification:'EXACT_SOURCE_ID_MEMBERSHIP_CORRECTION'};
   });
   check(layers.reduce((n,l)=>n+l.count,0)===reference.layers.reduce((n,l)=>n+l.count,0)&&layers.reduce((n,l)=>n+l.indices.length,0)===reference.layers.reduce((n,l)=>n+l.indices.length,0),'Anatomy regrouping changed geometry census');
-  return {...reference,layers,taxonomy:{schema:taxonomy.schema,version:taxonomy.version??null,applied_source_ids:applied,geometry:'UNCHANGED_SOURCE_COORDINATES_AND_TRIANGLES',secondary_memberships:'SINGLE_GEOMETRY_WITH_MULTIPLE_FILTER_MEMBERSHIPS'}};
+  return {...reference,layers,taxonomy:{schema:taxonomy.schema,version:taxonomy.version??null,revision:taxonomy.revision??null,applied_source_ids:applied,geometry:'UNCHANGED_SOURCE_COORDINATES_AND_TRIANGLES',secondary_memberships:'SINGLE_GEOMETRY_WITH_MULTIPLE_FILTER_MEMBERSHIPS'}};
 }
 
 /** Source endcaps are geometric proxies, not claimed anatomical joint centers. */

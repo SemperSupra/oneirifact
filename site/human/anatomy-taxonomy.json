@@ -1,0 +1,4582 @@
+{
+  "schema": "oneirifact.anatomy-taxonomy/v1",
+  "revision": "r258-exact-source-taxonomy-v1",
+  "source_display_pack": {
+    "repository": "SemperSupra/oneirifact",
+    "tag": "anatomy-display-r257-v4",
+    "asset": "anatomy-display-r257-v4.zip",
+    "sha256": "98c4a5345b07733d1d54da4bc3ce9f937cdcb4e5b37d4e1cb6c8549f2ed2db7d"
+  },
+  "systems": [
+    "skin",
+    "skeletal",
+    "muscular",
+    "connective",
+    "vascular",
+    "neural",
+    "lymphatic",
+    "reproductive",
+    "respiratory",
+    "digestive",
+    "urinary",
+    "endocrine",
+    "sensory",
+    "cardiac",
+    "other"
+  ],
+  "membership_rule": "One source geometry occurrence per actor. Draw once when any selected primary or secondary system contains it. Membership does not create another organ or add mass.",
+  "scope": "Exact source-ID display taxonomy and corpus audit only. No coordinate registration, organ morphology, tissue mechanics, clinical accuracy or completeness acceptance. Source names, raw categories and identities remain provenance.",
+  "datasets": {
+    "male": {
+      "inventory_sha256": "2167fdb3660c02121125ab030cd17e7cd71a67db8cc24880bf0f5c9bc886aa96",
+      "source_nodes": 2234,
+      "adult_motion_source_nodes": 2234,
+      "excluded_from_adult_motion": [],
+      "source_category_counts": {
+        "cardiac": 7,
+        "connective": 83,
+        "digestive": 68,
+        "endocrine": 4,
+        "muscular": 409,
+        "neural": 116,
+        "other": 125,
+        "reproductive": 18,
+        "respiratory": 101,
+        "sensory": 54,
+        "skeletal": 205,
+        "skin": 3,
+        "urinary": 6,
+        "vascular": 1035
+      },
+      "primary_category_counts": {
+        "cardiac": 18,
+        "connective": 99,
+        "digestive": 124,
+        "endocrine": 4,
+        "lymphatic": 3,
+        "muscular": 431,
+        "neural": 143,
+        "other": 4,
+        "reproductive": 20,
+        "respiratory": 102,
+        "sensory": 35,
+        "skeletal": 206,
+        "skin": 4,
+        "urinary": 6,
+        "vascular": 1035
+      },
+      "corrections": {
+        "FJ1252": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "gingiva",
+          "source_names": [
+            "organ zone",
+            "gingiva",
+            "gingiva of upper jaw",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1253": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "gingiva",
+          "source_names": [
+            "organ zone",
+            "gingiva",
+            "gingiva of lower jaw",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1254": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left lower first secondary molar tooth",
+          "source_names": [
+            "tooth",
+            "molar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left lower first secondary molar tooth",
+            "lower secondary molar tooth",
+            "lower first secondary molar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary molar tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1255": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left lower first secondary premolar tooth",
+          "source_names": [
+            "tooth",
+            "premolar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left lower first secondary premolar tooth",
+            "lower secondary premolar tooth",
+            "lower first secondary premolar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1256": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left lower second secondary molar tooth",
+          "source_names": [
+            "tooth",
+            "molar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left lower second secondary molar tooth",
+            "lower secondary molar tooth",
+            "lower second secondary molar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary molar tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1257": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left lower second secondary premolar tooth",
+          "source_names": [
+            "tooth",
+            "premolar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left lower second secondary premolar tooth",
+            "lower secondary premolar tooth",
+            "lower second secondary premolar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1258": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left lower central secondary incisor tooth",
+          "source_names": [
+            "tooth",
+            "incisor tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "lower secondary incisor tooth",
+            "lower central secondary incisor tooth",
+            "left lower central secondary incisor tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary incisor tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1259": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left lower lateral secondary incisor tooth",
+          "source_names": [
+            "tooth",
+            "incisor tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "lower secondary incisor tooth",
+            "lower lateral secondary incisor tooth",
+            "left lower lateral secondary incisor tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary incisor tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1260": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left lower secondary canine tooth",
+          "source_names": [
+            "tooth",
+            "canine tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left lower secondary canine tooth",
+            "lower secondary canine tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary canine tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1261": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left upper first secondary molar tooth",
+          "source_names": [
+            "tooth",
+            "molar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left upper first secondary molar tooth",
+            "upper secondary molar tooth",
+            "upper first secondary molar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary molar tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1262": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left upper first secondary premolar tooth",
+          "source_names": [
+            "tooth",
+            "premolar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left upper first secondary premolar tooth",
+            "upper secondary premolar tooth",
+            "upper first secondary premolar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1263": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left upper second secondary molar tooth",
+          "source_names": [
+            "tooth",
+            "molar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left upper second secondary molar tooth",
+            "upper secondary molar tooth",
+            "upper second secondary molar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary molar tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1264": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left upper second secondary premolar tooth",
+          "source_names": [
+            "tooth",
+            "premolar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left upper second secondary premolar tooth",
+            "upper secondary premolar tooth",
+            "upper second secondary premolar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1265": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left upper central secondary incisor tooth",
+          "source_names": [
+            "tooth",
+            "incisor tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left upper central secondary incisor tooth",
+            "upper secondary incisor tooth",
+            "upper central secondary incisor tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary incisor tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1266": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left upper lateral secondary incisor tooth",
+          "source_names": [
+            "tooth",
+            "incisor tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "left upper lateral secondary incisor tooth",
+            "upper secondary incisor tooth",
+            "upper lateral secondary incisor tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary incisor tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1267": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left upper secondary canine tooth",
+          "source_names": [
+            "tooth",
+            "canine tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "upper secondary canine tooth",
+            "left upper secondary canine tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary canine tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1268": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right lower first secondary molar tooth",
+          "source_names": [
+            "tooth",
+            "molar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right lower first secondary molar tooth",
+            "lower secondary molar tooth",
+            "lower first secondary molar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary molar tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1269": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right lower first secondary premolar tooth",
+          "source_names": [
+            "tooth",
+            "premolar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right lower first secondary premolar tooth",
+            "lower secondary premolar tooth",
+            "lower first secondary premolar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1270": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right lower second secondary molar tooth",
+          "source_names": [
+            "tooth",
+            "molar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right lower second secondary molar tooth",
+            "lower secondary molar tooth",
+            "lower second secondary molar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary molar tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1271": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right lower second secondary premolar tooth",
+          "source_names": [
+            "tooth",
+            "premolar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right lower second secondary premolar tooth",
+            "lower secondary premolar tooth",
+            "lower second secondary premolar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1272": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right lower central secondary incisor tooth",
+          "source_names": [
+            "tooth",
+            "incisor tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "lower secondary incisor tooth",
+            "lower central secondary incisor tooth",
+            "right lower central secondary incisor tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary incisor tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1273": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right lower lateral secondary incisor tooth",
+          "source_names": [
+            "tooth",
+            "incisor tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "lower secondary incisor tooth",
+            "lower lateral secondary incisor tooth",
+            "right lower lateral secondary incisor tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary incisor tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1274": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right lower secondary canine tooth",
+          "source_names": [
+            "tooth",
+            "canine tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right lower secondary canine tooth",
+            "lower secondary canine tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary canine tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1275": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right upper second secondary molar tooth",
+          "source_names": [
+            "tooth",
+            "molar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right upper second secondary molar tooth",
+            "upper secondary molar tooth",
+            "upper second secondary molar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary molar tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1276": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right upper first secondary molar tooth",
+          "source_names": [
+            "tooth",
+            "molar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right upper first secondary molar tooth",
+            "upper secondary molar tooth",
+            "upper first secondary molar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary molar tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1277": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right upper first secondary premolar tooth",
+          "source_names": [
+            "tooth",
+            "premolar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right upper first secondary premolar tooth",
+            "upper secondary premolar tooth",
+            "upper first secondary premolar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1278": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right upper second secondary premolar tooth",
+          "source_names": [
+            "tooth",
+            "premolar tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right upper second secondary premolar tooth",
+            "upper secondary premolar tooth",
+            "upper second secondary premolar tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1279": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right upper central secondary incisor tooth",
+          "source_names": [
+            "tooth",
+            "incisor tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right upper central secondary incisor tooth",
+            "upper secondary incisor tooth",
+            "upper central secondary incisor tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary incisor tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1280": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right upper lateral secondary incisor tooth",
+          "source_names": [
+            "tooth",
+            "incisor tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "right upper lateral secondary incisor tooth",
+            "upper secondary incisor tooth",
+            "upper lateral secondary incisor tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary incisor tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1281": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right upper secondary canine tooth",
+          "source_names": [
+            "tooth",
+            "canine tooth",
+            "cavitated organ",
+            "organ with organ cavity",
+            "upper secondary canine tooth",
+            "right upper secondary canine tooth",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "secondary canine tooth"
+          ],
+          "reason": "Named gingiva/teeth are retained as oral/dental components of the digestive display group; teeth are not counted as individual bones.",
+          "representation_note": "Oral/dental structure; full dentition coverage is not established."
+        },
+        "FJ1288": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "left ciliary ganglion",
+          "source_names": [
+            "segment of neural tree organ",
+            "left ciliary ganglion",
+            "ganglion",
+            "autonomic ganglion",
+            "parasympathetic ganglion",
+            "cranial parasympathetic ganglion",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "ciliary ganglion",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Ciliary ganglia retain their nervous-system identity and ocular-system membership."
+        },
+        "FJ1291": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "left common tendinous ring",
+          "source_names": [
+            "organ component cluster",
+            "common tendinous ring",
+            "left common tendinous ring",
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "organ part cluster",
+            "anatomical structure",
+            "material anatomical entity"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1298": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "left lacrimal canaliculus",
+          "source_names": [
+            "lacrimal canaliculus",
+            "left lacrimal canaliculus",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "segment of lacrimal duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1299": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "left lacrimal gland",
+          "source_names": [
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "lacrimal gland",
+            "left lacrimal gland",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1301": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "left lacrimal lake",
+          "source_names": [
+            "anatomical space",
+            "lacrimal lake",
+            "left lacrimal lake",
+            "physical anatomical entity",
+            "anatomical entity",
+            "immaterial anatomical entity",
+            "anatomical cavity",
+            "organ cavity subdivision"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1302": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "left nasolacrimal duct",
+          "source_names": [
+            "left nasolacrimal duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "segment of lacrimal duct",
+            "nasolacrimal duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1305": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "left lens",
+          "source_names": [
+            "organ component",
+            "lens",
+            "left lens",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1309": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "left lacrimal sac",
+          "source_names": [
+            "lacrimal sac",
+            "left lacrimal sac",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "segment of lacrimal duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1320": {
+          "source_category": "connective",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "suspensory ligament of left lens",
+          "source_names": [
+            "organ component",
+            "suspensory ligament of lens",
+            "suspensory ligament of left lens",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1331": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "left vitreous body",
+          "source_names": [
+            "loose connective tissue",
+            "irregular connective tissue",
+            "mucoid tissue",
+            "vitreous body",
+            "left vitreous body",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "portion of tissue",
+            "portion of connective tissue"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1339": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "right ciliary ganglion",
+          "source_names": [
+            "segment of neural tree organ",
+            "right ciliary ganglion",
+            "ganglion",
+            "autonomic ganglion",
+            "parasympathetic ganglion",
+            "cranial parasympathetic ganglion",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "ciliary ganglion",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Ciliary ganglia retain their nervous-system identity and ocular-system membership."
+        },
+        "FJ1342": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "right common tendinous ring",
+          "source_names": [
+            "organ component cluster",
+            "common tendinous ring",
+            "right common tendinous ring",
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "organ part cluster",
+            "anatomical structure",
+            "material anatomical entity"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1349": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "right lacrimal canaliculus",
+          "source_names": [
+            "lacrimal canaliculus",
+            "right lacrimal canaliculus",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "segment of lacrimal duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1350": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "right lacrimal gland",
+          "source_names": [
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "lacrimal gland",
+            "right lacrimal gland",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1352": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "right lacrimal lake",
+          "source_names": [
+            "anatomical space",
+            "lacrimal lake",
+            "right lacrimal lake",
+            "physical anatomical entity",
+            "anatomical entity",
+            "immaterial anatomical entity",
+            "anatomical cavity",
+            "organ cavity subdivision"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1353": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "right nasolacrimal duct",
+          "source_names": [
+            "right nasolacrimal duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "segment of lacrimal duct",
+            "nasolacrimal duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1356": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "right lens",
+          "source_names": [
+            "organ component",
+            "lens",
+            "right lens",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1360": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "right lacrimal sac",
+          "source_names": [
+            "lacrimal sac",
+            "right lacrimal sac",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "segment of lacrimal duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1371": {
+          "source_category": "connective",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "suspensory ligament of right lens",
+          "source_names": [
+            "organ component",
+            "suspensory ligament of lens",
+            "suspensory ligament of right lens",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1382": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "right vitreous body",
+          "source_names": [
+            "loose connective tissue",
+            "irregular connective tissue",
+            "mucoid tissue",
+            "vitreous body",
+            "right vitreous body",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "portion of tissue",
+            "portion of connective tissue"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1392": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "interosseous membrane of right leg",
+          "source_names": [
+            "interosseous membrane of leg",
+            "interosseous membrane of right leg",
+            "interosseous membrane",
+            "nonparenchymatous organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "membrane organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1392M": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "interosseous membrane of left leg",
+          "source_names": [
+            "interosseous membrane of leg",
+            "interosseous membrane of left leg",
+            "interosseous membrane",
+            "nonparenchymatous organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "membrane organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1448": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "linea alba",
+          "source_names": [
+            "linea alba",
+            "anatomical cluster",
+            "anatomical junction",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "decussation"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1462": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of right levatores costarum breves",
+          "source_names": [
+            "musculature",
+            "musculature of subdivision of trunk",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of levatores costarum breves",
+            "set of right levatores costarum breves",
+            "musculature of chest"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1462M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of left levatores costarum breves",
+          "source_names": [
+            "musculature",
+            "musculature of subdivision of trunk",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of levatores costarum breves",
+            "set of left levatores costarum breves",
+            "musculature of chest"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1463": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of right levatores costarum longi",
+          "source_names": [
+            "musculature",
+            "musculature of subdivision of trunk",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of levatores costarum longi",
+            "set of right levatores costarum longi",
+            "musculature of chest"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1463M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of left levatores costarum longi",
+          "source_names": [
+            "musculature",
+            "musculature of subdivision of trunk",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of levatores costarum longi",
+            "set of left levatores costarum longi",
+            "musculature of chest"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1471": {
+          "source_category": "sensory",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "flexor retinaculum of right wrist",
+          "source_names": [
+            "organ component",
+            "flexor retinaculum of wrist",
+            "flexor retinaculum of right wrist",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "retinaculum",
+            "cardinal organ part",
+            "organ component layer",
+            "membranous layer"
+          ],
+          "reason": "Flexor retinacula of the wrist are not retina or sensory-organ geometry; exact-ID correction rejects the lexical false match."
+        },
+        "FJ1471M": {
+          "source_category": "sensory",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "flexor retinaculum of left wrist",
+          "source_names": [
+            "organ component",
+            "flexor retinaculum of wrist",
+            "flexor retinaculum of left wrist",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "retinaculum",
+            "cardinal organ part",
+            "organ component layer",
+            "membranous layer"
+          ],
+          "reason": "Flexor retinacula of the wrist are not retina or sensory-organ geometry; exact-ID correction rejects the lexical false match."
+        },
+        "FJ1476": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "interosseous membrane of right forearm",
+          "source_names": [
+            "interosseous membrane of forearm",
+            "interosseous membrane of right forearm",
+            "interosseous membrane",
+            "nonparenchymatous organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "membrane organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1476M": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "interosseous membrane of left forearm",
+          "source_names": [
+            "interosseous membrane of forearm",
+            "interosseous membrane of left forearm",
+            "interosseous membrane",
+            "nonparenchymatous organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "membrane organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1509": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of dorsal interossei of right hand",
+          "source_names": [
+            "musculature",
+            "set of dorsal interossei of right hand",
+            "musculature of subdivision of upper limb",
+            "musculature of subdivision of free upper limb",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of dorsal interossei of hand"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1509M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of dorsal interossei of left hand",
+          "source_names": [
+            "musculature",
+            "set of dorsal interossei of left hand",
+            "musculature of subdivision of upper limb",
+            "musculature of subdivision of free upper limb",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of dorsal interossei of hand"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1510": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of lumbricals of right hand",
+          "source_names": [
+            "musculature",
+            "set of lumbricals of right hand",
+            "musculature of subdivision of upper limb",
+            "musculature of subdivision of free upper limb",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of lumbricals of hand"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1510M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of lumbricals of left hand",
+          "source_names": [
+            "musculature",
+            "set of lumbricals of left hand",
+            "musculature of subdivision of upper limb",
+            "musculature of subdivision of free upper limb",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of lumbricals of hand"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1511": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of palmar interossei of right hand",
+          "source_names": [
+            "musculature",
+            "set of palmar interossei of right hand",
+            "musculature of subdivision of upper limb",
+            "musculature of subdivision of free upper limb",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of palmar interossei of hand"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1511M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of palmar interossei of left hand",
+          "source_names": [
+            "musculature",
+            "set of palmar interossei of left hand",
+            "musculature of subdivision of upper limb",
+            "musculature of subdivision of free upper limb",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of palmar interossei of hand"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1520": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "ascending part of right trapezius",
+          "source_names": [
+            "ascending part of trapezius",
+            "ascending part of right trapezius",
+            "organ zone",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1520M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "ascending part of left trapezius",
+          "source_names": [
+            "ascending part of trapezius",
+            "ascending part of left trapezius",
+            "organ zone",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1521": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "descending part of right trapezius",
+          "source_names": [
+            "descending part of trapezius",
+            "descending part of right trapezius",
+            "organ zone",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1521M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "descending part of left trapezius",
+          "source_names": [
+            "descending part of trapezius",
+            "descending part of left trapezius",
+            "organ zone",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1549": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of anterior cervical intertransversarii",
+          "source_names": [
+            "musculature",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of anterior cervical intertransversarii"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1549M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of anterior cervical intertransversarii",
+          "source_names": [
+            "musculature",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of anterior cervical intertransversarii"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1550": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of interspinales lumborum",
+          "source_names": [
+            "musculature",
+            "musculature of subdivision of trunk",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of interspinales lumborum"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1550M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of interspinales lumborum",
+          "source_names": [
+            "musculature",
+            "musculature of subdivision of trunk",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of interspinales lumborum"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1552": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of interspinales cervicis",
+          "source_names": [
+            "musculature",
+            "musculature of subdivision of trunk",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of interspinales cervicis"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1552M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of interspinales cervicis",
+          "source_names": [
+            "musculature",
+            "musculature of subdivision of trunk",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of interspinales cervicis"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1553": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of posterior cervical intertransversarii",
+          "source_names": [
+            "musculature",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of posterior cervical intertransversarii"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1553M": {
+          "source_category": "other",
+          "primary_system": "muscular",
+          "secondary_systems": [],
+          "identity": "set of posterior cervical intertransversarii",
+          "source_names": [
+            "musculature",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of organs",
+            "set of posterior cervical intertransversarii"
+          ],
+          "reason": "Named muscle groups or muscle zones retain grouped/partial representation; not independent whole-muscle completeness.",
+          "representation_note": "May be a grouped set or named zone, not a complete isolated muscle."
+        },
+        "FJ1734": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "anterior commissure",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anterior commissure",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "white matter of neuraxis",
+            "white matter of telencephalon"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1735": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "brachium of left superior colliculus",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "brachium of superior colliculus",
+            "brachium of left superior colliculus",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "segment of white matter of neuraxis",
+            "brachium of neuraxis",
+            "white matter of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1736": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "brachium of right superior colliculus",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "brachium of superior colliculus",
+            "brachium of right superior colliculus",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "segment of white matter of neuraxis",
+            "brachium of neuraxis",
+            "white matter of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1742": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "corpus callosum",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "white matter of neuraxis",
+            "white matter of telencephalon",
+            "corpus callosum"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1743": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "habenula",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "habenula",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "zone of diencephalon",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "zone of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1752": {
+          "source_category": "other",
+          "primary_system": "other",
+          "secondary_systems": [
+            "neural"
+          ],
+          "identity": "interventricular foramen",
+          "source_names": [
+            "anatomical space",
+            "physical anatomical entity",
+            "anatomical entity",
+            "immaterial anatomical entity",
+            "interventricular foramen",
+            "anatomical conduit space"
+          ],
+          "reason": "Named neural spaces are associated with the nervous system but are not promoted to physical neural tissue.",
+          "representation_note": "Source names identify an anatomical space, not a tissue volume."
+        },
+        "FJ1753": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "left amygdala",
+          "source_names": [
+            "internal gray matter component",
+            "anatomical cluster",
+            "physical anatomical entity",
+            "amygdala",
+            "basal ganglion of telencephalon",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "gray matter of neuraxis",
+            "left amygdala",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "nuclear complex of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1760": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "hypothalamus",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "hypothalamus",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part",
+            "organ component of neuraxis"
+          ],
+          "reason": "Hypothalamic source regions have nervous-system identity and neuroendocrine membership."
+        },
+        "FJ1761": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "brachium of left inferior colliculus",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "brachium of inferior colliculus",
+            "brachium of left inferior colliculus",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "segment of white matter of neuraxis",
+            "brachium of neuraxis",
+            "white matter of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1763": {
+          "source_category": "other",
+          "primary_system": "other",
+          "secondary_systems": [
+            "neural"
+          ],
+          "identity": "interpeduncular fossa",
+          "source_names": [
+            "anatomical space",
+            "physical anatomical entity",
+            "anatomical entity",
+            "immaterial anatomical entity",
+            "subarachnoid incisure",
+            "interpeduncular fossa",
+            "subdivision of subarachnoid space",
+            "anatomical compartment space",
+            "space of compartment of head"
+          ],
+          "reason": "Named neural spaces are associated with the nervous system but are not promoted to physical neural tissue.",
+          "representation_note": "Source names identify an anatomical space, not a tissue volume."
+        },
+        "FJ1768": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "mammillary body",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "gray matter of neuraxis",
+            "mammillary body",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "gray matter of diencephalon",
+            "gray matter of hypothalamus"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1775": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "pons",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "segment of metencephalon",
+            "pons",
+            "cell part cluster",
+            "cell part cluster of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1777": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "left stria medullaris of thalamus",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "stria medullaris of thalamus",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "left stria medullaris of thalamus",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "segment of white matter of neuraxis",
+            "stria of neuraxis",
+            "white matter of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1778": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "left stria terminalis",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "stria terminalis",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "stria of telencephalon",
+            "left stria terminalis",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "segment of white matter of neuraxis",
+            "stria of neuraxis",
+            "white matter of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1780": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "tuber cinereum",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "tuber cinereum",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "zone of diencephalon",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "zone of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1782": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "left thalamus",
+          "source_names": [
+            "organ component",
+            "left thalamus",
+            "physical anatomical entity",
+            "thalamus",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part",
+            "organ component of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1795": {
+          "source_category": "endocrine",
+          "primary_system": "endocrine",
+          "secondary_systems": [
+            "neural"
+          ],
+          "identity": "pineal body",
+          "source_names": [
+            "physical anatomical entity",
+            "pineal body",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part",
+            "circumventricular organ of neuraxis",
+            "region of organ component"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1796": {
+          "source_category": "endocrine",
+          "primary_system": "endocrine",
+          "secondary_systems": [
+            "neural"
+          ],
+          "identity": "pituitary gland",
+          "source_names": [
+            "pituitary gland",
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1799": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "posterior commissure",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "posterior commissure",
+            "commissure of diencephalon",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "commissure of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1808": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "hypothalamus",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "hypothalamus",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part",
+            "organ component of neuraxis"
+          ],
+          "reason": "Hypothalamic source regions have nervous-system identity and neuroendocrine membership."
+        },
+        "FJ1809": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "brachium of right inferior colliculus",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "brachium of inferior colliculus",
+            "brachium of right inferior colliculus",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "segment of white matter of neuraxis",
+            "brachium of neuraxis",
+            "white matter of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1811": {
+          "source_category": "other",
+          "primary_system": "other",
+          "secondary_systems": [
+            "neural"
+          ],
+          "identity": "interpeduncular fossa",
+          "source_names": [
+            "anatomical space",
+            "physical anatomical entity",
+            "anatomical entity",
+            "immaterial anatomical entity",
+            "subarachnoid incisure",
+            "interpeduncular fossa",
+            "subdivision of subarachnoid space",
+            "anatomical compartment space",
+            "space of compartment of head"
+          ],
+          "reason": "Named neural spaces are associated with the nervous system but are not promoted to physical neural tissue.",
+          "representation_note": "Source names identify an anatomical space, not a tissue volume."
+        },
+        "FJ1815": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "mammillary body",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "gray matter of neuraxis",
+            "mammillary body",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "gray matter of diencephalon",
+            "gray matter of hypothalamus"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1822": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "pons",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "segment of metencephalon",
+            "pons",
+            "cell part cluster",
+            "cell part cluster of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1824": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "right stria medullaris of thalamus",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "stria medullaris of thalamus",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "right stria medullaris of thalamus",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "segment of white matter of neuraxis",
+            "stria of neuraxis",
+            "white matter of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1825": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "stria terminalis",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "stria terminalis",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "stria of telencephalon",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "segment of white matter of neuraxis",
+            "stria of neuraxis",
+            "white matter of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1827": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "right thalamus",
+          "source_names": [
+            "organ component",
+            "right thalamus",
+            "physical anatomical entity",
+            "thalamus",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part",
+            "organ component of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1828": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "tuber cinereum",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "tuber cinereum",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "zone of diencephalon",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "zone of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1829": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "right amygdala",
+          "source_names": [
+            "internal gray matter component",
+            "anatomical cluster",
+            "physical anatomical entity",
+            "amygdala",
+            "basal ganglion of telencephalon",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "gray matter of neuraxis",
+            "right amygdala",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "nuclear complex of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1832": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "septum of telencephalon",
+          "source_names": [
+            "anatomical cluster",
+            "physical anatomical entity",
+            "septum of telencephalon",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cell part cluster",
+            "cell part cluster of neuraxis",
+            "septum of neuraxis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1883": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "caudate lobe tributary of left hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of left hepatic biliary tree",
+            "segmental tributary of left hepatic biliary tree",
+            "caudate lobe tributary of left hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ1895": {
+          "source_category": "digestive",
+          "primary_system": "digestive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "pancreas",
+          "source_names": [
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "pancreas"
+          ],
+          "reason": "Pancreatic organ or regional parenchyma has digestive and endocrine associations; this does not identify isolated islets or endocrine-tissue volume.",
+          "representation_note": "Mixed-function organ/region, not an isolated endocrine compartment."
+        },
+        "FJ1896": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "pancreatic duct",
+          "source_names": [
+            "pancreatic duct",
+            "duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2056": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "tributary of internal iliac vein",
+          "source_names": [
+            "tributary of internal iliac vein",
+            "tributary of internal pudendal vein",
+            "deep dorsal vein of penis",
+            "region of vascular tree organ",
+            "vein",
+            "physical anatomical entity",
+            "anatomical entity",
+            "systemic vein",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "subdivision of inferior vena caval tree",
+            "cardinal organ part",
+            "organ segment",
+            "segment of venous tree organ"
+          ],
+          "reason": "Named penile vessels keep reproductive primary context and gain vascular membership; they remain one source mesh each."
+        },
+        "FJ2208": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "tributary of great saphenous vein",
+          "source_names": [
+            "tributary of great saphenous vein",
+            "tributary of superficial external pudendal vein",
+            "superficial dorsal vein of penis",
+            "tributary of femoral vein",
+            "region of vascular tree organ",
+            "vein",
+            "physical anatomical entity",
+            "anatomical entity",
+            "systemic vein",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "subdivision of inferior vena caval tree",
+            "subdivision of external iliac vein",
+            "cardinal organ part",
+            "organ segment",
+            "segment of venous tree organ"
+          ],
+          "reason": "Named penile vessels keep reproductive primary context and gain vascular membership; they remain one source mesh each."
+        },
+        "FJ2417": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "left anterior cusp of pulmonary valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cusp of cardiac valve",
+            "left anterior cusp of pulmonary valve",
+            "cusp of pulmonary valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2420": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "leaf of cardiac valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "leaf of cardiac valve",
+            "leaflet of mitral valve",
+            "anterior leaflet of mitral valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2421": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "leaf of cardiac valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "leaf of cardiac valve",
+            "leaflet of tricuspid valve",
+            "anterior leaflet of tricuspid valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2426": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "left posterior cusp of aortic valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cusp of cardiac valve",
+            "cusp of aortic valve",
+            "left posterior cusp of aortic valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2427": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "cusp of cardiac valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cusp of cardiac valve",
+            "cusp of pulmonary valve",
+            "posterior cusp of pulmonary valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2431": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "right posterior cusp of aortic valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cusp of cardiac valve",
+            "cusp of aortic valve",
+            "right posterior cusp of aortic valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2432": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "leaf of cardiac valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "leaf of cardiac valve",
+            "leaflet of mitral valve",
+            "posterior leaflet of mitral valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2433": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "leaf of cardiac valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "leaf of cardiac valve",
+            "leaflet of tricuspid valve",
+            "posterior leaflet of tricuspid valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2434": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "right anterior cusp of pulmonary valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cusp of cardiac valve",
+            "cusp of pulmonary valve",
+            "right anterior cusp of pulmonary valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2435": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "cusp of cardiac valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "cusp of cardiac valve",
+            "cusp of aortic valve",
+            "anterior cusp of aortic valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2436": {
+          "source_category": "other",
+          "primary_system": "cardiac",
+          "secondary_systems": [],
+          "identity": "leaf of cardiac valve",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "leaf of cardiac valve",
+            "leaflet of tricuspid valve",
+            "septal leaflet of tricuspid valve",
+            "cardinal organ part"
+          ],
+          "reason": "Named cardiac valve leaflets/cusps belong to the heart; individual surfaces do not imply whole-valve mechanics."
+        },
+        "FJ2561": {
+          "source_category": "other",
+          "primary_system": "lymphatic",
+          "secondary_systems": [],
+          "identity": "spleen",
+          "source_names": [
+            "parenchymatous organ",
+            "corticomedullary organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "spleen"
+          ],
+          "reason": "Spleen and thymic lobes are present in the admitted source; missing top-level layer was a display-classification defect."
+        },
+        "FJ2565": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "appendix",
+          "source_names": [
+            "appendix",
+            "cavitated organ",
+            "organ with organ cavity",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2573": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "duodenum",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "duodenum",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2599": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "ileocecal junction",
+          "source_names": [
+            "zone of continuity",
+            "ileocecal junction",
+            "anatomical cluster",
+            "anatomical junction",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2629": {
+          "source_category": "digestive",
+          "primary_system": "digestive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "parenchyma of pancreas",
+          "source_names": [
+            "organ component",
+            "parenchyma",
+            "physical anatomical entity",
+            "anatomical entity",
+            "parenchyma of pancreas",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part"
+          ],
+          "reason": "Pancreatic organ or regional parenchyma has digestive and endocrine associations; this does not identify isolated islets or endocrine-tissue volume.",
+          "representation_note": "Mixed-function organ/region, not an isolated endocrine compartment."
+        },
+        "FJ2630": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "pancreatic duct tree",
+          "source_names": [
+            "organ component",
+            "physical anatomical entity",
+            "anatomical entity",
+            "pancreatic duct tree",
+            "anatomical structure",
+            "material anatomical entity",
+            "cardinal organ part"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2744": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "left pterygomandibular raphe",
+          "source_names": [
+            "anatomical boundary entity",
+            "pterygomandibular raphe",
+            "left pterygomandibular raphe",
+            "physical anatomical entity",
+            "anatomical entity",
+            "immaterial anatomical entity",
+            "anatomical line"
+          ],
+          "reason": "Exact named raphe is associated with connective anatomy but retains the source boundary/line representation; no tissue mass is inferred.",
+          "representation_note": "Source ontology identifies an anatomical boundary/line. Connective display association does not turn it into a filled tissue volume."
+        },
+        "FJ2749": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "pharyngeal raphe",
+          "source_names": [
+            "anatomical boundary entity",
+            "pharyngeal raphe",
+            "physical anatomical entity",
+            "anatomical entity",
+            "immaterial anatomical entity",
+            "anatomical line"
+          ],
+          "reason": "Exact named raphe is associated with connective anatomy but retains the source boundary/line representation; no tissue mass is inferred.",
+          "representation_note": "Source ontology identifies an anatomical boundary/line. Connective display association does not turn it into a filled tissue volume."
+        },
+        "FJ2756": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [],
+          "identity": "right pterygomandibular raphe",
+          "source_names": [
+            "anatomical boundary entity",
+            "pterygomandibular raphe",
+            "right pterygomandibular raphe",
+            "physical anatomical entity",
+            "anatomical entity",
+            "immaterial anatomical entity",
+            "anatomical line"
+          ],
+          "reason": "Exact named raphe is associated with connective anatomy but retains the source boundary/line representation; no tissue mass is inferred.",
+          "representation_note": "Source ontology identifies an anatomical boundary/line. Connective display association does not turn it into a filled tissue volume."
+        },
+        "FJ2761": {
+          "source_category": "sensory",
+          "primary_system": "digestive",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "tongue",
+          "source_names": [
+            "anatomical cluster",
+            "tongue",
+            "physical anatomical entity",
+            "anatomical entity",
+            "heterogeneous cluster",
+            "anatomical structure",
+            "material anatomical entity"
+          ],
+          "reason": "Tongue has digestive and gustatory-system membership; no taste or muscle behavior is implied."
+        },
+        "FJ2765": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left sublingual gland",
+          "source_names": [
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "major salivary gland",
+            "sublingual gland",
+            "left sublingual gland",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "salivary gland"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2766": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left submandibular gland",
+          "source_names": [
+            "submandibular gland",
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "major salivary gland",
+            "left submandibular gland",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "salivary gland"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2767": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right sublingual gland",
+          "source_names": [
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "major salivary gland",
+            "sublingual gland",
+            "right sublingual gland",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "salivary gland"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2768": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right submandibular gland",
+          "source_names": [
+            "submandibular gland",
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "major salivary gland",
+            "right submandibular gland",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "salivary gland"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2770": {
+          "source_category": "other",
+          "primary_system": "respiratory",
+          "secondary_systems": [
+            "digestive"
+          ],
+          "identity": "epiglottis",
+          "source_names": [
+            "anatomical cluster",
+            "subdivision of pharynx",
+            "subdivision of laryngopharynx",
+            "epiglottis",
+            "physical anatomical entity",
+            "anatomical entity",
+            "heterogeneous cluster",
+            "anatomical structure",
+            "material anatomical entity"
+          ],
+          "reason": "Epiglottic source component has shared airway/swallowing membership."
+        },
+        "FJ2777": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "respiratory"
+          ],
+          "identity": "left conus elasticus",
+          "source_names": [
+            "organ component",
+            "conus elasticus",
+            "left conus elasticus",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "membrane organ component",
+            "cardinal organ part"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2786": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "respiratory"
+          ],
+          "identity": "left thyrohyoid membrane",
+          "source_names": [
+            "thyrohyoid membrane",
+            "left thyrohyoid membrane",
+            "nonparenchymatous organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "membrane organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2794": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "respiratory"
+          ],
+          "identity": "right conus elasticus",
+          "source_names": [
+            "organ component",
+            "conus elasticus",
+            "right conus elasticus",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "membrane organ component",
+            "cardinal organ part"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2804": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "respiratory"
+          ],
+          "identity": "right thyrohyoid membrane",
+          "source_names": [
+            "thyrohyoid membrane",
+            "right thyrohyoid membrane",
+            "nonparenchymatous organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "membrane organ"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2811": {
+          "source_category": "other",
+          "primary_system": "sensory",
+          "secondary_systems": [],
+          "identity": "external ear",
+          "source_names": [
+            "subdivision of head",
+            "external ear",
+            "subdivision of head proper",
+            "subdivision of auriculotemporal part of head",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "subdivision of cardinal body part"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ2812": {
+          "source_category": "sensory",
+          "primary_system": "skin",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "eyebrow",
+          "source_names": [
+            "set of organ parts",
+            "eyebrow",
+            "anatomical set",
+            "physical anatomical entity",
+            "anatomical entity",
+            "material anatomical entity",
+            "set of facial hairs",
+            "set of hairs",
+            "set of organ regions"
+          ],
+          "reason": "Eyebrow is facial hair with ocular-context membership, not an eyeball component."
+        },
+        "FJ2814": {
+          "source_category": "other",
+          "primary_system": "other",
+          "secondary_systems": [
+            "skin",
+            "digestive"
+          ],
+          "identity": "lip",
+          "source_names": [
+            "subdivision of head",
+            "subdivision of mouth",
+            "subdivision of face",
+            "lip",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "subdivision of cardinal body part"
+          ],
+          "reason": "The source lip is a mixed anatomical region; retain this distinction while exposing skin and oral-system memberships.",
+          "representation_note": "Mixed anatomical region, not a single tissue class."
+        },
+        "FJ3071": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "anterior superior tributary of right hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of right hepatic biliary tree",
+            "segmental tributary of right hepatic biliary tree",
+            "anterior superior tributary of right hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3072": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "anterior inferior tributary of right hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of right hepatic biliary tree",
+            "segmental tributary of right hepatic biliary tree",
+            "anterior inferior tributary of right hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3079": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "common hepatic duct",
+          "source_names": [
+            "common hepatic duct",
+            "extrahepatic bile duct",
+            "duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "bile duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3080": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "cystic duct",
+          "source_names": [
+            "cystic duct",
+            "extrahepatic bile duct",
+            "duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "bile duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3088": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "lateral superior tributary of left hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of left hepatic biliary tree",
+            "segmental tributary of left hepatic biliary tree",
+            "lateral superior tributary of left hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3089": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "lateral inferior tributary of left hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of left hepatic biliary tree",
+            "segmental tributary of left hepatic biliary tree",
+            "lateral inferior tributary of left hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3090": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "lateral superior tributary of left hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of left hepatic biliary tree",
+            "segmental tributary of left hepatic biliary tree",
+            "lateral superior tributary of left hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3096": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "left hepatic duct",
+          "source_names": [
+            "left hepatic duct",
+            "extrahepatic bile duct",
+            "duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "bile duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3103": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "medial inferior tributary of left hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of left hepatic biliary tree",
+            "segmental tributary of left hepatic biliary tree",
+            "medial inferior tributary of left hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3104": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "medial superior tributary of left hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of left hepatic biliary tree",
+            "segmental tributary of left hepatic biliary tree",
+            "medial superior tributary of left hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3105": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "medial superior tributary of left hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of left hepatic biliary tree",
+            "segmental tributary of left hepatic biliary tree",
+            "medial superior tributary of left hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3108": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "posterior inferior tributary of right hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of right hepatic biliary tree",
+            "segmental tributary of right hepatic biliary tree",
+            "posterior inferior tributary of right hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3109": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "posterior superior tributary of right hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of right hepatic biliary tree",
+            "segmental tributary of right hepatic biliary tree",
+            "posterior superior tributary of right hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3110": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "posterior superior tributary of right hepatic biliary tree",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "segment of biliary tree",
+            "segment of right hepatic biliary tree",
+            "segmental tributary of right hepatic biliary tree",
+            "posterior superior tributary of right hepatic biliary tree",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3123": {
+          "source_category": "other",
+          "primary_system": "digestive",
+          "secondary_systems": [],
+          "identity": "right hepatic duct",
+          "source_names": [
+            "right hepatic duct",
+            "extrahepatic bile duct",
+            "duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment",
+            "bile duct"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3135": {
+          "source_category": "other",
+          "primary_system": "reproductive",
+          "secondary_systems": [],
+          "identity": "left deferent duct",
+          "source_names": [
+            "deferent duct",
+            "left deferent duct",
+            "duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Deferent ducts are reproductive structures; no name-substring heuristic is used."
+        },
+        "FJ3138": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "left testis",
+          "source_names": [
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "testis",
+            "left testis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3140": {
+          "source_category": "other",
+          "primary_system": "reproductive",
+          "secondary_systems": [],
+          "identity": "right deferent duct",
+          "source_names": [
+            "deferent duct",
+            "right deferent duct",
+            "duct",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Deferent ducts are reproductive structures; no name-substring heuristic is used."
+        },
+        "FJ3142": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "right testis",
+          "source_names": [
+            "parenchymatous organ",
+            "lobular organ",
+            "solid organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ",
+            "testis",
+            "right testis"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3150": {
+          "source_category": "other",
+          "primary_system": "lymphatic",
+          "secondary_systems": [],
+          "identity": "left lobe of thymus",
+          "source_names": [
+            "organ component",
+            "anatomical lobe",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "lobe of thymus",
+            "left lobe of thymus",
+            "cardinal organ part",
+            "lobular organ component"
+          ],
+          "reason": "Spleen and thymic lobes are present in the admitted source; missing top-level layer was a display-classification defect."
+        },
+        "FJ3151": {
+          "source_category": "other",
+          "primary_system": "lymphatic",
+          "secondary_systems": [],
+          "identity": "right lobe of thymus",
+          "source_names": [
+            "organ component",
+            "anatomical lobe",
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "lobe of thymus",
+            "right lobe of thymus",
+            "cardinal organ part",
+            "lobular organ component"
+          ],
+          "reason": "Spleen and thymic lobes are present in the admitted source; missing top-level layer was a display-classification defect."
+        },
+        "FJ3153": {
+          "source_category": "other",
+          "primary_system": "skeletal",
+          "secondary_systems": [],
+          "identity": "xiphoid process",
+          "source_names": [
+            "physical anatomical entity",
+            "anatomical entity",
+            "anatomical structure",
+            "material anatomical entity",
+            "process of organ",
+            "organ region",
+            "xiphoid process",
+            "cardinal organ part",
+            "organ segment"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "FJ3426": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "left superficial dorsal vein of penis",
+          "source_names": [
+            "tributary of great saphenous vein",
+            "tributary of superficial external pudendal vein",
+            "superficial dorsal vein of penis",
+            "left superficial dorsal vein of penis",
+            "tributary of femoral vein",
+            "region of vascular tree organ",
+            "vein",
+            "physical anatomical entity",
+            "anatomical entity",
+            "systemic vein",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "subdivision of inferior vena caval tree",
+            "subdivision of external iliac vein",
+            "cardinal organ part",
+            "organ segment",
+            "segment of venous tree organ"
+          ],
+          "reason": "Named penile vessels keep reproductive primary context and gain vascular membership; they remain one source mesh each."
+        },
+        "FJ3496": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "left dorsal artery of penis",
+          "source_names": [
+            "dorsal artery of penis",
+            "left dorsal artery of penis",
+            "artery",
+            "region of vascular tree organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "systemic artery",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "subdivision of internal iliac artery",
+            "subdivision of anterior division of internal iliac artery",
+            "subdivision of internal pudendal artery",
+            "cardinal organ part",
+            "organ segment",
+            "segment of arterial tree organ"
+          ],
+          "reason": "Named penile vessels keep reproductive primary context and gain vascular membership; they remain one source mesh each."
+        },
+        "FJ3497": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "left dorsal artery of penis",
+          "source_names": [
+            "dorsal artery of penis",
+            "left dorsal artery of penis",
+            "artery",
+            "region of vascular tree organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "systemic artery",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "subdivision of internal iliac artery",
+            "subdivision of anterior division of internal iliac artery",
+            "subdivision of internal pudendal artery",
+            "cardinal organ part",
+            "organ segment",
+            "segment of arterial tree organ"
+          ],
+          "reason": "Named penile vessels keep reproductive primary context and gain vascular membership; they remain one source mesh each."
+        },
+        "FJ3592": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "right dorsal artery of penis",
+          "source_names": [
+            "dorsal artery of penis",
+            "right dorsal artery of penis",
+            "artery",
+            "region of vascular tree organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "systemic artery",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "subdivision of internal iliac artery",
+            "subdivision of anterior division of internal iliac artery",
+            "subdivision of internal pudendal artery",
+            "cardinal organ part",
+            "organ segment",
+            "segment of arterial tree organ"
+          ],
+          "reason": "Named penile vessels keep reproductive primary context and gain vascular membership; they remain one source mesh each."
+        },
+        "FJ3593": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "right dorsal artery of penis",
+          "source_names": [
+            "dorsal artery of penis",
+            "right dorsal artery of penis",
+            "artery",
+            "region of vascular tree organ",
+            "physical anatomical entity",
+            "anatomical entity",
+            "systemic artery",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "subdivision of internal iliac artery",
+            "subdivision of anterior division of internal iliac artery",
+            "subdivision of internal pudendal artery",
+            "cardinal organ part",
+            "organ segment",
+            "segment of arterial tree organ"
+          ],
+          "reason": "Named penile vessels keep reproductive primary context and gain vascular membership; they remain one source mesh each."
+        },
+        "FJ3637": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "right superficial dorsal vein of penis",
+          "source_names": [
+            "tributary of great saphenous vein",
+            "tributary of superficial external pudendal vein",
+            "superficial dorsal vein of penis",
+            "right superficial dorsal vein of penis",
+            "tributary of femoral vein",
+            "region of vascular tree organ",
+            "vein",
+            "physical anatomical entity",
+            "anatomical entity",
+            "systemic vein",
+            "anatomical structure",
+            "material anatomical entity",
+            "organ region",
+            "subdivision of inferior vena caval tree",
+            "subdivision of external iliac vein",
+            "cardinal organ part",
+            "organ segment",
+            "segment of venous tree organ"
+          ],
+          "reason": "Named penile vessels keep reproductive primary context and gain vascular membership; they remain one source mesh each."
+        }
+      },
+      "coverage_status": "PARTIAL_SOURCE_REFERENCE",
+      "coverage_notes": [
+        {
+          "area": "lymphatic",
+          "status": "PARTIAL_SOURCE_PRESENT",
+          "source_ids": [
+            "FJ2561",
+            "FJ3150",
+            "FJ3151"
+          ],
+          "detail": "Spleen and thymic lobes are present. A complete nodal/vessel network is not demonstrated."
+        },
+        {
+          "area": "mammary",
+          "status": "NO_SEPARATELY_NAMED_COMPONENT_FOUND",
+          "detail": "No separately named mammary, nipple, areolar or lactiferous source component was found in the admitted inventory. Whole-skin shape is not equivalent to a structure inventory."
+        },
+        {
+          "area": "oral_dental",
+          "status": "PARTIAL_SOURCE_PRESENT",
+          "detail": "28 separately named tooth meshes plus upper/lower gingiva are present; this is not a complete dentition acceptance."
+        },
+        {
+          "area": "soft_tissues",
+          "status": "PARTIAL_SOURCE_PRESENT",
+          "detail": "Named muscle groups, fascia/connective structures and organ surfaces exist. Attachment mechanics, material parameters and pose-dependent volume/contact are not qualified."
+        }
+      ]
+    },
+    "female": {
+      "inventory_sha256": "d4e10c1e6cb0e8bf4896a6870f9a3f05c5e148a9793af748fd213db784865269",
+      "source_nodes": 956,
+      "adult_motion_source_nodes": 948,
+      "excluded_from_adult_motion": [
+        "hra_0291_VH_F_amnion",
+        "hra_0318_VH_F_basal_plate",
+        "hra_0351_VH_F_chorionic_plate",
+        "hra_0719_VH_F_placenta_vessels",
+        "hra_0933_VH_F_umbilical_artery_1",
+        "hra_0934_VH_F_umbilical_artery_2",
+        "hra_0935_VH_F_umbilical_cord",
+        "hra_0936_VH_F_umbilical_vein"
+      ],
+      "source_category_counts": {
+        "cardiac": 9,
+        "connective": 100,
+        "digestive": 78,
+        "lymphatic": 14,
+        "muscular": 22,
+        "neural": 287,
+        "other": 32,
+        "pregnancy_reference": 8,
+        "reproductive": 58,
+        "respiratory": 56,
+        "sensory": 42,
+        "skeletal": 57,
+        "skin": 1,
+        "urinary": 86,
+        "vascular": 106
+      },
+      "primary_category_counts": {
+        "cardiac": 9,
+        "connective": 103,
+        "digestive": 78,
+        "endocrine": 2,
+        "lymphatic": 14,
+        "muscular": 22,
+        "neural": 314,
+        "pregnancy_reference": 8,
+        "reproductive": 58,
+        "respiratory": 56,
+        "sensory": 42,
+        "skeletal": 57,
+        "skin": 1,
+        "urinary": 86,
+        "vascular": 106
+      },
+      "corrections": {
+        "hra_0182_Allen_pineal_body_L": {
+          "source_category": "neural",
+          "primary_system": "endocrine",
+          "secondary_systems": [
+            "neural"
+          ],
+          "identity": "Allen_pineal_body_L",
+          "source_names": [
+            "Allen_pineal_body_L"
+          ],
+          "reason": "Pineal source regions are present, retain Allen-source provenance and gain endocrine primary classification; other endocrine structures remain separately missing/unproven."
+        },
+        "hra_0183_Allen_pineal_body_R": {
+          "source_category": "neural",
+          "primary_system": "endocrine",
+          "secondary_systems": [
+            "neural"
+          ],
+          "identity": "Allen_pineal_body_R",
+          "source_names": [
+            "Allen_pineal_body_R"
+          ],
+          "reason": "Pineal source regions are present, retain Allen-source provenance and gain endocrine primary classification; other endocrine structures remain separately missing/unproven."
+        },
+        "hra_0282_VH_F_C1_segment_of_cervical_spinal_cord": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_C1_segment_of_cervical_spinal_cord",
+          "source_names": [
+            "VH_F_C1_segment_of_cervical_spinal_cord"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0283_VH_F_C2_segment_of_cervical_spinal_cord": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_C2_segment_of_cervical_spinal_cord",
+          "source_names": [
+            "VH_F_C2_segment_of_cervical_spinal_cord"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0284_VH_F_C3_segment_of_cervical_spinal_cord": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_C3_segment_of_cervical_spinal_cord",
+          "source_names": [
+            "VH_F_C3_segment_of_cervical_spinal_cord"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0285_VH_F_C4_segment_of_cervical_spinal_cord": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_C4_segment_of_cervical_spinal_cord",
+          "source_names": [
+            "VH_F_C4_segment_of_cervical_spinal_cord"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0286_VH_F_C5_segment_of_cervical_spinal_cord": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_C5_segment_of_cervical_spinal_cord",
+          "source_names": [
+            "VH_F_C5_segment_of_cervical_spinal_cord"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0287_VH_F_C6_segment_of_cervical_spinal_cord": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_C6_segment_of_cervical_spinal_cord",
+          "source_names": [
+            "VH_F_C6_segment_of_cervical_spinal_cord"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0288_VH_F_C7_segment_of_cervical_spinal_cord": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_C7_segment_of_cervical_spinal_cord",
+          "source_names": [
+            "VH_F_C7_segment_of_cervical_spinal_cord"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0289_VH_F_C8_segment_of_cervical_spinal_cord": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_C8_segment_of_cervical_spinal_cord",
+          "source_names": [
+            "VH_F_C8_segment_of_cervical_spinal_cord"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0307_VH_F_areola_L": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_areola_L",
+          "source_names": [
+            "VH_F_areola_L"
+          ],
+          "reason": "Named mammary exterior components retain source body position and reproductive/integumentary membership."
+        },
+        "hra_0308_VH_F_areola_R": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_areola_R",
+          "source_names": [
+            "VH_F_areola_R"
+          ],
+          "reason": "Named mammary exterior components retain source body position and reproductive/integumentary membership."
+        },
+        "hra_0309_VH_F_areolar_tubercles_L": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_areolar_tubercles_L",
+          "source_names": [
+            "VH_F_areolar_tubercles_L"
+          ],
+          "reason": "Named mammary exterior components retain source body position and reproductive/integumentary membership."
+        },
+        "hra_0310_VH_F_areolar_tubercles_R": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_areolar_tubercles_R",
+          "source_names": [
+            "VH_F_areolar_tubercles_R"
+          ],
+          "reason": "Named mammary exterior components retain source body position and reproductive/integumentary membership."
+        },
+        "hra_0319_VH_F_body_of_pancreas": {
+          "source_category": "digestive",
+          "primary_system": "digestive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "VH_F_body_of_pancreas",
+          "source_names": [
+            "VH_F_body_of_pancreas"
+          ],
+          "reason": "Pancreatic organ or regional parenchyma has digestive and endocrine associations; this does not identify isolated islets or endocrine-tissue volume.",
+          "representation_note": "Mixed-function organ/region, not an isolated endocrine compartment."
+        },
+        "hra_0354_VH_F_ciliary_muscle_L": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_ciliary_muscle_L",
+          "source_names": [
+            "VH_F_ciliary_muscle_L"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0355_VH_F_ciliary_muscle_R": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_ciliary_muscle_R",
+          "source_names": [
+            "VH_F_ciliary_muscle_R"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0396_VH_F_eigth_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_eigth_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_eigth_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0397_VH_F_eleventh_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_eleventh_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_eleventh_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0403_VH_F_fat_L": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "connective"
+          ],
+          "identity": "VH_F_fat_L",
+          "source_names": [
+            "VH_F_fat_L"
+          ],
+          "reason": "Exact mammary fat/support components retain breast-assembly identity; no volume, material law or deformation is inferred."
+        },
+        "hra_0404_VH_F_fat_R": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "connective"
+          ],
+          "identity": "VH_F_fat_R",
+          "source_names": [
+            "VH_F_fat_R"
+          ],
+          "reason": "Exact mammary fat/support components retain breast-assembly identity; no volume, material law or deformation is inferred."
+        },
+        "hra_0413_VH_F_fifth_lumbar_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_fifth_lumbar_spinal_cord_segment",
+          "source_names": [
+            "VH_F_fifth_lumbar_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0414_VH_F_fifth_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_fifth_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_fifth_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0415_VH_F_first_lumbar_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_first_lumbar_spinal_cord_segment",
+          "source_names": [
+            "VH_F_first_lumbar_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0416_VH_F_first_sacral_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_first_sacral_spinal_cord_segment",
+          "source_names": [
+            "VH_F_first_sacral_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0417_VH_F_first_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_first_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_first_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0418_VH_F_fourth_lumbar_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_fourth_lumbar_spinal_cord_segment",
+          "source_names": [
+            "VH_F_fourth_lumbar_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0419_VH_F_fourth_sacral_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_fourth_sacral_spinal_cord_segment",
+          "source_names": [
+            "VH_F_fourth_sacral_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0420_VH_F_fourth_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_fourth_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_fourth_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0436_VH_F_head_of_pancreas": {
+          "source_category": "digestive",
+          "primary_system": "digestive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "VH_F_head_of_pancreas",
+          "source_names": [
+            "VH_F_head_of_pancreas"
+          ],
+          "reason": "Pancreatic organ or regional parenchyma has digestive and endocrine associations; this does not identify isolated islets or endocrine-tissue volume.",
+          "representation_note": "Mixed-function organ/region, not an isolated endocrine compartment."
+        },
+        "hra_0462_VH_F_inferior_oblique_extraocular_muscle_L": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_inferior_oblique_extraocular_muscle_L",
+          "source_names": [
+            "VH_F_inferior_oblique_extraocular_muscle_L"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0463_VH_F_inferior_oblique_extraocular_muscle_R": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_inferior_oblique_extraocular_muscle_R",
+          "source_names": [
+            "VH_F_inferior_oblique_extraocular_muscle_R"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0469_VH_F_inferior_rectus_extraocular_muscle_L": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_inferior_rectus_extraocular_muscle_L",
+          "source_names": [
+            "VH_F_inferior_rectus_extraocular_muscle_L"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0470_VH_F_inferior_rectus_extraocular_muscle_R": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_inferior_rectus_extraocular_muscle_R",
+          "source_names": [
+            "VH_F_inferior_rectus_extraocular_muscle_R"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0522_VH_F_lateral_rectus_extraocular_muscle_L": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_lateral_rectus_extraocular_muscle_L",
+          "source_names": [
+            "VH_F_lateral_rectus_extraocular_muscle_L"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0523_VH_F_lateral_rectus_extraocular_muscle_R": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_lateral_rectus_extraocular_muscle_R",
+          "source_names": [
+            "VH_F_lateral_rectus_extraocular_muscle_R"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0557_VH_F_left_ovary": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "VH_F_left_ovary",
+          "source_names": [
+            "VH_F_left_ovary"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0575_VH_F_left_uterine_artery": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "VH_F_left_uterine_artery",
+          "source_names": [
+            "VH_F_left_uterine_artery"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0576_VH_F_left_uterine_vein": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "VH_F_left_uterine_vein",
+          "source_names": [
+            "VH_F_left_uterine_vein"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0618_VH_F_medial_rectus_extraocular_muscle_L": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_medial_rectus_extraocular_muscle_L",
+          "source_names": [
+            "VH_F_medial_rectus_extraocular_muscle_L"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0619_VH_F_medial_rectus_extraocular_muscle_R": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_medial_rectus_extraocular_muscle_R",
+          "source_names": [
+            "VH_F_medial_rectus_extraocular_muscle_R"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0657_VH_F_neck_of_pancreas": {
+          "source_category": "digestive",
+          "primary_system": "digestive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "VH_F_neck_of_pancreas",
+          "source_names": [
+            "VH_F_neck_of_pancreas"
+          ],
+          "reason": "Pancreatic organ or regional parenchyma has digestive and endocrine associations; this does not identify isolated islets or endocrine-tissue volume.",
+          "representation_note": "Mixed-function organ/region, not an isolated endocrine compartment."
+        },
+        "hra_0658_VH_F_ninth_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_ninth_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_ninth_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0659_VH_F_nipple_L": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_nipple_L",
+          "source_names": [
+            "VH_F_nipple_L"
+          ],
+          "reason": "Named mammary exterior components retain source body position and reproductive/integumentary membership."
+        },
+        "hra_0660_VH_F_nipple_R": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_nipple_R",
+          "source_names": [
+            "VH_F_nipple_R"
+          ],
+          "reason": "Named mammary exterior components retain source body position and reproductive/integumentary membership."
+        },
+        "hra_0708_VH_F_papillary_muscle_of_heart_ant": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "cardiac"
+          ],
+          "identity": "VH_F_papillary_muscle_of_heart_ant",
+          "source_names": [
+            "VH_F_papillary_muscle_of_heart_ant"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0709_VH_F_papillary_muscle_of_heart_antlat": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "cardiac"
+          ],
+          "identity": "VH_F_papillary_muscle_of_heart_antlat",
+          "source_names": [
+            "VH_F_papillary_muscle_of_heart_antlat"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0710_VH_F_papillary_muscle_of_heart_med": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "cardiac"
+          ],
+          "identity": "VH_F_papillary_muscle_of_heart_med",
+          "source_names": [
+            "VH_F_papillary_muscle_of_heart_med"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0711_VH_F_papillary_muscle_of_heart_pos": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "cardiac"
+          ],
+          "identity": "VH_F_papillary_muscle_of_heart_pos",
+          "source_names": [
+            "VH_F_papillary_muscle_of_heart_pos"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0712_VH_F_papillary_muscle_of_heart_posmed": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "cardiac"
+          ],
+          "identity": "VH_F_papillary_muscle_of_heart_posmed",
+          "source_names": [
+            "VH_F_papillary_muscle_of_heart_posmed"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0826_VH_F_right_ovary": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "VH_F_right_ovary",
+          "source_names": [
+            "VH_F_right_ovary"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0841_VH_F_right_uterine_artery": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "VH_F_right_uterine_artery",
+          "source_names": [
+            "VH_F_right_uterine_artery"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0842_VH_F_right_uterine_vein": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "vascular"
+          ],
+          "identity": "VH_F_right_uterine_vein",
+          "source_names": [
+            "VH_F_right_uterine_vein"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0851_VH_F_second_lumbar_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_second_lumbar_spinal_cord_segment",
+          "source_names": [
+            "VH_F_second_lumbar_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0852_VH_F_second_sacral_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_second_sacral_spinal_cord_segment",
+          "source_names": [
+            "VH_F_second_sacral_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0853_VH_F_second_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_second_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_second_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0856_VH_F_seventh_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_seventh_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_seventh_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0864_VH_F_sixth_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_sixth_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_sixth_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0872_VH_F_subcutaneous_abdominal_adipose_tissue_LUQ_area": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_subcutaneous_abdominal_adipose_tissue_LUQ_area",
+          "source_names": [
+            "VH_F_subcutaneous_abdominal_adipose_tissue_LUQ_area"
+          ],
+          "reason": "Named subcutaneous adipose samples gain connective/integumentary membership; sparse regional samples do not establish a full fat layer."
+        },
+        "hra_0873_VH_F_subcutaneous_abdominal_adipose_tissue_RUQ_area": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_subcutaneous_abdominal_adipose_tissue_RUQ_area",
+          "source_names": [
+            "VH_F_subcutaneous_abdominal_adipose_tissue_RUQ_area"
+          ],
+          "reason": "Named subcutaneous adipose samples gain connective/integumentary membership; sparse regional samples do not establish a full fat layer."
+        },
+        "hra_0874_VH_F_subcutaneous_abdominal_adipose_tissue_umbilicus_area": {
+          "source_category": "other",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "skin"
+          ],
+          "identity": "VH_F_subcutaneous_abdominal_adipose_tissue_umbilicus_area",
+          "source_names": [
+            "VH_F_subcutaneous_abdominal_adipose_tissue_umbilicus_area"
+          ],
+          "reason": "Named subcutaneous adipose samples gain connective/integumentary membership; sparse regional samples do not establish a full fat layer."
+        },
+        "hra_0881_VH_F_superior_oblique_extraocular_muscle_L": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_superior_oblique_extraocular_muscle_L",
+          "source_names": [
+            "VH_F_superior_oblique_extraocular_muscle_L"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0882_VH_F_superior_oblique_extraocular_muscle_R": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_superior_oblique_extraocular_muscle_R",
+          "source_names": [
+            "VH_F_superior_oblique_extraocular_muscle_R"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0887_VH_F_superior_rectus_extraocular_muscle_L": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_superior_rectus_extraocular_muscle_L",
+          "source_names": [
+            "VH_F_superior_rectus_extraocular_muscle_L"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0888_VH_F_superior_rectus_extraocular_muscle_R": {
+          "source_category": "muscular",
+          "primary_system": "muscular",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_superior_rectus_extraocular_muscle_R",
+          "source_names": [
+            "VH_F_superior_rectus_extraocular_muscle_R"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0891_VH_F_suspensory_ligament_of_lens_L": {
+          "source_category": "connective",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_suspensory_ligament_of_lens_L",
+          "source_names": [
+            "VH_F_suspensory_ligament_of_lens_L"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0892_VH_F_suspensory_ligament_of_lens_R": {
+          "source_category": "connective",
+          "primary_system": "connective",
+          "secondary_systems": [
+            "sensory"
+          ],
+          "identity": "VH_F_suspensory_ligament_of_lens_R",
+          "source_names": [
+            "VH_F_suspensory_ligament_of_lens_R"
+          ],
+          "reason": "Exact named source structure belongs to this primary display system."
+        },
+        "hra_0895_VH_F_suspensory_ligaments_L": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "connective"
+          ],
+          "identity": "VH_F_suspensory_ligaments_L",
+          "source_names": [
+            "VH_F_suspensory_ligaments_L"
+          ],
+          "reason": "Exact mammary fat/support components retain breast-assembly identity; no volume, material law or deformation is inferred."
+        },
+        "hra_0896_VH_F_suspensory_ligaments_R": {
+          "source_category": "reproductive",
+          "primary_system": "reproductive",
+          "secondary_systems": [
+            "connective"
+          ],
+          "identity": "VH_F_suspensory_ligaments_R",
+          "source_names": [
+            "VH_F_suspensory_ligaments_R"
+          ],
+          "reason": "Exact mammary fat/support components retain breast-assembly identity; no volume, material law or deformation is inferred."
+        },
+        "hra_0897_VH_F_tail_of_pancreas": {
+          "source_category": "digestive",
+          "primary_system": "digestive",
+          "secondary_systems": [
+            "endocrine"
+          ],
+          "identity": "VH_F_tail_of_pancreas",
+          "source_names": [
+            "VH_F_tail_of_pancreas"
+          ],
+          "reason": "Pancreatic organ or regional parenchyma has digestive and endocrine associations; this does not identify isolated islets or endocrine-tissue volume.",
+          "representation_note": "Mixed-function organ/region, not an isolated endocrine compartment."
+        },
+        "hra_0900_VH_F_tenth_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_tenth_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_tenth_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0901_VH_F_third_lumbar_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_third_lumbar_spinal_cord_segment",
+          "source_names": [
+            "VH_F_third_lumbar_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0902_VH_F_third_sacral_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_third_sacral_spinal_cord_segment",
+          "source_names": [
+            "VH_F_third_sacral_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0903_VH_F_third_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_third_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_third_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        },
+        "hra_0931_VH_F_twelfth_thoracic_spinal_cord_segment": {
+          "source_category": "other",
+          "primary_system": "neural",
+          "secondary_systems": [],
+          "identity": "VH_F_twelfth_thoracic_spinal_cord_segment",
+          "source_names": [
+            "VH_F_twelfth_thoracic_spinal_cord_segment"
+          ],
+          "reason": "Exact named spinal-cord segments were hidden in Other. Segment count is not an anatomical completeness claim."
+        }
+      },
+      "coverage_status": "PARTIAL_SOURCE_REFERENCE",
+      "coverage_notes": [
+        {
+          "area": "endocrine",
+          "status": "PARTIAL_SOURCE_PRESENT",
+          "source_ids": [
+            "hra_0182_Allen_pineal_body_L",
+            "hra_0183_Allen_pineal_body_R"
+          ],
+          "detail": "Two pineal regions and endocrine secondary memberships exist. Separate named adrenal, pituitary, thyroid-gland and parathyroid-gland geometry is not present in this admitted inventory; thyroid cartilage and liver suprarenal impression are not these glands."
+        },
+        {
+          "area": "external_reproductive",
+          "status": "NO_SEPARATELY_NAMED_COMPONENT_FOUND",
+          "detail": "No separately named clitoris, labia, vulva or hymen was found in this inventory. Vagina, uterine structures, ovaries and mammary elements do not establish complete external genital anatomy."
+        },
+        {
+          "area": "skeletal",
+          "status": "PARTIAL_SOURCE_PRESENT",
+          "detail": "57 primary skeletal rows include bones, bone subregions, entheses and surfaces. The catalog lacks named upper-arm/forearm/hand bones and a complete skull/rib cage; this count is not an individual-bone count."
+        },
+        {
+          "area": "muscular",
+          "status": "PARTIAL_SOURCE_PRESENT",
+          "detail": "22 primary muscular rows comprise 14 ocular/ciliary muscle elements, 5 papillary heart elements, 2 rectus femoris elements and 1 bladder-neck smooth-muscle element. Full limb/trunk muscle coverage is absent from this selected corpus."
+        },
+        {
+          "area": "mammary",
+          "status": "PARTIAL_SOURCE_PRESENT",
+          "detail": "16 bilateral breast components exist including areola, tubercles, nipple, fat, main lactiferous ducts/sinuses, mammary lobes and suspensory ligaments. Separate mammary view duplicates these source components and must not increase anatomical inventory counts."
+        },
+        {
+          "area": "pregnancy",
+          "status": "SEPARATE_REFERENCE_ONLY",
+          "detail": "8 pregnancy-associated source nodes remain excluded from default adult motion and are not treated as missing adult organs."
+        }
+      ]
+    }
+  },
+  "capabilities": {
+    "anatomical_completeness": "NOT_ESTABLISHED",
+    "organ_parametric_morphology": "NOT_QUALIFIED",
+    "pose_dependent_soft_tissue_mechanics": "NOT_IMPLEMENTED",
+    "source_eye_geometry": "PARTIAL_REFERENCE_PRESENT",
+    "iris_color_parameter": "NOT_IMPLEMENTED",
+    "facial_expression_model": "NOT_QUALIFIED",
+    "finger_toe_behavior": "NOT_QUALIFIED"
+  },
+  "version": 1,
+  "source_catalog_sha256": "8e0399d46622e83cd93297c74c85bb580ebbba0ce0ed92521e3e80af6896f95e"
+}

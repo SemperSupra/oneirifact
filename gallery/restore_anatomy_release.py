@@ -30,6 +30,12 @@ def restore(source=None,dest=None):
             cat=p.parse(z.read("catalog.json"))
         p.require(len(cat["datasets"])==lock["datasets"] and sum(len(d["layers"]) for d in cat["datasets"])==lock["models"],"lock catalog mismatch")
         p.restore(source,lock["sha256"],dest)
+    # Derive canonical views beside the frozen source assets. Record geometry,
+    # transforms and material bytes are conserved; only membership changes.
+    from refine_anatomy_catalog import refine
+    refine(dest)
+    from anatomy_frames import build as build_frames
+    build_frames(dest)
     print("DURABLE_BROWSER_RESTORE_PASS",lock["tag"],lock["sha256"],len(entries),lock["models"],flush=True)
     return lock
 if __name__=="__main__":

@@ -1,4 +1,9 @@
 # Restored release assets and local Python caches are reproducible outputs.
 /site/motion/data/
 /site/motion/catalogs.json
+/site/anatomy/data/
+/site/anatomy/frames.json
+/site/morph/
+/site/inspect/
+/site/gallery/
 __pycache__/

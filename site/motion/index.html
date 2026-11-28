@@ -8,11 +8,13 @@
   <title>Motion Studio · Oneirifact</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="../human/human.css">
+  <script defer src="../human/human.js"></script>
   <script type="module" src="motion.js"></script>
 </head>
 <body>
   <a class="skip" href="#studio">Skip to motion player</a>
-  <header class="topbar">
+  <header class="topbar" id="human-header">
     <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">O</span> Oneirifact</a>
     <nav aria-label="Research previews"><a href="../anatomy/">Anatomy</a><a href="../morph/">Morphology</a><a href="./" aria-current="page">Motion</a></nav>
     <span class="research">Research preview</span>
@@ -38,6 +40,17 @@
           <div class="play-options"><label>Speed<select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label class="check"><input type="checkbox" id="loop"> Loop clip</label><label class="check"><input type="checkbox" id="follow" checked> Follow root</label><button id="reframe">Frame actors</button><button id="frame-scene">Frame scene</button><button id="front">Front</button><button id="side">Side</button></div>
           <p class="quiet small" id="camera-help">Drag to orbit. Keyboard: arrows to orbit, + / − to zoom, R to frame the actors. Frame scene includes the wider support geometry. Camera following preserves the source root motion. Playback starts only when you choose Play.</p>
         </div>
+        <section class="anatomy-panel" aria-labelledby="anatomy-title">
+          <div class="anatomy-heading"><div><h3 id="anatomy-title">Anatomy in motion</h3><p class="quiet small">Keep each system in the complete body’s frame.</p></div><button id="anatomy-load" type="button">Inspect anatomy in motion</button></div>
+          <p id="anatomy-mode-note" class="quiet small">Anatomical filters work in the interactive 3D view. Rendered images and videos retain their original layers.</p>
+          <p id="anatomy-status" role="status" aria-live="polite">Optional reference anatomy loads when requested. System filters preserve the complete body frame.</p>
+          <div id="anatomy-controls" hidden>
+            <div class="anatomy-tools"><label>Model exterior<select id="anatomy-exterior"><option value="solid">Solid</option><option value="ghost" selected>Transparent context</option><option value="hidden">Hidden</option></select></label><div role="group" aria-label="Anatomy presets"><button id="anatomy-organs" type="button">Organs</button><button id="anatomy-skeleton" type="button">Skeleton</button><button id="anatomy-all" type="button">All systems</button><button id="anatomy-none" type="button">Clear systems</button></div></div>
+            <fieldset><legend>Anatomical systems <span id="anatomy-selected" class="quiet"></span></legend><div id="anatomy-systems" class="anatomy-systems"></div></fieldset>
+            <p id="anatomy-coverage" class="quiet small"></p>
+          </div>
+          <details id="anatomy-report" hidden><summary>Reference fit, coverage and source</summary><p>This is a derived kinematic reference. A shared reference frame is mapped once to each actor’s rest rig; changing filters never moves or rescales an organ. The male and female atlases are incomplete and come from different sources than the animated exterior.</p><p>Anatomical fit, morphology-dependent organ geometry, soft-tissue deformation, contact, mass and physiology remain unqualified. Skeleton-driven display is not a muscle, organ or skin mechanics simulation.</p><p><a id="anatomy-receipt">Download this binding receipt</a> · <a href="../anatomy/">Inspect the original anatomical references</a></p></details>
+        </section>
       </div>
       <aside class="clip-panel" aria-labelledby="clip-heading"><div class="panel-title"><h2 id="clip-heading">Choose a movement</h2><span id="clip-count" class="quiet"></span></div><div id="clip-list" class="clip-list" role="group" aria-label="Named animation clips"></div><div class="clip-info"><h3 id="clip-title">Source animation</h3><p id="clip-description"></p><p id="preview-note" class="quiet"></p></div></aside>
     </section>
@@ -50,7 +63,7 @@
       <div class="filters"><label class="search-label">Search<input type="search" id="search" placeholder="Try walking, stiletto, female…" autocomplete="off"></label><label>Collection<select id="group"><option value="">All collections</option></select></label><label>Motion source<select id="source"><option value="">Authored &amp; captured</option><option value="authored">Authored prototypes</option><option value="captured">Captured baselines</option></select></label><button id="clear-filters">Reset filters</button></div>
       <div id="cards" class="cards"></div><p id="empty" hidden>No studies match these filters. Try another movement or reset the filters.</p>
     </section>
-    <section class="about" aria-labelledby="about-title"><div><h2 id="about-title">Evidence travels with the motion.</h2><p>These are actual research products created on public CPU runners. Authored sequences are kinematic prototypes; captured sequences are donor baselines whose retargeting quality remains held. Successful replay does not establish natural movement, physical contact or realistic anatomy.</p></div><div><h3>One source, several ways to inspect it</h3><p>Videos retain the original scene context. The optional browser view uses the unchanged GLB, including every source skin influence. Props, comparison skeletons and aquatic context omitted from an export are listed above. Internal organs and tissue dynamics are not part of these body-motion products.</p><div id="pack-downloads" class="pack-downloads"></div></div></section>
+    <section class="about" aria-labelledby="about-title"><div><h2 id="about-title">Evidence travels with the motion.</h2><p>These are actual research products created on public CPU runners. Authored sequences are kinematic prototypes; captured sequences are donor baselines whose retargeting quality remains held. Successful replay does not establish natural movement, physical contact or realistic anatomy.</p></div><div><h3>One source, several ways to inspect it</h3><p>Videos retain the original scene context. The optional browser view uses the unchanged GLB, including every source skin influence. Props, comparison skeletons and aquatic context omitted from an export are listed above. Anatomical reference layers can be loaded separately and filtered during 3D motion. Their source and derived binding remain separate from the original animation; realistic tissue dynamics are not yet simulated.</p><div id="pack-downloads" class="pack-downloads"></div></div></section>
     <noscript><p class="error">The catalog and player require JavaScript. Public release downloads: <a href="https://github.com/SemperSupra/oneirifact/releases/tag/motion-r253-v2">daily, captured and aquatic studies</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-support-events-v2">falls and support events</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-acrobatics-combat-v2">acrobatics and paired studies</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-exercise-dance-v2">exercise, dance and diagnostic poses</a>. Each includes original videos, images, editable scenes, qualification records and notices.</p></noscript>
   </main>
   <footer><a class="brand" href="../">Oneirifact</a><span>Dreams Made Digital</span><a href="https://github.com/SemperSupra/oneirifact/issues">Questions &amp; feedback</a></footer>

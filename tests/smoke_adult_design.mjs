@@ -22,7 +22,7 @@ const profile=await mkdtemp(join(tmpdir(),"oneirifact-viewer-"));
 let child,ws,stderr="";try{
   await new Promise(r=>server.listen(0,"127.0.0.1",r));
   const base="http://127.0.0.1:"+server.address().port+"/oneirifact/";
-  const browser=["/usr/bin/google-chrome","/usr/bin/chromium","/usr/bin/chromium-browser"].find(existsSync);assert(browser,"Chromium required");
+  const browser=[process.env.ONEIRIFACT_CHROMIUM,"/usr/bin/google-chrome","/usr/bin/chromium","/usr/bin/chromium-browser"].filter(Boolean).find(existsSync);assert(browser,"Chromium required");
   child=spawn(browser,["--headless","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-sandbox","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--remote-debugging-port=0","--user-data-dir="+profile,"about:blank"],{stdio:["ignore","ignore","pipe"]});
   child.stderr.on("data",b=>{stderr=(stderr+b.toString()).slice(-12000)});
   let port;for(let i=0;i<300;i++){try{port=(await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];if(port)break}catch{}if(child.exitCode!==null)break;await wait(150)}assert(port,"CDP port; exit="+child.exitCode+" stderr="+stderr);
@@ -38,6 +38,10 @@ let child,ws,stderr="";try{
     await call("Emulation.setDeviceMetricsOverride",{width:size[0],height:size[1],deviceScaleFactor:1,mobile:false});
     await call("Page.navigate",{url:base+"morph/"});
     await until("document.getElementById('status')?.dataset.state==='loaded' && document.querySelector('model-viewer').loaded");
+    await until("document.documentElement.dataset.humanShell==='ready'");
+    assert(await val("document.querySelectorAll('.human-nav a').length===4 && document.querySelector('.human-nav a[aria-current=page]').dataset.humanPage==='morph'"),'shared human demo navigation');
+    await val("(()=>{const t=document.getElementById('human-theme');t.value='light';t.dispatchEvent(new Event('change'));return true})()");
+    assert(await val("document.documentElement.dataset.theme==='light' && localStorage.getItem('oneirifact-theme')==='light'"),'shared theme preference');
     assert(await val("document.getElementById('blend').hidden && document.getElementById('gender').options.length===2"));
     const old=await val("document.querySelector('model-viewer').src");
     await val("document.getElementById('male').click()");await until("document.getElementById('status').dataset.state==='loaded' && document.querySelector('model-viewer').loaded");

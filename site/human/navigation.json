@@ -1,0 +1,12 @@
+{
+  "schema": "oneirifact.human-navigation/v1",
+  "routes": [
+    {"id": "home", "path": "../", "label": "Home"},
+    {"id": "anatomy", "path": "../anatomy/", "label": "Anatomy", "purpose": "Reference systems and source identities in their donor coordinate frames"},
+    {"id": "morph", "path": "../morph/", "label": "Body shape", "purpose": "Local exterior morphology controls and saved design JSON"},
+    {"id": "motion", "path": "../motion/", "label": "Motion", "purpose": "Activity playback and anatomical system visibility"}
+  ],
+  "theme_storage_key": "oneirifact-theme",
+  "themes": ["system", "light", "dark"],
+  "geometry_rule": "Navigation and visibility do not alter anatomical coordinates, source geometry, or study identity."
+}

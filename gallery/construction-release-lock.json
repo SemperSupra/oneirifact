@@ -1,0 +1,11 @@
+{
+  "schema": "oneirifact.construction-browser-release/v1",
+  "repository": "SemperSupra/oneirifact",
+  "tag": "construction-workbench-assets-v1",
+  "asset": "construction-workbench-assets-v1.zip",
+  "sha256": "8c478e069122d2536165c6aa4ff02b29fbf95ae63e3b0762805d6a8ff9a28571",
+  "bytes": 10286696,
+  "unpacked_bytes": 10284312,
+  "files": 19,
+  "catalog_sha256": "80fc8afd37a6c42d97b8a1a15d2d6227823598d1320f3016b4ac13176303dbb9"
+}

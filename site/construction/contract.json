@@ -1,0 +1,117 @@
+{
+  "schema": "oneirifact.construction-browser-contract/v1",
+  "recipes": {
+    "brick_bridge": {
+      "parameters": {
+        "courses": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "default": 3
+        },
+        "pier_spacing_studs": {
+          "type": "integer",
+          "enum": [
+            4,
+            6
+          ],
+          "default": 6
+        }
+      }
+    },
+    "log_cabin": {
+      "parameters": {
+        "courses": {
+          "type": "integer",
+          "enum": [
+            4,
+            6,
+            8,
+            10,
+            12
+          ],
+          "default": 8
+        }
+      }
+    },
+    "rod_hub_frame": {
+      "parameters": {
+        "scale": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2,
+          "default": 1
+        }
+      }
+    }
+  },
+  "length_unit": "m",
+  "rotation_unit": "degrees",
+  "rotation_order": "XYZ",
+  "composition_mode": "scene_assembly",
+  "geometry_changes": "Instance layout and positive uniform scale only; original part geometry is preserved.",
+  "native_execution": "Use the native API for canonical revision and meshing receipts.",
+  "request_schema": "oneirifact.construction-request/v1",
+  "actions": {
+    "getState": {
+      "arguments": [],
+      "effect": "Read local browser preview state."
+    },
+    "applyRequest": {
+      "arguments": [
+        "request",
+        "expectedPreviewRevision?"
+      ],
+      "effect": "Validate and commit a bounded local source layout; optional compare-and-set applies only to this tab preview counter."
+    },
+    "selectPart": {
+      "arguments": [
+        "instance_id"
+      ],
+      "effect": "Select an existing named instance."
+    },
+    "clearSelection": {
+      "arguments": [],
+      "effect": "Clear display selection and isolation."
+    },
+    "isolateSelected": {
+      "arguments": [
+        "enabled=true"
+      ],
+      "effect": "Show only the selected display instance, or restore all."
+    },
+    "setExplode": {
+      "arguments": [
+        "amount"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "effect": "Separate parts for display; source transforms stay assembled."
+    },
+    "load3d": {
+      "arguments": [],
+      "effect": "Fetch and verify the current compiled component mesh asset, then display it."
+    },
+    "exportSource": {
+      "arguments": [],
+      "effect": "Return an editable JSON bundle of request, scene, pinned components, BOM, steps and public provenance."
+    },
+    "exportDisplayGLB": {
+      "arguments": [],
+      "effect": "Return assembled GLB bytes over unchanged component mesh geometry."
+    },
+    "getDisplayEvidence": {
+      "arguments": [],
+      "effect": "Read displayed node identities, transforms, accessors and original asset digest."
+    }
+  },
+  "invocation": "window.constructionWorkbench",
+  "change_event": "constructionchange",
+  "view_changes_do_not_mutate_source": true,
+  "revision_authority": "preview_revision is local to the tab. It is not a native canonical revision or an admission receipt.",
+  "physical_fit": "NOT_QUALIFIED",
+  "assembly_collision": "NOT_QUALIFIED",
+  "native_api_connection": "No native service is contacted by this static public preview."
+}

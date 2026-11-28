@@ -1,0 +1,103 @@
+name: Qualify construction workbench
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/construction/**'
+      - 'gallery/*construction*'
+      - 'gallery/construction-sources/**'
+      - 'tests/*construction*'
+      - 'tests/fixtures/construction-*'
+      - '.github/workflows/construction-workbench.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/construction/**'
+      - 'gallery/*construction*'
+      - 'gallery/construction-sources/**'
+      - 'tests/*construction*'
+      - 'tests/fixtures/construction-*'
+      - '.github/workflows/construction-workbench.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: construction-workbench-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact public source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore or reconstruct exact qualified public component assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test '${{ github.event.repository.private }}' = 'false'
+          python3 gallery/restore_construction_release.py --bootstrap --archive "$RUNNER_TEMP/construction-workbench-assets-v1.zip"
+      - name: Reuse verified existing same-origin viewer dependencies
+        run: |
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'gallery')
+          from build_inspector import vendor
+          out=Path('site/inspect');out.mkdir(exist_ok=True)
+          vendor(out)
+          PY
+      - name: Verify recipe contracts, native parity and actual browser behavior
+        run: |
+          set -eu
+          python3 -m unittest discover -s tests -p 'test_construction_pack.py' -v
+          node gallery/build_construction_contract.mjs --check
+          node --test tests/construction_contract.test.mjs
+          node tests/smoke_construction.mjs
+      - name: Retain actual browser and source evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: construction-workbench-witness
+          path: |
+            ${{ runner.temp }}/construction-browser-*.png
+            ${{ runner.temp }}/construction-browser-qualification.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain exact pack for immutable publication
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: construction-workbench-release-pack
+          path: ${{ runner.temp }}/construction-workbench-assets-v1.zip
+          if-no-files-found: error
+          retention-days: 30
+  publish-assets:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: qualify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout exact qualified source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore exact qualified release archive
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: construction-workbench-release-pack
+          path: ${{ runner.temp }}/construction-release
+      - name: Publish missing immutable pack or verify existing bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 gallery/publish_construction_release.py "$RUNNER_TEMP/construction-release/construction-workbench-assets-v1.zip"

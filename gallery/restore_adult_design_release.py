@@ -25,6 +25,8 @@ def restore(source=None,dest=None):
                 q=dest/r["path"];q.parent.mkdir(parents=True,exist_ok=True)
                 b=z.read(r["path"]);p.require(p.sha(b)==r["sha256"] and len(b)==r["bytes"],"asset changed");q.write_bytes(b)
         p.require({q.relative_to(dest).as_posix() for q in dest.rglob("*") if q.is_file()}=={r["path"] for r in rows},"restored inventory")
+    from human_shell import apply_morph_shell
+    apply_morph_shell(dest)
     print("DURABLE_ADULT_DESIGN_RESTORE_PASS",lock["sha256"],len(rows),flush=True)
     return lock
 if __name__=="__main__":

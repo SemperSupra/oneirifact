@@ -1,5 +1,11 @@
+import {createAnatomyControls} from './motion-anatomy-ui.js';
+import {createDetailUI} from './motion-detail-ui.js';
+import {createMorphologyUI} from './motion-morphology-ui.js';
 const $=id=>document.getElementById(id);
-const state={packages:[],selected:null,clip:null,renderer:null,mode:'poster',playing:false,time:0,last:0,raf:null,loadToken:0};
+const state={packages:[],selected:null,clip:null,renderer:null,mode:'poster',playing:false,time:0,last:0,raf:null,poseError:null,loadToken:0};
+const anatomyControls=createAnatomyControls({state,load3d});
+const detailControls=createDetailUI({state,load3d});
+const morphologyControls=createMorphologyUI({state,load3d,anatomyControls,detailControls});
 const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
 const label=s=>String(s).toLowerCase().replaceAll('_',' ').replace(/^./,x=>x.toUpperCase());
 const clean=s=>String(s).replaceAll('_',' ').replaceAll(/\b\w/g,x=>x.toUpperCase());
@@ -9,11 +15,15 @@ function status(text,kind='ready'){$('status').textContent=text;$('status').data
 function link(text,href){const a=el('a',text);a.href=href;return a}
 function stop(){if(state.raf!==null)cancelAnimationFrame(state.raf);state.raf=null;state.playing=false;$('play').textContent='Play';$('play').setAttribute('aria-label','Play 3D animation')}
 function timing(){const duration=state.clip?.duration_s||0;$('seek').max=duration;$('seek').value=state.time;$('clock').textContent=state.time.toFixed(2)+' / '+duration.toFixed(2)+' s'}
-function updatePose(){if(state.renderer){state.renderer.pose(state.clip.animation_name,state.time);timing()}}
-function showMode(mode){stop();$('video').pause();state.mode=mode;$('stage').dataset.mode=mode;for(const [id,kind] of [['poster','poster'],['video','video'],['canvas','3d']])$(id).hidden=mode!==kind;$('playback').hidden=mode!=='3d';for(const [id,kind] of [['show-poster','poster'],['show-video','video'],['load-3d','3d']])$(id).setAttribute('aria-pressed',mode===kind);$('view-label').textContent=mode==='3d'?'Full-weight source GLB':'Actual Blender render';if(mode==='3d')state.renderer?.draw()}
+function updatePose(){
+  if(!state.renderer)return true;
+  try{state.renderer.pose(state.clip.animation_name,state.time);timing();if(state.poseError){state.poseError=null;status('Ready. Playback can continue.')}return true}
+  catch(error){stop();timing();state.poseError=error?.message||String(error);status('Playback stopped: '+state.poseError+' Choose another time or reload this study.','error');return false}
+}
+function showMode(mode){stop();$('video').pause();state.mode=mode;$('stage').dataset.mode=mode;for(const [id,kind] of [['poster','poster'],['video','video'],['canvas','3d']])$(id).hidden=mode!==kind;$('playback').hidden=mode!=='3d';for(const [id,kind] of [['show-poster','poster'],['show-video','video'],['load-3d','3d']])$(id).setAttribute('aria-pressed',mode===kind);$('view-label').textContent=mode==='3d'?(state.renderer?.anatomy?(state.renderer.model.parametricReceipt?'Reference anatomy · customized body':'Reference anatomy · source motion'):state.renderer?.model.parametricReceipt?'Customized body and refitted rig':'Full-weight source GLB'):'Actual Blender render';anatomyControls.refreshMode();if(mode==='3d')state.renderer?.draw()}
 function clipDetails(){const c=state.clip,p=state.selected;for(const button of $('clip-list').children)button.setAttribute('aria-pressed',button.dataset.clip===c.id);$('clip-title').textContent=c.title;$('clip-description').textContent=c.duration_s.toFixed(2)+' s · '+clean(c.evaluation)+'.';$('preview-note').textContent=c.preview?'Rendered preview: '+c.preview.fps+' fps, '+c.preview.duration_s.toFixed(2)+' s. Source animation timing is retained in 3D.':'No video was produced for this clip in this package. Use the still image or load its named 3D animation.';
   $('poster').src=url(p,c.poster||p.assets.poster);$('poster').alt=p.title+' — '+c.title+', actual Blender render';$('video').poster=$('poster').src;$('video').removeAttribute('src');$('video').load();$('show-video').disabled=!c.preview;$('load-3d').disabled=false;state.time=0;timing();
-  if(state.renderer){state.renderer.pose(c.animation_name,0);state.renderer.frame()}
+  if(state.renderer){if(!updatePose())return;state.renderer.frame()}
   if(state.mode==='3d'&&state.renderer){showMode('3d');status('Ready. All '+p.model_inventory.maximum_positive_influences+' source influences are preserved. Choose Play to start.')}else{showMode('poster');status(c.preview?'Choose Watch preview for the rendered sequence, or load the source model.':'This clip has a still and a named source animation. No rendered video is available here.')}
   const q=new URLSearchParams({package:p.id,clip:c.id});history.replaceState(null,'','?'+q.toString());
 }
@@ -38,7 +48,7 @@ function details(p){
   const prov=p.provenance,d=el('dl');for(const [key,value] of [['Source',p.source_kind==='captured'?'Captured donor baseline':'Original authored kinematic prototype'],['Producer',prov.producer_head],['Archive SHA-256',prov.artifact_sha256],['GLB SHA-256',p.assets.model.sha256],['Skin',p.model_inventory.total_skin_vertices+' vertices · up to '+p.model_inventory.maximum_positive_influences+' positive influences']]){d.append(el('dt',key),el('dd',value,key.includes('SHA')||key==='Producer'?'hash':''))}
   const repo='https://github.com/'+prov.repository;const l=el('p');l.append(link('Exact producer source',repo+'/tree/'+prov.producer_head),document.createTextNode(' · '),link('Public producer run',repo+'/actions/runs/'+prov.producer_run_id));$('provenance').replaceChildren(d,l);
 }
-function selectPackage(id,clipId,scroll=false){const p=state.packages.find(x=>x.id===id);if(!p)return;stop();state.loadToken++;state.renderer?.dispose();state.renderer=null;state.selected=p;showMode('poster');$('package-title').textContent=p.title;$('package-group').textContent=p.group.toUpperCase();$('kind-label').textContent=p.source_kind==='captured'?'Captured baseline':'Authored prototype';$('stage-scope').textContent=p.actors.length>1?p.actors.length+' source actors':'Exterior research model';$('model-size').textContent='3D loads on request · '+size(p.assets.model.bytes);$('load-3d').textContent='Load 3D';$('clip-count').textContent=p.clips.length+' clips';
+function selectPackage(id,clipId,scroll=false){const p=state.packages.find(x=>x.id===id);if(!p)return;stop();state.loadToken++;state.renderer?.dispose();state.renderer=null;state.selected=p;anatomyControls.reset();detailControls.reset();morphologyControls.reset();showMode('poster');$('package-title').textContent=p.title;$('package-group').textContent=p.group.toUpperCase();$('kind-label').textContent=p.source_kind==='captured'?'Captured baseline':'Authored prototype';$('stage-scope').textContent=p.actors.length>1?p.actors.length+' source actors':'Exterior research model';$('model-size').textContent='3D loads on request · '+size(p.assets.model.bytes);$('load-3d').textContent='Load 3D';$('clip-count').textContent=p.clips.length+' clips';
   $('clip-list').replaceChildren(...p.clips.map(c=>{const b=el('button');b.type='button';b.dataset.clip=c.id;b.append(el('span',c.title),el('span',c.duration_s.toFixed(1)+' s'+(c.preview?' · Video':''),'clip-meta'+(c.preview?' has-video':'')));b.onclick=()=>selectClip(c.id);return b}));details(p);
   const c=p.clips.find(c=>c.id===clipId)||p.clips.find(c=>c.id==='walking'&&c.preview)||p.clips.find(c=>c.preview)||p.clips[0];state.clip=c;clipDetails();for(const card of $('cards').children)card.setAttribute('aria-current',card.dataset.package===p.id);if(scroll){$('studio').scrollIntoView({behavior:'instant',block:'start'});$('package-title').tabIndex=-1;$('package-title').focus({preventScroll:true})}
 }
@@ -57,7 +67,7 @@ $('show-poster').onclick=()=>{showMode('poster');status('Actual original render.
 $('show-video').onclick=()=>{if(!state.clip.preview)return;$('video').src=url(state.selected,state.clip.preview);showMode('video');$('video').load();status('Actual rendered preview. Use the video controls to play; the native clip may have a different render cadence.')};
 $('load-3d').onclick=load3d;$('video').addEventListener('error',()=>status('The browser could not decode this video. Use the downloadable source or 3D replay.','error'));
 $('play').onclick=()=>{if(!state.renderer)return;if(state.playing){stop();return}if(state.time>=state.clip.duration_s)state.time=0;state.playing=true;state.last=performance.now();$('play').textContent='Pause';$('play').setAttribute('aria-label','Pause 3D animation');state.raf=requestAnimationFrame(tick)};
-function tick(now){if(!state.playing)return;state.time+=(now-state.last)/1000*Number($('speed').value);state.last=now;if(state.time>=state.clip.duration_s){if($('loop').checked)state.time%=state.clip.duration_s;else{state.time=state.clip.duration_s;stop()}}updatePose();if(state.playing)state.raf=requestAnimationFrame(tick)}
+function tick(now){if(!state.playing)return;state.time+=(now-state.last)/1000*Number($('speed').value);state.last=now;if(state.time>=state.clip.duration_s){if($('loop').checked)state.time%=state.clip.duration_s;else{state.time=state.clip.duration_s;stop()}}if(!updatePose())return;if(state.playing)state.raf=requestAnimationFrame(tick)}
 $('seek').oninput=()=>{stop();state.time=Number($('seek').value);updatePose()};$('follow').onchange=()=>{if(state.renderer){state.renderer.follow=$('follow').checked;state.renderer.draw()}};$('reframe').onclick=()=>state.renderer?.frame();$('frame-scene').onclick=()=>state.renderer?.frame(true);$('front').onclick=()=>{if(state.renderer){state.renderer.azimuth=0;state.renderer.elevation=.06;state.renderer.draw()}};$('side').onclick=()=>{if(state.renderer){state.renderer.azimuth=Math.PI/2;state.renderer.elevation=.06;state.renderer.draw()}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();$('video').pause()}});
 for(const id of ['search','group','source'])$(id).addEventListener(id==='search'?'input':'change',filter);$('clear-filters').onclick=()=>{for(const id of ['search','group','source'])$(id).value='';filter()};
@@ -65,6 +75,7 @@ async function start(){try{const index=await (await fetch('catalogs.json')).json
     $('counts').replaceChildren(...[[state.packages.length,'editable studies'],[state.packages.reduce((n,p)=>n+p.clips.filter(c=>c.preview).length,0),'rendered videos'],[new Set(state.packages.flatMap(p=>p.clips.map(c=>c.animation_name))).size,'named motions']].map(([n,label])=>{const s=el('span');s.append(el('strong',n),document.createTextNode(label));return s}));
     for(const group of new Set(state.packages.map(p=>p.group))){const option=el('option',group);option.value=group;$('group').append(option)}filter();const query=new URLSearchParams(location.search);selectPackage(seen.has(query.get('package'))?query.get('package'):'r245-female185flat',query.get('clip'));
     // Inspection hook exposes actual evaluated state; tests independently check GPU positions.
-    window.motionStudio={state,selectPackage,selectClip,load3d,filter};
+    window.motionStudio={state,selectPackage,selectClip,load3d,filter,...anatomyControls,applyDetailPose:detailControls.applyDetailPose,setIrisColor:detailControls.setIrisColor,applyHumanDesign:morphologyControls.applyHumanDesign,restoreSourceBodies:morphologyControls.restoreSource,importHumanDesign:morphologyControls.importDesign};
+    await morphologyControls.start(query.get('design')==='local');
   }catch(e){status(e.message,'error');$('counts').textContent='Catalog unavailable. The versioned release remains downloadable.'}}
 start();

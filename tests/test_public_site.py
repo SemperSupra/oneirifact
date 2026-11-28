@@ -30,7 +30,7 @@ class PublicSiteTests(unittest.TestCase):
     def test_static_showcase_only(self):
         names={p.name for p in SITE.iterdir()}
         self.assertTrue({'anatomy','construction','index.html','motion'} <= names)
-        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion'})
+        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human'})
         self.assertTrue((SITE / "index.html").is_file())
         self.assertFalse((SITE / "index.html").is_symlink())
         self.assertIn("Browser research previews available", self.parser.text)

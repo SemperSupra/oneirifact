@@ -1,5 +1,6 @@
 /* Original WebGL2 display: all three skin sets, with a GPU readback qualification hook. */
 import {IDENTITY,multiply} from './motion-runtime.js';
+import {ANATOMY_BINDING_VERSION,assertRigidAnatomyPose} from './anatomy-motion.js';
 const VERTEX=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -11,6 +12,7 @@ layout(location=5) in vec4 weights1;
 layout(location=6) in vec4 joints2;
 layout(location=7) in vec4 weights2;
 uniform bool skinned;
+uniform bool rigidAnatomy;
 uniform sampler2D boneMatrices;
 uniform mat4 nodeMatrix;
 uniform mat4 viewProjection;
@@ -20,7 +22,7 @@ mat4 bone(float index){int j=int(index);return mat4(texelFetch(boneMatrices,ivec
 mat4 group(vec4 joints,vec4 weights){return weights.x*bone(joints.x)+weights.y*bone(joints.y)+weights.z*bone(joints.z)+weights.w*bone(joints.w);}
 void main(){
   mat4 m=nodeMatrix;
-  if(skinned)m=group(joints0,weights0)+group(joints1,weights1)+group(joints2,weights2);
+  if(skinned){if(rigidAnatomy)m=bone(joints0.x);else m=group(joints0,weights0)+group(joints1,weights1)+group(joints2,weights2);}
   worldPosition=(m*vec4(position,1.0)).xyz;
   worldNormal=normalize(mat3(m)*normal);
   gl_Position=viewProjection*vec4(worldPosition,1.0);
@@ -34,7 +36,7 @@ out vec4 color;
 void main(){vec3 n=normalize(worldNormal);if(!gl_FrontFacing)n=-n;
 float key=max(dot(n,normalize(vec3(-0.5,0.8,0.9))),0.0);float rim=max(dot(n,normalize(vec3(0.7,0.3,-0.5))),0.0);
 vec3 light=vec3(0.35)+vec3(0.65,0.65,0.62)*key+vec3(0.14,0.22,0.25)*rim;
-color=vec4(pow(max(baseColor.rgb*light,vec3(0.0)),vec3(1.0/2.2)),1.0);}`;
+color=vec4(pow(max(baseColor.rgb*light,vec3(0.0)),vec3(1.0/2.2)),baseColor.a);}`;
 const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n)};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
@@ -45,7 +47,7 @@ export class MotionRenderer{
     this.canvas=canvas;this.model=model;const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl)throw Error('WebGL2 is unavailable. The rendered video and native downloads remain available.');this.gl=gl;this.resources=[];
     const compile=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};
     const p=gl.createProgram(),vs=compile(gl.VERTEX_SHADER,VERTEX),fs=compile(gl.FRAGMENT_SHADER,FRAGMENT);gl.attachShader(p,vs);gl.attachShader(p,fs);gl.transformFeedbackVaryings(p,['worldPosition'],gl.INTERLEAVED_ATTRIBS);gl.linkProgram(p);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));this.program=p;
-    this.uniforms=Object.fromEntries(['skinned','boneMatrices','nodeMatrix','viewProjection','baseColor'].map(k=>[k,gl.getUniformLocation(p,k)]));
+    this.uniforms=Object.fromEntries(['skinned','rigidAnatomy','boneMatrices','nodeMatrix','viewProjection','baseColor'].map(k=>[k,gl.getUniformLocation(p,k)]));
     if(gl.getParameter(gl.MAX_VERTEX_ATTRIBS)<8||gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)<1)throw Error('Full-weight shader limits are unavailable on this device.');
     const attribute=(index,width,data)=>{const b=gl.createBuffer();this.resources.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,width,gl.FLOAT,false,0,0)};
     this.draws=model.meshes.map(m=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);attribute(0,3,m.position);attribute(1,3,m.normals);for(let i=0;i<3;i++){attribute(2+i*2,4,m.joints[i]||new Float32Array(m.count*4));attribute(3+i*2,4,m.weights[i]||new Float32Array(m.count*4))}
@@ -53,9 +55,53 @@ export class MotionRenderer{
     this.textures=model.skins.map(s=>{if(s.joints.length>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw Error('Skin exceeds device bone texture height.');const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,4,s.joints.length,0,gl.RGBA,gl.FLOAT,null);return t});
     // A real texture also remains bound for rigid primitives, avoiding incomplete sampler state.
     this.rigidTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.rigidTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,4,1,0,gl.RGBA,gl.FLOAT,new Float32Array(IDENTITY));
+    this.anatomy=null;this.anatomyDraws=[];this.anatomyResources=[];this.systemVisibility=new Map();this.anatomyPartSelection=null;this.exteriorMode='solid';
     this.azimuth=model.animation.name.includes('swimming')?1.15:.3;this.elevation=model.animation.name.includes('swimming')?.25:.12;this.follow=true;this.frame();this.upload();this.bindInteraction();this.draw();
   }
-  upload(){const g=this.gl;this.model.palettes.forEach((p,i)=>{g.bindTexture(g.TEXTURE_2D,this.textures[i]);g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,p.length/16,g.RGBA,g.FLOAT,p)})}
+  attachAnatomy(binding){
+    if(!binding?.meshes?.length)throw Error('No derived anatomical meshes were supplied.');
+    if(binding.receipt?.schema!==ANATOMY_BINDING_VERSION)throw Error('The anatomical display requires the current rigid reference binding.');
+    for(const m of binding.meshes){
+      if(!Number.isInteger(m.skin)||!this.model.skins[m.skin]||!Number.isInteger(m.count)||m.count<1||m.position?.length!==m.count*3||m.normals?.length!==m.position.length||m.weightSets!==1||m.joints?.length!==1||m.weights?.length!==1||m.joints[0]?.length!==m.count*4||m.weights[0]?.length!==m.count*4)throw Error('Invalid rigid anatomical binding: exactly one complete joint and weight set is required.');
+      for(let v=0;v<m.count;v++){
+        const joint=m.joints[0][v*4];if(!Number.isInteger(joint)||joint<0||joint>=this.model.skins[m.skin].joints.length)throw Error('Rigid anatomical binding references an invalid source joint.');
+        if(m.weights[0][v*4]!==1||m.weights[0][v*4+1]!==0||m.weights[0][v*4+2]!==0||m.weights[0][v*4+3]!==0)throw Error('Rigid reference structure has nonrigid skin weights.');
+      }
+    }
+    assertRigidAnatomyPose(this.model,binding);
+    const g=this.gl,resources=[],draws=[];
+    // The overlay owns separate buffers. Original geometry, palettes and camera are untouched.
+    try{
+      for(const m of binding.meshes){
+        const vao=g.createVertexArray();const draw={vao,count:m.indices.length};draws.push(draw);g.bindVertexArray(vao);
+        const attr=(index,width,data)=>{const b=g.createBuffer();resources.push(b);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),g.STATIC_DRAW);g.enableVertexAttribArray(index);g.vertexAttribPointer(index,width,g.FLOAT,false,0,0)};
+        attr(0,3,m.position);attr(1,3,m.normals);
+        for(let i=0;i<3;i++){if(m.joints[i]&&m.weights[i]){attr(2+i*2,4,m.joints[i]);attr(3+i*2,4,m.weights[i])}else{for(const index of [2+i*2,3+i*2]){g.disableVertexAttribArray(index);g.vertexAttrib4f(index,0,0,0,0)}}}
+        const index=g.createBuffer();resources.push(index);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,index);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(m.indices),g.STATIC_DRAW);
+      }
+      if(g.getError()!==g.NO_ERROR)throw Error('The device could not allocate the anatomical display.');
+    }catch(e){for(const d of draws)g.deleteVertexArray(d.vao);for(const b of resources)g.deleteBuffer(b);g.bindVertexArray(null);throw e}
+    this.clearAnatomy();this.anatomy=binding;this.anatomy.layers=binding.meshes;this.anatomyDraws=draws;this.anatomyResources=resources;
+    for(const m of binding.meshes)for(const system of m.memberships||[m.system])this.systemVisibility.set(system,!['skin','muscular','other'].includes(system));
+    g.bindVertexArray(null);this.draw();
+  }
+  clearAnatomy(){const g=this.gl;for(const d of this.anatomyDraws||[])g.deleteVertexArray(d.vao);for(const b of this.anatomyResources||[])g.deleteBuffer(b);this.anatomyDraws=[];this.anatomyResources=[];this.anatomy=null;this.systemVisibility.clear();this.anatomyPartSelection=null}
+  setSystemVisible(id,visible){if(!this.systemVisibility.has(id))throw Error('Unknown anatomical system: '+id);this.systemVisibility.set(id,Boolean(visible));this.draw()}
+  anatomyMeshVisible(mesh){return (mesh.memberships||[mesh.system]).some(system=>this.systemVisibility.get(system))}
+  setAnatomyPartSelection(keys=null){
+    if(!this.anatomy)throw Error('Load anatomy before selecting structures.');
+    const known=new Set(this.anatomy.meshes.flatMap(m=>m.parts.map(p=>m.actorIndex+':'+p.id)));
+    if(keys!==null&&(!Array.isArray(keys)||keys.some(k=>typeof k!=='string'||!known.has(k))))throw Error('Unknown anatomical structure.');
+    this.anatomyPartSelection=keys===null?null:new Set(keys);this.draw();
+  }
+  drawAnatomyMesh(i,vp){
+    const g=this.gl,m=this.anatomy.meshes[i];this.bindAnatomyMesh(i,vp);
+    if(this.anatomyPartSelection===null){g.drawElements(g.TRIANGLES,this.anatomyDraws[i].count,g.UNSIGNED_INT,0);return}
+    for(const part of m.parts)if(this.anatomyPartSelection.has(m.actorIndex+':'+part.id))g.drawElements(g.TRIANGLES,part.indexCount,g.UNSIGNED_INT,part.firstIndex*4);
+  }
+  setExteriorMode(mode){if(!['solid','ghost','hidden'].includes(mode))throw Error('Unknown exterior display mode.');this.exteriorMode=mode;this.draw()}
+  bindAnatomyMesh(i,vp){const g=this.gl,m=this.anatomy.meshes[i],u=this.uniforms;g.bindVertexArray(this.anatomyDraws[i].vao);g.uniform1i(u.skinned,true);g.uniform1i(u.rigidAnatomy,true);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(IDENTITY));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
+  upload(){if(this.anatomy)assertRigidAnatomyPose(this.model,this.anatomy);const g=this.gl;this.model.palettes.forEach((p,i)=>{g.bindTexture(g.TEXTURE_2D,this.textures[i]);g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,p.length/16,g.RGBA,g.FLOAT,p)})}
   pose(name,time){this.model.pose(name,time);this.upload();this.draw()}
   frame(includeContext=false){const useSkins=!includeContext&&this.model.meshes.some(m=>m.skin!==undefined);this.frameScope=useSkins?'actors':'scene';const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let m=0;m<this.model.meshes.length;m++){if(useSkins&&this.model.meshes[m].skin===undefined)continue;const v=this.model.vertices(m);for(let i=0;i<v.length;i++) {const k=i%3;lo[k]=Math.min(lo[k],v[i]);hi[k]=Math.max(hi[k],v[i])}}
     this.target=lo.map((x,i)=>(x+hi[i])/2);
@@ -64,8 +110,22 @@ export class MotionRenderer{
     this.distance=required*1.12;this.followOrigin=this.rootPosition();this.followTarget=[...this.target];this.draw();}
   rootPosition(){const s=this.model.skins[0];if(!s)return [0,0,0];const a=this.model.worlds[s.joints[0]];return [a[12],a[13],a[14]]}
   matrix(){if(this.follow){const r=this.rootPosition();this.target=this.followTarget.map((x,i)=>x+r[i]-this.followOrigin[i])}const [x,y,z]=this.target,r=this.distance,e=this.elevation,a=this.azimuth;return multiply(perspective(this.canvas.width/this.canvas.height),lookAt([x+r*Math.cos(e)*Math.sin(a),y+r*Math.sin(e),z+r*Math.cos(e)*Math.cos(a)],this.target))}
-  bindMesh(i,vp){const g=this.gl,m=this.model.meshes[i],u=this.uniforms;g.bindVertexArray(this.draws[i].vao);g.uniform1i(u.skinned,m.skin!==undefined);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(this.model.worlds[m.node]));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,m.skin===undefined?this.rigidTexture:this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
-  draw(){if(!this.gl||!this.target)return;const g=this.gl,c=this.canvas,ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(c.clientWidth*ratio)),h=Math.max(1,Math.round(c.clientHeight*ratio));if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.viewport(0,0,w,h);g.clearColor(.055,.078,.095,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(this.program);const vp=this.matrix();for(let i=0;i<this.draws.length;i++){this.bindMesh(i,vp);g.drawElements(g.TRIANGLES,this.draws[i].count,g.UNSIGNED_INT,0)}g.bindVertexArray(null)}
+  bindMesh(i,vp){const g=this.gl,m=this.model.meshes[i],u=this.uniforms;g.bindVertexArray(this.draws[i].vao);g.uniform1i(u.skinned,m.skin!==undefined);g.uniform1i(u.rigidAnatomy,false);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(this.model.worlds[m.node]));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,m.skin===undefined?this.rigidTexture:this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
+  draw(){
+    if(!this.gl||!this.target)return;const g=this.gl,c=this.canvas,ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(c.clientWidth*ratio)),h=Math.max(1,Math.round(c.clientHeight*ratio));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    g.viewport(0,0,w,h);g.clearColor(.055,.078,.095,1);g.depthMask(true);g.disable(g.BLEND);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(this.program);const vp=this.matrix();
+    for(let i=0;i<this.draws.length;i++){const skin=this.model.meshes[i].skin!==undefined;if(skin&&this.exteriorMode!=='solid')continue;this.bindMesh(i,vp);g.drawElements(g.TRIANGLES,this.draws[i].count,g.UNSIGNED_INT,0)}
+    if(this.anatomy){for(let i=0;i<this.anatomyDraws.length;i++){const m=this.anatomy.meshes[i];if(!this.anatomyMeshVisible(m)||m.color[3]<1)continue;this.drawAnatomyMesh(i,vp)}}
+    // Ghost shells are context only. They do not write depth or become camera bounds.
+    g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);
+    if(this.anatomy){for(let i=0;i<this.anatomyDraws.length;i++){const m=this.anatomy.meshes[i];if(!this.anatomyMeshVisible(m)||m.color[3]>=1)continue;this.drawAnatomyMesh(i,vp)}}
+    if(this.exteriorMode==='ghost')for(let i=0;i<this.draws.length;i++){const m=this.model.meshes[i];if(m.skin===undefined)continue;this.bindMesh(i,vp);g.uniform4fv(this.uniforms.baseColor,[...m.color.slice(0,3),.14]);g.drawElements(g.TRIANGLES,this.draws[i].count,g.UNSIGNED_INT,0)}
+    g.depthMask(true);g.disable(g.BLEND);g.bindVertexArray(null);
+  }
+  gpuAnatomyVertices(i){
+    if(!this.anatomy?.meshes[i])throw Error('Unknown anatomical mesh.');
+    const g=this.gl,m=this.anatomy.meshes[i],out=new Float32Array(m.count*3),buffer=g.createBuffer(),tf=g.createTransformFeedback();g.useProgram(this.program);this.bindAnatomyMesh(i,IDENTITY);g.bindTransformFeedback(g.TRANSFORM_FEEDBACK,tf);g.bindBuffer(g.TRANSFORM_FEEDBACK_BUFFER,buffer);g.bufferData(g.TRANSFORM_FEEDBACK_BUFFER,out.byteLength,g.STREAM_READ);g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER,0,buffer);g.enable(g.RASTERIZER_DISCARD);g.beginTransformFeedback(g.POINTS);g.drawArrays(g.POINTS,0,m.count);g.endTransformFeedback();g.disable(g.RASTERIZER_DISCARD);g.getBufferSubData(g.TRANSFORM_FEEDBACK_BUFFER,0,out);g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER,0,null);g.bindTransformFeedback(g.TRANSFORM_FEEDBACK,null);g.bindVertexArray(null);g.deleteBuffer(buffer);g.deleteTransformFeedback(tf);if(g.getError()!==g.NO_ERROR)throw Error('Anatomical GPU readback failed');return out;
+  }
   gpuVertices(i){const g=this.gl,m=this.model.meshes[i],out=new Float32Array(m.count*3),buffer=g.createBuffer(),tf=g.createTransformFeedback();g.useProgram(this.program);this.bindMesh(i,IDENTITY);g.bindTransformFeedback(g.TRANSFORM_FEEDBACK,tf);g.bindBuffer(g.TRANSFORM_FEEDBACK_BUFFER,buffer);g.bufferData(g.TRANSFORM_FEEDBACK_BUFFER,out.byteLength,g.STREAM_READ);g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER,0,buffer);g.enable(g.RASTERIZER_DISCARD);g.beginTransformFeedback(g.POINTS);g.drawArrays(g.POINTS,0,m.count);g.endTransformFeedback();g.disable(g.RASTERIZER_DISCARD);g.getBufferSubData(g.TRANSFORM_FEEDBACK_BUFFER,0,out);g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER,0,null);g.bindTransformFeedback(g.TRANSFORM_FEEDBACK,null);g.bindVertexArray(null);g.deleteBuffer(buffer);g.deleteTransformFeedback(tf);if(g.getError()!==g.NO_ERROR)throw Error('Full-weight GPU readback failed');return out}
   bindInteraction(){const c=this.canvas;this.events=new AbortController();const opts={signal:this.events.signal};let last=null;
     c.addEventListener('pointerdown',e=>{last=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)},opts);c.addEventListener('pointerup',()=>{last=null},opts);c.addEventListener('pointercancel',()=>{last=null},opts);
@@ -74,5 +134,5 @@ export class MotionRenderer{
     c.addEventListener('keydown',e=>{const k=e.key;let handled=true;if(k==='ArrowLeft')this.azimuth-=.12;else if(k==='ArrowRight')this.azimuth+=.12;else if(k==='ArrowUp')this.elevation=Math.min(1.4,this.elevation+.1);else if(k==='ArrowDown')this.elevation=Math.max(-1.4,this.elevation-.1);else if(k==='+'||k==='=')this.distance*=.9;else if(k==='-')this.distance*=1.1;else if(k.toLowerCase()==='r')this.frame();else handled=false;if(handled){e.preventDefault();this.draw()}},opts);
     this.observer=new ResizeObserver(()=>this.draw());this.observer.observe(c);
   }
-  dispose(){this.events?.abort();this.observer?.disconnect();const g=this.gl;for(const b of this.resources)g.deleteBuffer(b);for(const d of this.draws)g.deleteVertexArray(d.vao);for(const t of [...this.textures,this.rigidTexture])g.deleteTexture(t);g.deleteProgram(this.program);this.gl=null}
+  dispose(){this.events?.abort();this.observer?.disconnect();const g=this.gl;this.clearAnatomy();for(const b of this.resources)g.deleteBuffer(b);for(const d of this.draws)g.deleteVertexArray(d.vao);for(const t of [...this.textures,this.rigidTexture])g.deleteTexture(t);g.deleteProgram(this.program);this.gl=null}
 }

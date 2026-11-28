@@ -22,7 +22,7 @@ const profile=await mkdtemp(join(tmpdir(),"oneirifact-viewer-"));
 let child,ws,stderr="";try{
   await new Promise(r=>server.listen(0,"127.0.0.1",r));
   const base="http://127.0.0.1:"+server.address().port+"/oneirifact/";
-  const browser=["/usr/bin/google-chrome","/usr/bin/chromium","/usr/bin/chromium-browser"].find(existsSync);assert(browser,"Chromium required");
+  const browser=[process.env.ONEIRIFACT_CHROMIUM,"/usr/bin/google-chrome","/usr/bin/chromium","/usr/bin/chromium-browser"].filter(Boolean).find(existsSync);assert(browser,"Chromium required");
   child=spawn(browser,["--headless","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--no-sandbox","--enable-unsafe-swiftshader","--use-gl=angle","--use-angle=swiftshader","--remote-debugging-port=0","--user-data-dir="+profile,"about:blank"],{stdio:["ignore","ignore","pipe"]});
   child.stderr.on("data",b=>{stderr=(stderr+b.toString()).slice(-12000)});
   let port;for(let i=0;i<300;i++){try{port=(await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];if(port)break}catch{}if(child.exitCode!==null)break;await wait(150)}assert(port,"CDP port; exit="+child.exitCode+" stderr="+stderr);
@@ -31,7 +31,7 @@ let child,ws,stderr="";try{
   let id=0;const pending=new Map();
   ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(pending.has(m.id)){const [r,j]=pending.get(m.id);pending.delete(m.id);m.error?j(Error(m.error.message)):r(m.result)}});
   function call(method,params={}){return new Promise((r,j)=>{const n=++id;pending.set(n,[r,j]);ws.send(JSON.stringify({id:n,method,params}));setTimeout(()=>{if(pending.delete(n))j(Error("CDP timeout "+method))},20000).unref()})}
-  async function val(expression){const r=await call("Runtime.evaluate",{expression,returnByValue:true});if(r.exceptionDetails)throw Error("evaluation failed");return r.result.value}
+  async function val(expression){const r=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error("evaluation failed");return r.result.value}
   async function until(expression){for(let i=0;i<160;i++){try{if(await val(expression))return}catch{}await wait(250)}throw Error("witness timeout: "+expression)}
   const lock=JSON.parse(await readFile(resolve('gallery/anatomy-release-lock.json'),'utf8'));
   const extended=lock.datasets>=6;
@@ -41,6 +41,8 @@ let child,ws,stderr="";try{
     await call("Emulation.setDeviceMetricsOverride",{width:size[0],height:size[1],deviceScaleFactor:1,mobile:false});
     await call("Page.navigate",{url:base+"anatomy/"});
     await until("document.title.includes('Anatomy Explorer') && document.getElementById('status').dataset.state==='image' && document.getElementById('preview').naturalWidth>0");
+    await until("document.documentElement.dataset.humanShell==='ready'");
+    assert(await val("document.querySelectorAll('.human-nav a').length===4 && document.querySelector('.human-nav a[aria-current=page]').dataset.humanPage==='anatomy'"),"shared navigation and active route");
     assert(await val("document.getElementById('dataset').options.length==="+lock.datasets+" && !document.querySelector('model-viewer').hasAttribute('src')"));
     const sex=size[0]===390||size[0]===768?'female':'male';
     await val("(()=>{const s=document.getElementById('dataset');s.value='"+sex+"';s.dispatchEvent(new Event('change'));const l=document.getElementById('layer');l.value='"+sex+"-skeletal';l.dispatchEvent(new Event('change'));document.getElementById('start').click();return true})()");
@@ -52,6 +54,31 @@ let child,ws,stderr="";try{
     assert(await val("document.documentElement.scrollWidth<=innerWidth+1"));
     await val("(()=>{const s=document.getElementById('search');s.value='femur';s.dispatchEvent(new Event('input'));return true})()");
     assert(await val("document.getElementById('inventory').children.length>0"));
+    // A small organ must retain the same body-relative frame, including the
+    // user's orbit and zoom, after model-viewer's own auto-fit has completed.
+    if(size[0]===1280||size[0]===390){
+      const readCamera="(()=>{const v=document.getElementById('viewer'),o=v.getCameraOrbit(),t=v.getCameraTarget();return {orbit:[o.theta,o.phi,o.radius],target:[t.x,t.y,t.z],fov:v.getFieldOfView(),frame:v.dataset.frameId,dimensions:JSON.stringify(v.getDimensions())}})()";
+      await val("(async()=>{const v=document.getElementById('viewer'),o=v.getCameraOrbit();v.cameraOrbit='0.7rad 1.3rad '+(o.radius*.8)+'m';await v.updateComplete;v.jumpCameraToGoal();return true})()");
+      await until("Math.abs(document.getElementById('viewer').getCameraOrbit().theta-.7)<.0001");
+      const before=await val(readCamera);
+      const organ=sex==='male'?'male-endocrine':'female-cardiac';
+      await val("(()=>{const l=document.getElementById('layer');l.value='"+organ+"';l.dispatchEvent(new Event('change'));return true})()");
+      await until("document.getElementById('status').dataset.state==='loaded' && document.querySelector('model-viewer').loaded");
+      const after=await val(readCamera);
+      assert.equal(after.frame,sex);assert.notEqual(after.dimensions,before.dimensions,'actual different organ model loaded');
+      for(const k of ['orbit','target'])for(let i=0;i<3;i++)assert(Math.abs(after[k][i]-before[k][i])<1e-5,'preserve camera '+k+' '+i);
+      assert(Math.abs(after.fov-35)<1e-10);assert(Math.abs(before.fov-35)<1e-10);
+      await val("(async()=>{const v=document.getElementById('viewer');v.maxCameraOrbit='auto auto auto';v.cameraTarget='auto auto auto';v.cameraOrbit='auto auto auto';await v.updateComplete;v.jumpCameraToGoal();return true})()");
+      const autoFitCorruption=await val(readCamera);
+      assert(autoFitCorruption.target.some((x,i)=>Math.abs(x-after.target[i])>.01)||Math.abs(autoFitCorruption.orbit[2]-after.orbit[2])>.01,'negative control detects per-organ auto framing');
+      await val("document.getElementById('reset').click()");
+      await until("Math.abs(document.getElementById('viewer').getCameraOrbit().theta)<.0001");
+      const reset=await val(readCamera);assert(reset.orbit[2]>after.orbit[2],'reset restores full body distance');
+      if(process.env.RUNNER_TEMP)await writeFile(join(process.env.RUNNER_TEMP,'anatomy-frame-'+sex+'.json'),JSON.stringify({before,after,autoFitCorruption,reset},null,2));
+      console.log('ANATOMY_FIXED_DONOR_FRAME_PASS',sex,organ,JSON.stringify({before,after,autoFitCorruption,reset}));
+      await val("(()=>{const l=document.getElementById('layer');l.value='"+sex+"-skeletal';l.dispatchEvent(new Event('change'));return true})()");
+      await until("document.getElementById('status').dataset.state==='loaded' && document.querySelector('model-viewer').loaded");
+    }
     if(size[1]<=550&&size[0]>740)assert(await val("(()=>{const r=document.querySelector('model-viewer').getBoundingClientRect();return Math.min(innerHeight,r.bottom)-Math.max(0,r.top)>=160})()"),"landscape visible model area");
     await val("document.getElementById('display').scrollIntoView({block:'start',behavior:'instant'})");
     await wait(250);

@@ -53,7 +53,7 @@ export class MotionRenderer{
     this.textures=model.skins.map(s=>{if(s.joints.length>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw Error('Skin exceeds device bone texture height.');const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,4,s.joints.length,0,gl.RGBA,gl.FLOAT,null);return t});
     // A real texture also remains bound for rigid primitives, avoiding incomplete sampler state.
     this.rigidTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.rigidTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,4,1,0,gl.RGBA,gl.FLOAT,new Float32Array(IDENTITY));
-    this.anatomy=null;this.anatomyDraws=[];this.anatomyResources=[];this.systemVisibility=new Map();this.exteriorMode='solid';
+    this.anatomy=null;this.anatomyDraws=[];this.anatomyResources=[];this.systemVisibility=new Map();this.anatomyPartSelection=null;this.exteriorMode='solid';
     this.azimuth=model.animation.name.includes('swimming')?1.15:.3;this.elevation=model.animation.name.includes('swimming')?.25:.12;this.follow=true;this.frame();this.upload();this.bindInteraction();this.draw();
   }
   attachAnatomy(binding){
@@ -75,9 +75,20 @@ export class MotionRenderer{
     for(const m of binding.meshes)for(const system of m.memberships||[m.system])this.systemVisibility.set(system,!['skin','muscular','other'].includes(system));
     g.bindVertexArray(null);this.draw();
   }
-  clearAnatomy(){const g=this.gl;for(const d of this.anatomyDraws||[])g.deleteVertexArray(d.vao);for(const b of this.anatomyResources||[])g.deleteBuffer(b);this.anatomyDraws=[];this.anatomyResources=[];this.anatomy=null;this.systemVisibility.clear()}
+  clearAnatomy(){const g=this.gl;for(const d of this.anatomyDraws||[])g.deleteVertexArray(d.vao);for(const b of this.anatomyResources||[])g.deleteBuffer(b);this.anatomyDraws=[];this.anatomyResources=[];this.anatomy=null;this.systemVisibility.clear();this.anatomyPartSelection=null}
   setSystemVisible(id,visible){if(!this.systemVisibility.has(id))throw Error('Unknown anatomical system: '+id);this.systemVisibility.set(id,Boolean(visible));this.draw()}
   anatomyMeshVisible(mesh){return (mesh.memberships||[mesh.system]).some(system=>this.systemVisibility.get(system))}
+  setAnatomyPartSelection(keys=null){
+    if(!this.anatomy)throw Error('Load anatomy before selecting structures.');
+    const known=new Set(this.anatomy.meshes.flatMap(m=>m.parts.map(p=>m.actorIndex+':'+p.id)));
+    if(keys!==null&&(!Array.isArray(keys)||keys.some(k=>typeof k!=='string'||!known.has(k))))throw Error('Unknown anatomical structure.');
+    this.anatomyPartSelection=keys===null?null:new Set(keys);this.draw();
+  }
+  drawAnatomyMesh(i,vp){
+    const g=this.gl,m=this.anatomy.meshes[i];this.bindAnatomyMesh(i,vp);
+    if(this.anatomyPartSelection===null){g.drawElements(g.TRIANGLES,this.anatomyDraws[i].count,g.UNSIGNED_INT,0);return}
+    for(const part of m.parts)if(this.anatomyPartSelection.has(m.actorIndex+':'+part.id))g.drawElements(g.TRIANGLES,part.indexCount,g.UNSIGNED_INT,part.firstIndex*4);
+  }
   setExteriorMode(mode){if(!['solid','ghost','hidden'].includes(mode))throw Error('Unknown exterior display mode.');this.exteriorMode=mode;this.draw()}
   bindAnatomyMesh(i,vp){const g=this.gl,m=this.anatomy.meshes[i],u=this.uniforms;g.bindVertexArray(this.anatomyDraws[i].vao);g.uniform1i(u.skinned,true);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(IDENTITY));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
   upload(){const g=this.gl;this.model.palettes.forEach((p,i)=>{g.bindTexture(g.TEXTURE_2D,this.textures[i]);g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,p.length/16,g.RGBA,g.FLOAT,p)})}
@@ -94,10 +105,10 @@ export class MotionRenderer{
     if(!this.gl||!this.target)return;const g=this.gl,c=this.canvas,ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(c.clientWidth*ratio)),h=Math.max(1,Math.round(c.clientHeight*ratio));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     g.viewport(0,0,w,h);g.clearColor(.055,.078,.095,1);g.depthMask(true);g.disable(g.BLEND);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(this.program);const vp=this.matrix();
     for(let i=0;i<this.draws.length;i++){const skin=this.model.meshes[i].skin!==undefined;if(skin&&this.exteriorMode!=='solid')continue;this.bindMesh(i,vp);g.drawElements(g.TRIANGLES,this.draws[i].count,g.UNSIGNED_INT,0)}
-    if(this.anatomy){for(let i=0;i<this.anatomyDraws.length;i++){const m=this.anatomy.meshes[i];if(!this.anatomyMeshVisible(m)||m.color[3]<1)continue;this.bindAnatomyMesh(i,vp);g.drawElements(g.TRIANGLES,this.anatomyDraws[i].count,g.UNSIGNED_INT,0)}}
+    if(this.anatomy){for(let i=0;i<this.anatomyDraws.length;i++){const m=this.anatomy.meshes[i];if(!this.anatomyMeshVisible(m)||m.color[3]<1)continue;this.drawAnatomyMesh(i,vp)}}
     // Ghost shells are context only. They do not write depth or become camera bounds.
     g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);
-    if(this.anatomy){for(let i=0;i<this.anatomyDraws.length;i++){const m=this.anatomy.meshes[i];if(!this.anatomyMeshVisible(m)||m.color[3]>=1)continue;this.bindAnatomyMesh(i,vp);g.drawElements(g.TRIANGLES,this.anatomyDraws[i].count,g.UNSIGNED_INT,0)}}
+    if(this.anatomy){for(let i=0;i<this.anatomyDraws.length;i++){const m=this.anatomy.meshes[i];if(!this.anatomyMeshVisible(m)||m.color[3]>=1)continue;this.drawAnatomyMesh(i,vp)}}
     if(this.exteriorMode==='ghost')for(let i=0;i<this.draws.length;i++){const m=this.model.meshes[i];if(m.skin===undefined)continue;this.bindMesh(i,vp);g.uniform4fv(this.uniforms.baseColor,[...m.color.slice(0,3),.14]);g.drawElements(g.TRIANGLES,this.draws[i].count,g.UNSIGNED_INT,0)}
     g.depthMask(true);g.disable(g.BLEND);g.bindVertexArray(null);
   }

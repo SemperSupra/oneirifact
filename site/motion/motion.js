@@ -1,7 +1,9 @@
 import {createAnatomyControls} from './motion-anatomy-ui.js';
+import {createDetailUI} from './motion-detail-ui.js';
 const $=id=>document.getElementById(id);
 const state={packages:[],selected:null,clip:null,renderer:null,mode:'poster',playing:false,time:0,last:0,raf:null,loadToken:0};
 const anatomyControls=createAnatomyControls({state,load3d});
+const detailControls=createDetailUI({state,load3d});
 const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
 const label=s=>String(s).toLowerCase().replaceAll('_',' ').replace(/^./,x=>x.toUpperCase());
 const clean=s=>String(s).replaceAll('_',' ').replaceAll(/\b\w/g,x=>x.toUpperCase());
@@ -40,7 +42,7 @@ function details(p){
   const prov=p.provenance,d=el('dl');for(const [key,value] of [['Source',p.source_kind==='captured'?'Captured donor baseline':'Original authored kinematic prototype'],['Producer',prov.producer_head],['Archive SHA-256',prov.artifact_sha256],['GLB SHA-256',p.assets.model.sha256],['Skin',p.model_inventory.total_skin_vertices+' vertices · up to '+p.model_inventory.maximum_positive_influences+' positive influences']]){d.append(el('dt',key),el('dd',value,key.includes('SHA')||key==='Producer'?'hash':''))}
   const repo='https://github.com/'+prov.repository;const l=el('p');l.append(link('Exact producer source',repo+'/tree/'+prov.producer_head),document.createTextNode(' · '),link('Public producer run',repo+'/actions/runs/'+prov.producer_run_id));$('provenance').replaceChildren(d,l);
 }
-function selectPackage(id,clipId,scroll=false){const p=state.packages.find(x=>x.id===id);if(!p)return;stop();state.loadToken++;state.renderer?.dispose();state.renderer=null;state.selected=p;anatomyControls.reset();showMode('poster');$('package-title').textContent=p.title;$('package-group').textContent=p.group.toUpperCase();$('kind-label').textContent=p.source_kind==='captured'?'Captured baseline':'Authored prototype';$('stage-scope').textContent=p.actors.length>1?p.actors.length+' source actors':'Exterior research model';$('model-size').textContent='3D loads on request · '+size(p.assets.model.bytes);$('load-3d').textContent='Load 3D';$('clip-count').textContent=p.clips.length+' clips';
+function selectPackage(id,clipId,scroll=false){const p=state.packages.find(x=>x.id===id);if(!p)return;stop();state.loadToken++;state.renderer?.dispose();state.renderer=null;state.selected=p;anatomyControls.reset();detailControls.reset();showMode('poster');$('package-title').textContent=p.title;$('package-group').textContent=p.group.toUpperCase();$('kind-label').textContent=p.source_kind==='captured'?'Captured baseline':'Authored prototype';$('stage-scope').textContent=p.actors.length>1?p.actors.length+' source actors':'Exterior research model';$('model-size').textContent='3D loads on request · '+size(p.assets.model.bytes);$('load-3d').textContent='Load 3D';$('clip-count').textContent=p.clips.length+' clips';
   $('clip-list').replaceChildren(...p.clips.map(c=>{const b=el('button');b.type='button';b.dataset.clip=c.id;b.append(el('span',c.title),el('span',c.duration_s.toFixed(1)+' s'+(c.preview?' · Video':''),'clip-meta'+(c.preview?' has-video':'')));b.onclick=()=>selectClip(c.id);return b}));details(p);
   const c=p.clips.find(c=>c.id===clipId)||p.clips.find(c=>c.id==='walking'&&c.preview)||p.clips.find(c=>c.preview)||p.clips[0];state.clip=c;clipDetails();for(const card of $('cards').children)card.setAttribute('aria-current',card.dataset.package===p.id);if(scroll){$('studio').scrollIntoView({behavior:'instant',block:'start'});$('package-title').tabIndex=-1;$('package-title').focus({preventScroll:true})}
 }
@@ -67,6 +69,6 @@ async function start(){try{const index=await (await fetch('catalogs.json')).json
     $('counts').replaceChildren(...[[state.packages.length,'editable studies'],[state.packages.reduce((n,p)=>n+p.clips.filter(c=>c.preview).length,0),'rendered videos'],[new Set(state.packages.flatMap(p=>p.clips.map(c=>c.animation_name))).size,'named motions']].map(([n,label])=>{const s=el('span');s.append(el('strong',n),document.createTextNode(label));return s}));
     for(const group of new Set(state.packages.map(p=>p.group))){const option=el('option',group);option.value=group;$('group').append(option)}filter();const query=new URLSearchParams(location.search);selectPackage(seen.has(query.get('package'))?query.get('package'):'r245-female185flat',query.get('clip'));
     // Inspection hook exposes actual evaluated state; tests independently check GPU positions.
-    window.motionStudio={state,selectPackage,selectClip,load3d,filter,...anatomyControls};
+    window.motionStudio={state,selectPackage,selectClip,load3d,filter,...anatomyControls,applyDetailPose:detailControls.applyDetailPose,setIrisColor:detailControls.setIrisColor};
   }catch(e){status(e.message,'error');$('counts').textContent='Catalog unavailable. The versioned release remains downloadable.'}}
 start();

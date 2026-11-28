@@ -109,7 +109,10 @@ def frame_group(dataset, layer):
         require(dataset['source'] == 'HRA female reference v1.10, exact R232 source subset', 'mammary source provenance changed')
         return 'female', 'full_donor', 'Female reference body frame'
     if did == 'pineal':
-        return lid, 'standalone_reference', layer['label'] + ' standalone reference'
+        require(dataset.get('source') == 'R225 recovered male and female atlas mesh subregions'
+                and dataset.get('source_archive_sha256') == '295d65c564c798e6f07ef63ee8e60449920ed62b8e6b42a300ad16c6631ec1ce', 'pineal source provenance changed')
+        require(lid in ('pineal-male', 'pineal-female'), 'unknown pineal donor')
+        return lid.removeprefix('pineal-'), 'full_donor', layer['label'] + ' body frame'
     if lid.endswith('-pregnancy-reference'):
         return lid, 'standalone_reference', 'Separate pregnancy reference'
     return did, 'standalone_reference', dataset['label'] + ' reference frame'

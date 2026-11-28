@@ -69,12 +69,19 @@ class FrameTests(unittest.TestCase):
                 frames.build(data)
 
     def test_separate_references_do_not_inherit_a_sex_frame(self):
-        for did, lid in [('pineal', 'pineal-male'), ('pelvis', 'pelvis-historical'), ('digits', 'digit-hand-left'), ('female', 'female-pregnancy-reference')]:
+        for did, lid in [('pelvis', 'pelvis-historical'), ('digits', 'digit-hand-left'), ('female', 'female-pregnancy-reference')]:
             group, kind, label = frames.frame_group({'id': did, 'label': 'Separate source'}, {'id': lid, 'label': 'Male'})
             self.assertNotIn(group, ['male', 'female'])
             self.assertEqual(kind, 'standalone_reference')
         with self.assertRaisesRegex(ValueError, 'provenance changed'):
             frames.frame_group({'id': 'mammary', 'source': 'an unrelated female donor'}, {'id': 'example'})
+        with self.assertRaisesRegex(ValueError, 'provenance changed'):
+            frames.frame_group({'id': 'pineal', 'source': 'an unrelated male donor'}, {'id': 'pineal-male'})
+        source = {'id': 'pineal', 'source': 'R225 recovered male and female atlas mesh subregions',
+                  'source_archive_sha256': '295d65c564c798e6f07ef63ee8e60449920ed62b8e6b42a300ad16c6631ec1ce'}
+        for sex in ('male', 'female'):
+            group, kind, _ = frames.frame_group(source, {'id': 'pineal-' + sex, 'label': sex})
+            self.assertEqual((group, kind), (sex, 'full_donor'))
 
     def test_shell_overlay_keeps_geometry_and_records_input(self):
         with tempfile.TemporaryDirectory() as directory:

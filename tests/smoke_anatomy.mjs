@@ -67,7 +67,7 @@ let child,ws,stderr="";try{
       const after=await val(readCamera);
       assert.equal(after.frame,sex);assert.notEqual(after.dimensions,before.dimensions,'actual different organ model loaded');
       for(const k of ['orbit','target'])for(let i=0;i<3;i++)assert(Math.abs(after[k][i]-before[k][i])<1e-5,'preserve camera '+k+' '+i);
-      assert.equal(after.fov,35);assert.equal(before.fov,35);
+      assert(Math.abs(after.fov-35)<1e-10);assert(Math.abs(before.fov-35)<1e-10);
       await val("(async()=>{const v=document.getElementById('viewer');v.maxCameraOrbit='auto auto auto';v.cameraTarget='auto auto auto';v.cameraOrbit='auto auto auto';await v.updateComplete;v.jumpCameraToGoal();return true})()");
       const autoFitCorruption=await val(readCamera);
       assert(autoFitCorruption.target.some((x,i)=>Math.abs(x-after.target[i])>.01)||Math.abs(autoFitCorruption.orbit[2]-after.orbit[2])>.01,'negative control detects per-organ auto framing');

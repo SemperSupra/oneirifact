@@ -98,6 +98,7 @@ jobs:
           node tests/smoke_motion.mjs "$RUNNER_TEMP/motion-reference"
           python3 tests/verify_anatomy_taxonomy.py site/anatomy/data --candidate site/anatomy/data/canonical-catalog.json --out "$RUNNER_TEMP/human-taxonomy-qualification.json"
           node tests/test_anatomy_motion.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomy-invariants.json"
+          node tests/test_human_details.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-detail-invariants.json"
           node tests/smoke_human_systems.mjs site
       - name: Retain anatomy browser screenshots
         if: always()

@@ -16,6 +16,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
 const requests=[],errors=[];
 const server=createServer(async(req,res)=>{try{
   const path=new URL(req.url,'http://127.0.0.1').pathname;requests.push(path);
+  if(path==='/favicon.ico'){res.writeHead(204);res.end();return;}
   assert(path.startsWith('/oneirifact/'));let rel=path.slice('/oneirifact/'.length)||'index.html';if(rel.endsWith('/'))rel+='index.html';
   const file=resolve(root,rel);assert(file.startsWith(root+'/'));
   const data=await readFile(file),headers={'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-cache','Accept-Ranges':'bytes'};
@@ -82,6 +83,53 @@ function independentCensusCheck(expected){
   return result;
 }
 
+function independentStructureSelectionCheck(){
+  const r=motionStudio.state.renderer,anatomy=r.anatomy;
+  const parts=anatomy.layers.flatMap((m,mesh)=>m.parts.map(p=>({mesh,actor:m.actorIndex,key:m.actorIndex+':'+p.id,...p})));
+  const chosen=[...new Set(parts.map(p=>p.actor))].map(actor=>{
+    const matches=parts.filter(p=>p.actor===actor);
+    return matches.find(p=>p.id==='FJ2561')||matches.find(p=>p.id==='hra_0182_Allen_pineal_body_L');
+  });
+  if(chosen.some(p=>!p))throw Error('Representative exact anatomical structure missing');
+  const keys=chosen.map(p=>p.key),equal=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+  const camera=[...r.matrix(),...r.target,r.distance,r.azimuth,r.elevation],time=motionStudio.state.time,playing=motionStudio.state.playing;
+  const source=r.model.meshes.map((_,i)=>r.gpuVertices(i)),derived=new Map(chosen.map(p=>[p.mesh,r.gpuAnatomyVertices(p.mesh)]));
+  const checkState=()=>{
+    if(time!==motionStudio.state.time||playing!==motionStudio.state.playing||!equal(camera,[...r.matrix(),...r.target,r.distance,r.azimuth,r.elevation]))throw Error('Exact structure selection changed the camera or activity');
+    for(let i=0;i<source.length;i++)if(!equal(source[i],r.gpuVertices(i)))throw Error('Exact structure selection moved the exterior');
+    for(const [mesh,vertices] of derived)if(!equal(vertices,r.gpuAnatomyVertices(mesh)))throw Error('Exact structure selection moved an organ');
+  };
+  const draws=()=>{
+    const gl=r.gl,old=gl.drawElements,rows=[];
+    gl.drawElements=function(mode,count,type,offset){
+      const vao=gl.getParameter(gl.VERTEX_ARRAY_BINDING),mesh=r.anatomyDraws.findIndex(d=>d.vao===vao);
+      if(mesh>=0)rows.push({mesh,mode,count,type,offset});return old.call(this,mode,count,type,offset);
+    };
+    try{r.draw()}finally{gl.drawElements=old}
+    return rows.sort((a,b)=>a.mesh-b.mesh||a.offset-b.offset);
+  };
+  motionStudio.setAnatomyPartSelection([]);
+  if(draws().length)throw Error('An empty exact structure selection drew anatomical geometry');
+  motionStudio.setAnatomyPartSelection(keys);
+  const selected=draws(),expected=chosen.map(p=>({mesh:p.mesh,mode:r.gl.TRIANGLES,count:p.indexCount,type:r.gl.UNSIGNED_INT,offset:p.firstIndex*4})).sort((a,b)=>a.mesh-b.mesh||a.offset-b.offset);
+  if(JSON.stringify(selected)!==JSON.stringify(expected))throw Error('Selected source structures did not draw their exact index ranges');
+  checkState();
+  motionStudio.setAnatomyPartSelection([...keys,keys[0]]);
+  if(JSON.stringify(draws())!==JSON.stringify(expected))throw Error('Repeated source identity drew duplicate geometry');
+  let rejected=false;try{motionStudio.setAnatomyPartSelection(['999:'+chosen[0].id])}catch{rejected=true}
+  if(!rejected)throw Error('Structure selection accepted an unrelated actor/source key');
+  motionStudio.setAnatomyPartSelection(null);
+  const cleared=draws();if(cleared.length!==anatomy.layers.length||cleared.some(p=>p.offset!==0||p.count!==anatomy.layers[p.mesh].indices.length))throw Error('Clearing structure selection did not restore complete system views');
+  checkState();
+  const search=document.getElementById('anatomy-part-search'),select=document.getElementById('anatomy-parts');
+  search.value=chosen[0].id;search.dispatchEvent(new Event('input'));
+  if(!Array.from(select.options).some(o=>o.value===chosen[0].key))throw Error('Exact source structure search omitted the selected identity');
+  select.value=chosen[0].key;document.getElementById('anatomy-part-show').click();checkState();
+  if(!r.anatomyPartSelection.has(chosen[0].key)||r.anatomyPartSelection.size!==1)throw Error('Structure UI did not select the exact actor/source key');
+  document.getElementById('anatomy-part-clear').click();motionStudio.setExteriorVisible(false);search.value='';search.dispatchEvent(new Event('input'));checkState();
+  return {selected_keys:keys,actual_index_ranges:selected,source_coordinates_camera_clock_preserved:true,duplicate_geometry_rejected:true,unrelated_actor_rejected:true,search_and_clear_ui:true};
+}
+
 // This function is copied into the page as an independent test-only oracle.
 // Matrices are row-major here, unlike the product's column-major evaluator.
 function independentPalettes(buffer,animationName,time,restOnly=false){
@@ -121,7 +169,7 @@ function independentAnatomyCheck(restOnly=false){
   return {maximum_error_m:max,vertices,actors:[...byActor].map(([actor,vertices])=>({actor,vertices})),layer_meshes:layers.length,rest_only:restOnly};
 }
 
-let browser,ws,stderr='';
+let browser,ws,cdp,stderr='';
 try{
   const expectedCensus=await expectedSourceCensus();
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/oneirifact/';
@@ -131,6 +179,7 @@ try{
   const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});let id=0;const pending=new Map();
   ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(pending.has(m.id)){const [r,j]=pending.get(m.id);pending.delete(m.id);m.error?j(Error(m.error.message)):r(m.result);}if(m.method==='Runtime.exceptionThrown')errors.push({runtime:m.params.exceptionDetails});});
   function call(method,params={}){return new Promise((r,j)=>{const n=++id;pending.set(n,[r,j]);ws.send(JSON.stringify({id:n,method,params}));setTimeout(()=>{if(pending.delete(n))j(Error('CDP timeout '+method));},60000).unref();});}
+  cdp=call;
   async function value(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
   async function until(expression){for(let i=0;i<400;i++){try{if(await value(expression))return;}catch{}await delay(150);}throw Error('Browser state timeout: '+expression);}
   async function screenshot(name){const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(out,'human-'+name+'.png'),Buffer.from(shot.data,'base64'));}
@@ -138,11 +187,11 @@ try{
   await call('Page.enable');await call('Runtime.enable');await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'motion/'});
   await until('window.motionStudio && document.getElementById("poster").naturalWidth>0');
   assert(!requests.some(p=>/\.(glb|blend|mp4)$/.test(p)),'Heavy content loaded without a choice');report.initial_transfer={no_model_anatomy_video_preload:true,requests:requests.length};await navSnapshot('motion');
-  assert(await value("['loadAnatomy','setAnatomySystem','setExteriorVisible'].every(k=>typeof motionStudio[k]==='function')"),'Inspectable anatomy control API missing');
+  assert(await value("['loadAnatomy','setAnatomySystem','setAnatomyPartSelection','setExteriorVisible'].every(k=>typeof motionStudio[k]==='function')"),'Inspectable anatomy control API missing');
   const cases=await value("(()=>{const all=motionStudio.state.packages;const ids=['r245-female185flat','r245-male185flat'];const paired=all.find(p=>p.actors.length===2);if(!paired)throw Error('Paired source study missing');ids.push(paired.id);return ids.map(id=>{const p=all.find(p=>p.id===id);if(!p)throw Error('Representative source missing');return {id,actors:p.actors.length,configurations:p.actors.map(a=>a.sex_variant)}})()");
   for(const c of cases){
     await value(`(async()=>{motionStudio.selectPackage(${JSON.stringify(c.id)});await motionStudio.load3d();return true})()`);await until('motionStudio.state.renderer!==null');
-    await value(`window.__independentPalettes=${independentPalettes.toString()};window.__independentAnatomyCheck=${independentAnatomyCheck.toString()};window.__independentCensusCheck=${independentCensusCheck.toString()};`);
+    await value(`window.__independentPalettes=${independentPalettes.toString()};window.__independentAnatomyCheck=${independentAnatomyCheck.toString()};window.__independentCensusCheck=${independentCensusCheck.toString()};window.__independentStructureSelectionCheck=${independentStructureSelectionCheck.toString()};`);
     // Capture source identity before a derived anatomy binding is even requested.
     await value("window.__sourceIdentity=(()=>{const m=motionStudio.state.renderer.model;return {buffer:m.buffer,meshes:m.meshes.map(x=>({object:x,position:x.position.slice(),indices:x.indices.slice(),joints:x.joints.map(a=>a.slice()),weights:x.weights.map(a=>a.slice())})),skins:JSON.stringify(m.skins.map(s=>({joints:s.joints,inverseBind:Array.from(s.inverseBind)})))};})()");
     await value('(async()=>{await motionStudio.loadAnatomy();return true})()');await until('motionStudio.state.renderer?.anatomy?.layers?.length>0');
@@ -173,13 +222,14 @@ try{
       return {hidden_pose: hidden,reveal_preserves_pose:true,repeated_seek_identical:true};
     })()`);
     assert(hiddenReplay.hidden_pose.maximum_error_m<0.00005,'Hidden anatomy stopped following the activity');
+    const structureSelection=await value('__independentStructureSelectionCheck()');
     // A source-rest miss or an actor/palette misbinding must not be masked by a
     // renderer-only comparison. Deliberately corrupt the actual GPU palette.
     if(!report.negative_controls.length){const negative=await value("(()=>{const r=motionStudio.state.renderer,old=r.model.palettes.map(p=>p.slice()),skin=r.anatomy.layers[0].skinIndex??r.anatomy.layers[0].skin;for(let j=0;j<r.model.palettes[skin].length;j+=16)r.model.palettes[skin][j+12]+=.02;r.upload();let bad;try{bad=__independentAnatomyCheck(false)}finally{r.model.palettes=old;r.upload();r.draw();}return {name:'actual_GPU_palette_translation_corruption',maximum_error_m:bad.maximum_error_m,detected:bad.maximum_error_m>.005}})()");assert(negative.detected,'Independent anatomy oracle did not detect corrupt GPU palette');report.negative_controls.push(negative);}
     await value("(()=>{const t=document.getElementById('seek');t.value='0';t.dispatchEvent(new Event('input'));document.getElementById('play').click()})()");await delay(150);const t0=await value('motionStudio.state.time');
     await value("(()=>{const id=motionStudio.state.renderer.anatomy.layers.find(m=>m.system!=='skin').system;motionStudio.setAnatomySystem(id,false);window.__toggledSystem=id})()");assert(await value('motionStudio.state.playing'),'Filter stopped playback');await delay(150);const t1=await value('motionStudio.state.time');assert(t1>t0,'Filter restarted or stalled time');
     await value("motionStudio.setAnatomySystem(window.__toggledSystem,true);document.getElementById('play').click();document.getElementById('studio').scrollIntoView({block:'start',behavior:'instant'})");
-    await screenshot(c.id+'-anatomy');report.cases.push({id:c.id,inventory,census,hidden_seek_replay:hiddenReplay,bind_rest:rest,samples,masks,continuous_filtering:{time_before_s:t0,time_after_s:t1,playing_preserved:true}});console.log('HUMAN_SYSTEMS_CASE_PASS',c.id,inventory.parts,samples.reduce((m,s)=>Math.max(m,s.maximum_error_m),0));
+    await screenshot(c.id+'-anatomy');report.cases.push({id:c.id,inventory,census,hidden_seek_replay:hiddenReplay,structure_selection:structureSelection,bind_rest:rest,samples,masks,continuous_filtering:{time_before_s:t0,time_after_s:t1,playing_preserved:true}});console.log('HUMAN_SYSTEMS_CASE_PASS',c.id,inventory.parts,samples.reduce((m,s)=>Math.max(m,s.maximum_error_m),0));
   }
   // Atlas system changes retain actual full-donor camera values, even for small
   // organs. This catches model-viewer's per-src auto framing/clamping behavior.
@@ -198,5 +248,5 @@ try{
     await until(route==='motion'?'window.motionStudio && document.getElementById("poster").naturalWidth>0':route==='anatomy'?"document.getElementById('status').dataset.state==='image'":"document.getElementById('status')?.dataset.state==='loaded'");await navSnapshot(route);if(route==='motion')assert(await value('!motionStudio.state.playing && !motionStudio.state.renderer'),'Reduced motion autoplay or preloading');await screenshot(route+'-mobile-shared-navigation');report.layouts.push({route,width:390,height:844,no_horizontal_overflow:true});
   }
   assert.equal(errors.length,0,JSON.stringify(errors));report.status='PASS';report.browser=await value('navigator.userAgent');report.maximum_gpu_error_m=Math.max(...report.cases.flatMap(c=>c.samples.map(s=>s.maximum_error_m)));report.complete_anatomical_vertex_comparisons=report.cases.reduce((n,c)=>n+c.samples.reduce((s,p)=>s+p.vertices,0),0);console.log('HUMAN_SYSTEMS_BROWSER_PASS',report.cases.length,report.complete_anatomical_vertex_comparisons,report.maximum_gpu_error_m);
-}catch(e){report.status='FAIL';report.failure=String(e);report.stderr=stderr;throw e;}
+}catch(e){report.status='FAIL';report.failure=String(e);report.stderr=stderr;if(cdp&&ws?.readyState===WebSocket.OPEN){try{const shot=await cdp('Page.captureScreenshot',{format:'png'});await writeFile(join(out,'human-failure.png'),Buffer.from(shot.data,'base64'));}catch{}}throw e;}
 finally{report.errors=errors;await writeFile(join(out,'human-systems-browser-qualification.json'),JSON.stringify(report,null,2)+'\n');if(ws)ws.close();if(browser)browser.kill();server.close();await delay(200);await rm(profile,{recursive:true,force:true,maxRetries:3});}

@@ -16,9 +16,10 @@ against the restored source catalog before using it.
 
 The male and female atlas systems use their corresponding whole-donor frame.
 The sixteen R232 mammary components retain the explicitly identified same HRA
-female v1.10 source frame. The separate pregnancy reference, historical pelvis,
-CT candidate, grouped CT digits and recovered pineal comparisons keep separate
-reference frames. The UI explicitly says when a registered full-body frame is
+female v1.10 source frame. The recovered pineal subsets retain their explicitly
+pinned male/female donor coordinates, including the higher-resolution female
+subset. The separate pregnancy reference, historical pelvis, CT candidate and
+grouped CT digits keep separate reference frames. The UI explicitly says when a registered full-body frame is
 unavailable; a sex label or bounding-box overlap is not a registration.
 
 The frame metadata is written to `site/anatomy/frames.json`. Canonical system

@@ -8,15 +8,12 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {MotionModel,IDENTITY,multiply} from '../site/motion/motion-runtime.js';
 import {loadAnatomyReference,bindAnatomy,parseReferenceGLB,inverseMatrix,mergeAnatomyBindings,regroupReference} from '../site/motion/anatomy-motion.js';
+import {readMotionFixture} from './motion_fixture.mjs';
 
 const [atlasDirectory,modelDirectory,taxonomyPath]=process.argv.slice(2);
 assert(atlasDirectory&&modelDirectory,'Pass actual restored anatomy and motion directories.');
 const hash=a=>createHash('sha256').update(a).digest('hex');
 const raw=async p=>{const b=await fs.readFile(p);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)};
-async function modelBytes(file){
-  const restored=file==='r255-wrestling-partner-takedown-v2.glb'?'r255-acrobatics-combat-v2/wrestling_partner_takedown/motion.glb':'motion-r253-v2/'+file.slice(0,-4)+'/motion.glb';
-  try{return await raw(path.join(modelDirectory,restored))}catch(e){if(e.code!=='ENOENT')throw e;return raw(path.join(modelDirectory,file))}
-}
 const fetchImpl=async url=>{const data=await raw(path.join(atlasDirectory,new URL(url).pathname.split('/').at(-1)));return {ok:true,arrayBuffer:async()=>data}};
 const taxonomy=taxonomyPath?JSON.parse(await fs.readFile(taxonomyPath,'utf8')):null;
 const references={},results=[];
@@ -27,7 +24,7 @@ assert.throws(()=>parseReferenceGLB(new ArrayBuffer(28)),/Invalid reference GLB/
 function streamSource(model){return model.meshes.map(m=>[hash(m.position),hash(m.indices),...m.weights.map(hash),...m.joints.map(hash)])}
 function cornerHashes(reference){const result={};for(const layer of reference.layers)for(const p of layer.parts){const h=createHash('sha256');for(let i=p.firstIndex;i<p.firstIndex+p.indexCount;i++){const v=layer.indices[i]*3;h.update(Buffer.from(layer.positions.buffer,layer.positions.byteOffset+v*8,24))}result[p.id]=h.digest('hex')}return result}
 for(const [dataset,file] of [['male','r245-male185flat.glb'],['female','r245-female155flat.glb']]){
-  const source=await modelBytes(file),model=new MotionModel(source),before=streamSource(model),reference=await loadAnatomyReference(dataset,{fetchImpl,catalogURL:'http://localhost/catalog.json',taxonomy});references[dataset]=reference;
+  const source=await readMotionFixture(modelDirectory,file),model=new MotionModel(source),before=streamSource(model),reference=await loadAnatomyReference(dataset,{fetchImpl,catalogURL:'http://localhost/catalog.json',taxonomy});references[dataset]=reference;
   const original=taxonomy?await loadAnatomyReference(dataset,{fetchImpl,catalogURL:'http://localhost/catalog.json'}):reference;
   assert.deepEqual(cornerHashes(reference),cornerHashes(original),'Taxonomy must preserve every ordered source triangle corner.');
   const binding=bindAnatomy(model,reference,{modelHash:hash(new Uint8Array(source)),morphologyRevision:file});
@@ -37,6 +34,7 @@ for(const [dataset,file] of [['male','r245-male185flat.glb'],['female','r245-fem
   assert.equal(binding.meshes.reduce((n,m)=>n+m.count,0),reference.layers.reduce((n,m)=>n+m.count,0));
   assert.equal(binding.receipt.tissue_mechanics,'NOT_SIMULATED');
   assert.equal(binding.receipt.registration,'HOLD_PROXY_CAGE_NOT_ANATOMICAL_ACCEPTANCE');
+  if(taxonomy){const inventory=JSON.parse(await fs.readFile(path.join(atlasDirectory,dataset+'-inventory.json'),'utf8')),names=new Map(inventory.map(row=>[row.id,row.names]));for(const mesh of binding.meshes)for(const part of mesh.parts)assert.deepEqual(part.names,names.get(part.id),'Every bound part must preserve exact source inventory names, including uncorrected entries.');}
   // A taxonomy correction or filter label is not an anatomical deformation.
   // Relabel every layer across axial/limb-oriented categories; its exact source
   // points must receive identical registration and identical derived weights.
@@ -64,7 +62,7 @@ for(const [dataset,file] of [['male','r245-male185flat.glb'],['female','r245-fem
 
 // Paired scenes contain repeated bone names. Each derived atlas must resolve
 // indices only in its own source skin namespace.
-const paired=new MotionModel(await modelBytes('r255-wrestling-partner-takedown-v2.glb')),pairBefore=streamSource(paired);
+const paired=new MotionModel(await readMotionFixture(modelDirectory,'r255-wrestling-partner-takedown-v2.glb')),pairBefore=streamSource(paired);
 const male=bindAnatomy(paired,references.male,{skinIndex:0,actorIndex:0}),female=bindAnatomy(paired,references.female,{skinIndex:1,actorIndex:1}),both=mergeAnatomyBindings([male,female]);
 assert(both.meshes.filter(m=>m.actorIndex===0).every(m=>m.skin===0));assert(both.meshes.filter(m=>m.actorIndex===1).every(m=>m.skin===1));assert.equal(both.receipt.source_node_count,3182);assert.deepEqual(streamSource(paired),pairBefore);
 assert.notDeepEqual(male.receipt.target_rest_bounds,female.receipt.target_rest_bounds,'Distinct actor morphologies retain distinct bindings.');

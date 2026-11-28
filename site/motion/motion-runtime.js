@@ -12,6 +12,7 @@ export function slerp(a,b,t){
   let q;if(dot>.9995)q=a.map((x,i)=>x+(other[i]-x)*t);else{const angle=Math.acos(dot),d=Math.sin(angle),u=Math.sin((1-t)*angle)/d,v=Math.sin(t*angle)/d;q=a.map((x,i)=>u*x+v*other[i])}
   const length=Math.hypot(...q);return q.map(x=>x/length);
 }
+export function quaternionMultiply(a,b){const [x,y,z,w]=a,[u,v,s,t]=b;return [w*u+x*t+y*s-z*v,w*v-x*s+y*t+z*u,w*s+x*v-y*u+z*t,w*t-x*u-y*v-z*s]}
 const TYPES={5120:[Int8Array,1],5121:[Uint8Array,1],5122:[Int16Array,2],5123:[Uint16Array,2],5125:[Uint32Array,4],5126:[Float32Array,4]};
 const WIDTH={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
 const require=(ok,message)=>{if(!ok)throw Error(message)};
@@ -21,7 +22,7 @@ export class MotionModel{
     const n=v.getUint32(12,true);require(v.getUint32(16,true)===0x4e4f534a,'Missing GLB JSON');this.doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,n)));
     const p=20+n;require(v.getUint32(p+4,true)===0x004e4942&&p+8+v.getUint32(p,true)===buffer.byteLength,'Missing self-contained binary chunk');this.buffer=buffer;this.bin=p+8;
     const d=this.doc;require(!d.extensionsRequired?.length&&!d.buffers.some(x=>x.uri)&&!d.images?.length,'This viewer requires self-contained uncompressed geometry without texture images');
-    this.accessors=new Map();this.parents=new Map();
+    this.accessors=new Map();this.parents=new Map();this.poseOverrides=new Map();
     d.nodes.forEach((node,i)=>{for(const c of node.children||[]){require(!this.parents.has(c),'Multiple node parents');this.parents.set(c,i)}});
     this.rest=d.nodes.map(n=>({translation:n.translation||[0,0,0],rotation:n.rotation||[0,0,0,1],scale:n.scale||[1,1,1],matrix:n.matrix}));
     this.meshes=[];this.maximumInfluences=0;this.maximumWeightSets=0;
@@ -63,8 +64,14 @@ export class MotionModel{
       const next=Math.min(lo+1,ts.length-1),alpha=next===lo||track.interpolation==='STEP'?0:Math.max(0,Math.min(1,(time-ts[lo])/(ts[next]-ts[lo])));
       const a=Array.from(track.values.subarray(lo*track.width,(lo+1)*track.width)),b=Array.from(track.values.subarray(next*track.width,(next+1)*track.width));values[track.node][track.path]=track.path==='rotation'?slerp(a,b,alpha):a.map((v,i)=>v+(b[i]-v)*alpha);
     }
+    for(const [node,override] of this.poseOverrides){const base=override.mode==='rest-relative'?this.rest[node].rotation:values[node].rotation;values[node].rotation=quaternionMultiply(base,override.rotation)}
     const worlds=new Array(values.length),visiting=new Set();const visit=i=>{if(worlds[i])return worlds[i];require(!visiting.has(i),'Cyclic hierarchy');visiting.add(i);const v=values[i],local=v.matrix?new Float64Array(v.matrix):trs(v.translation,v.rotation,v.scale);worlds[i]=this.parents.has(i)?multiply(visit(this.parents.get(i)),local):local;visiting.delete(i);return worlds[i]};values.forEach((_,i)=>visit(i));this.worlds=worlds;
     this.palettes=this.skins.map(s=>{const matrices=new Float32Array(s.joints.length*16);s.joints.forEach((j,i)=>matrices.set(multiply(worlds[j],s.inverseBind.subarray(i*16,(i+1)*16)),i*16));return matrices});this.time=time;this.animation=animation;return this;
+  }
+  setPoseOverrides(overrides,receipt=null){
+    require(overrides instanceof Map&&overrides.size<=this.doc.nodes.length,'Invalid pose override map');const validated=new Map();
+    for(const [node,input] of overrides){require(Number.isInteger(node)&&node>=0&&node<this.rest.length&&!this.rest[node].matrix,'Invalid pose override node');const record=Array.isArray(input)||ArrayBuffer.isView(input)?{rotation:Array.from(input),mode:'add'}:input;require(record&&['add','rest-relative'].includes(record.mode),'Unsupported pose override mode');const q=Array.from(record.rotation||[]);require(q.length===4&&q.every(Number.isFinite)&&Math.abs(Math.hypot(...q)-1)<1e-6,'Pose override quaternion must be finite and unit length');validated.set(node,{rotation:q,mode:record.mode})}
+    this.poseOverrides=validated;this.detailReceipt=receipt;return this.pose(this.animation.name,this.time);
   }
   vertices(meshIndex){const m=this.meshes[meshIndex],out=new Float32Array(m.position.length),palette=m.skin===undefined?null:this.palettes[m.skin];
     for(let i=0;i<m.count;i++){const x=m.position[i*3],y=m.position[i*3+1],z=m.position[i*3+2];if(palette){for(let set=0;set<m.weightSets;set++)for(let k=0;k<4;k++){const w=m.weights[set][i*4+k],j=m.joints[set][i*4+k]*16;if(!w)continue;for(let r=0;r<3;r++)out[i*3+r]+=w*(palette[j+r]*x+palette[j+4+r]*y+palette[j+8+r]*z+palette[j+12+r]);}}else{const a=this.worlds[m.node];for(let r=0;r<3;r++)out[i*3+r]=a[r]*x+a[4+r]*y+a[8+r]*z+a[12+r];}}return out;}

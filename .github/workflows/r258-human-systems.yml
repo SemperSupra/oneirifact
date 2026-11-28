@@ -31,6 +31,7 @@ jobs:
           set -euo pipefail
           python3 tests/verify_anatomy_taxonomy.py site/anatomy/data --candidate site/anatomy/data/canonical-catalog.json --out "$RUNNER_TEMP/human-taxonomy-qualification.json"
           node tests/test_anatomy_motion.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomy-invariants.json"
+          node tests/test_human_details.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-detail-invariants.json"
           python3 -m unittest discover -s tests -p test_anatomy_frames.py -v
       - name: Qualify actual GPU transport, moving filters, donor frames and navigation
         run: node tests/smoke_human_systems.mjs site

@@ -9,7 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 
-HOOK = '<link rel="stylesheet" href="../human/human.css"><script defer src="../human/human.js"></script>'
+HOOK = '<link rel="stylesheet" href="../human/human.css"><script defer src="../human/human.js"></script><script type="module" src="../human/morph-motion.js"></script>'
 
 
 def apply_morph_shell(dest):
@@ -17,7 +17,7 @@ def apply_morph_shell(dest):
     page = dest / 'index.html'
     raw = page.read_bytes()
     text = raw.decode('utf-8')
-    if HOOK in text:
+    if 'src="../human/human.js"' in text:
         raise ValueError('human shell is already applied')
     if text.count('</head>') != 1 or '<main>' not in text:
         raise ValueError('unexpected restored morphology HTML')
@@ -29,7 +29,7 @@ def apply_morph_shell(dest):
         'schema': 'oneirifact.human-shell-overlay/v1',
         'input_html_sha256': hashlib.sha256(raw).hexdigest(),
         'output_html_sha256': hashlib.sha256(page.read_bytes()).hexdigest(),
-        'changes': ['shared navigation', 'shared theme and control styling', 'page title'],
+        'changes': ['shared navigation', 'shared theme and control styling', 'page title', 'validated design transfer to Motion Studio'],
         'unchanged': ['geometry', 'morphology evaluator', 'rig', 'saved design format', 'source licenses']
     }
     (dest / 'human-shell-receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')

@@ -41,12 +41,27 @@ theme styling and a consistent page title. `morph/human-shell-receipt.json`
 records original and delivered HTML hashes. Geometry, evaluator code, rig,
 saved-design format and source licenses are unchanged.
 
-The morphology view still generates exterior geometry. It includes adult
-age-design, stature, muscularity, mass-shape, torso dimensions, spine flexion
-and eleven regional controls. Anatomical configuration remains explicit
-metadata, distinct from gender and presentation. This shell change does not
-add eye structure/color, expression, hand/finger, toe, organ deformation or
-activity retargeting controls.
+The morphology view generates exterior geometry with adult age-design,
+stature, muscularity, mass-shape, torso dimensions, spine flexion and eleven
+regional controls. The shared saved design can be transferred into Motion
+Studio, where each selected actor's exterior, all 163 joint heads and inverse
+binds are refitted. Original motion rotations and timing are reused, and
+paired actors can have different designs. See `docs/parametric-human.md` for
+the numerical contract, scene-anchor policy, complete influence preservation,
+derived GLB export and contact/prop limitations.
+
+Anatomical reference configuration remains independent of gender and
+presentation. A custom design marked `UNSPECIFIED` does not inherit anatomy
+from its appearance or the previous actor. Rebinding uses each applied
+design's hash and the revised rest skeleton. Available male/female source
+structures remain partial; this is not a complete sex-specific organ generator.
+
+Source-supported detail controls expose hand presets, individual finger curls,
+toe curl and jaw opening as explicit local pose masks. Clearing them restores
+the authored channel. Exact iris IDs support independent left/right colors;
+optional ocular shell transparency permits inspection. Source eye component
+coverage is reported. Blink, gaze, emotional expression, optics and soft tissue
+mechanics remain unavailable or unqualified.
 
 ## Shared anatomical systems and motion
 

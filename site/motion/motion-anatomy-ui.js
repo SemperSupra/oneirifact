@@ -9,15 +9,16 @@ export function createAnatomyControls({state,load3d}){
   const message=(text,error=false)=>{$('anatomy-status').textContent=text;$('anatomy-status').dataset.state=error?'error':'ready'};
   function refreshMode(){$('anatomy-controls').hidden=!state.renderer?.anatomy||state.mode!=='3d';$('anatomy-mode-note').hidden=state.mode==='3d'}
   function reset(){generation++;pending=null;if(receiptURL){URL.revokeObjectURL(receiptURL);receiptURL=null}$('anatomy-load').disabled=false;$('anatomy-load').textContent='Inspect anatomy in motion';$('anatomy-systems').replaceChildren();$('anatomy-controls').hidden=true;$('anatomy-report').hidden=true;$('anatomy-coverage').textContent='';message('Optional reference anatomy loads when requested. System filters preserve the complete body frame.');refreshMode()}
-  function setAnatomySystem(id,visible){const r=state.renderer;if(!r?.anatomy)throw Error('Load the anatomical reference first.');r.setSystemVisible(id,visible);const box=[...$('anatomy-systems').querySelectorAll('input')].find(x=>x.value===id);if(box)box.checked=Boolean(visible);updateSelection()}
-  function setExteriorMode(mode){if(!state.renderer)throw Error('Load 3D first.');state.renderer.setExteriorMode(mode);$('anatomy-exterior').value=mode}
+  function setAnatomySystem(id,visible){const r=state.renderer;if(!r?.anatomy)throw Error('Load the anatomical reference first.');r.setSystemVisible(id,visible);const box=[...$('anatomy-systems').querySelectorAll('input')].find(x=>x.value===id);if(box)box.checked=Boolean(visible);updateSelection();updateReceipt()}
+  function setExteriorMode(mode){if(!state.renderer)throw Error('Load 3D first.');state.renderer.setExteriorMode(mode);$('anatomy-exterior').value=mode;updateReceipt()}
+  function updateReceipt(){const r=state.renderer;if(!r?.anatomy)return;const report={schema:'oneirifact.motion-anatomy-view/v1',package:state.selected.id,source_model_sha256:state.selected.assets.model.sha256,actors:state.selected.actors,binding:r.anatomy.receipt,applied_body_designs:state.humanDesigns||{},visible_systems:[...r.systemVisibility].filter(([,v])=>v).map(([k])=>k),selected_structures:r.anatomyPartSelection?[...r.anatomyPartSelection]:null,exterior_mode:r.exteriorMode,original_source_bytes:'UNCHANGED',anatomical_fit:'HOLD_KINEMATIC_REFERENCE_BINDING',tissue_physics:'NOT_SIMULATED'};if(receiptURL)URL.revokeObjectURL(receiptURL);receiptURL=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}));$('anatomy-receipt').href=receiptURL;$('anatomy-receipt').download=state.selected.id+'-anatomy-binding.json'}
   function listParts(){
     const r=state.renderer;if(!r?.anatomy)return;const q=$('anatomy-part-search').value.trim().toLowerCase(),rows=[];
-    for(const m of r.anatomy.meshes)for(const p of m.parts){const name=(p.names||[p.id]).join(' / '),key=m.actorIndex+':'+p.id,label=(state.selected.actors.length>1?'Actor '+(m.actorIndex+1)+' · ':'')+name+' · '+p.id;if(!q||label.toLowerCase().includes(q))rows.push({key,label})}
+    for(const m of r.anatomy.meshes)for(const p of m.parts){const names=p.names||[p.id],key=m.actorIndex+':'+p.id,label=(state.selected.actors.length>1?'Actor '+(m.actorIndex+1)+' · ':'')+names[0]+' · '+p.id;if(!q||[label,...names].join(' ').toLowerCase().includes(q))rows.push({key,label})}
     $('anatomy-parts').replaceChildren(...rows.slice(0,160).map(r=>new Option(r.label,r.key)));
     $('anatomy-part-count').textContent=rows.length+' matching structures'+(rows.length>160?' · showing the first 160; refine your search.':'.');$('anatomy-part-show').disabled=!rows.length;
   }
-  function setAnatomyPartSelection(keys=null){const r=state.renderer;if(!r?.anatomy)throw Error('Load anatomy first.');r.setAnatomyPartSelection(keys);$('anatomy-part-selection').textContent=keys===null?'Showing every structure in the selected systems.':keys.length+' selected structure'+(keys.length===1?'':'s')+' · original body-relative scale and position.'}
+  function setAnatomyPartSelection(keys=null){const r=state.renderer;if(!r?.anatomy)throw Error('Load anatomy first.');r.setAnatomyPartSelection(keys);$('anatomy-part-selection').textContent=keys===null?'Showing every structure in the selected systems.':keys.length+' selected structure'+(keys.length===1?'':'s')+' · original body-relative scale and position.';updateReceipt()}
   function updateSelection(){const r=state.renderer;if(!r?.anatomy)return;const visible=[...r.systemVisibility].filter(([,v])=>v).length;$('anatomy-selected').textContent=visible+' of '+r.systemVisibility.size+' available systems shown';message(!visible&&r.exteriorMode==='hidden'?'All anatomical systems and the model exterior are hidden. Select a system or show the exterior to see the body.':readyText)}
   function renderControls(){
     const r=state.renderer;
@@ -25,8 +26,6 @@ export function createAnatomyControls({state,load3d}){
     const parts=r.anatomy.meshes.reduce((n,m)=>n+(m.sourceIds?.length||m.parts?.length||0),0);
     $('anatomy-coverage').textContent=state.selected.actors.length+' actor'+(state.selected.actors.length===1?'':'s')+' · '+parts.toLocaleString()+' reference elements · incomplete source anatomy. The atlas exterior is a separate reference surface.';
     $('anatomy-report').hidden=false;
-    const report={schema:'oneirifact.motion-anatomy-view/v1',package:state.selected.id,source_model_sha256:state.selected.assets.model.sha256,actors:state.selected.actors,binding:r.anatomy.receipt,source_motion_unchanged:true,anatomical_fit:'HOLD_KINEMATIC_REFERENCE_BINDING',tissue_physics:'NOT_SIMULATED'};
-    if(receiptURL)URL.revokeObjectURL(receiptURL);receiptURL=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}));$('anatomy-receipt').href=receiptURL;$('anatomy-receipt').download=state.selected.id+'-anatomy-binding.json';
     setExteriorMode('ghost');$('anatomy-part-search').value='';listParts();setAnatomyPartSelection(null);updateSelection();refreshMode();
   }
   async function loadAnatomy(){
@@ -62,6 +61,7 @@ export function createAnatomyControls({state,load3d}){
     })();return pending;
   }
   $('anatomy-load').addEventListener('click',loadAnatomy);
+  document.addEventListener('oneirifact-anatomy-display-changed',updateReceipt);
   $('anatomy-exterior').addEventListener('change',()=>{setExteriorMode($('anatomy-exterior').value);updateSelection()});
   $('anatomy-part-search').addEventListener('input',listParts);
   $('anatomy-part-show').addEventListener('click',()=>{const key=$('anatomy-parts').value;if(!key)return;const r=state.renderer,m=r.anatomy.meshes.find(m=>m.parts.some(p=>m.actorIndex+':'+p.id===key));if(!m)return;setAnatomyPartSelection([key]);for(const system of m.memberships||[m.system])setAnatomySystem(system,true);setExteriorMode('ghost')});

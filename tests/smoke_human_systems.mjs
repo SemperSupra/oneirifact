@@ -188,7 +188,11 @@ try{
   await until('window.motionStudio && document.getElementById("poster").naturalWidth>0');
   assert(!requests.some(p=>/\.(glb|blend|mp4)$/.test(p)),'Heavy content loaded without a choice');report.initial_transfer={no_model_anatomy_video_preload:true,requests:requests.length};await navSnapshot('motion');
   assert(await value("['loadAnatomy','setAnatomySystem','setAnatomyPartSelection','setExteriorVisible'].every(k=>typeof motionStudio[k]==='function')"),'Inspectable anatomy control API missing');
-  const cases=await value("(()=>{const all=motionStudio.state.packages;const ids=['r245-female185flat','r245-male185flat'];const paired=all.find(p=>p.actors.length===2);if(!paired)throw Error('Paired source study missing');ids.push(paired.id);return ids.map(id=>{const p=all.find(p=>p.id===id);if(!p)throw Error('Representative source missing');return {id,actors:p.actors.length,configurations:p.actors.map(a=>a.sex_variant)}})()");
+  const cases=await value(`(()=>{
+    const all=motionStudio.state.packages,ids=['r245-female185flat','r245-male185flat'];
+    const paired=all.find(p=>p.actors.length===2);if(!paired)throw Error('Paired source study missing');ids.push(paired.id);
+    return ids.map(id=>{const p=all.find(p=>p.id===id);if(!p)throw Error('Representative source missing');return {id,actors:p.actors.length,configurations:p.actors.map(a=>a.sex_variant)}});
+  })()`);
   for(const c of cases){
     await value(`(async()=>{motionStudio.selectPackage(${JSON.stringify(c.id)});await motionStudio.load3d();return true})()`);await until('motionStudio.state.renderer!==null');
     await value(`window.__independentPalettes=${independentPalettes.toString()};window.__independentAnatomyCheck=${independentAnatomyCheck.toString()};window.__independentCensusCheck=${independentCensusCheck.toString()};window.__independentStructureSelectionCheck=${independentStructureSelectionCheck.toString()};`);

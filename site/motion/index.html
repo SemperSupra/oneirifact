@@ -40,6 +40,19 @@
           <div class="play-options"><label>Speed<select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label class="check"><input type="checkbox" id="loop"> Loop clip</label><label class="check"><input type="checkbox" id="follow" checked> Follow root</label><button id="reframe">Frame actors</button><button id="frame-scene">Frame scene</button><button id="front">Front</button><button id="side">Side</button></div>
           <p class="quiet small" id="camera-help">Drag to orbit. Keyboard: arrows to orbit, + / − to zoom, R to frame the actors. Frame scene includes the wider support geometry. Camera following preserves the source root motion. Playback starts only when you choose Play.</p>
         </div>
+        <details class="human-editor" id="human-morphology-editor"><summary>Body proportions and anatomical configuration</summary>
+          <p class="quiet small">Refit the selected human and map the existing activity onto the revised rig. Still images and videos continue to show the original study.</p>
+          <div class="anatomy-tools"><label>Actor<select id="morph-actor"></select></label><button id="morph-preset-female" type="button">New female preset</button><button id="morph-preset-male" type="button">New male preset</button><a href="../morph/">Open Body Shape Studio</a></div>
+          <label>Open a saved body design (.json)<input id="morph-import" type="file" accept="application/json,.json"></label>
+          <div id="morph-fields" hidden>
+            <div class="human-control-grid"><label>Gender label<select id="morph-gender"><option value="woman">Woman</option><option value="man">Man</option><option value="nonbinary">Nonbinary</option><option value="unspecified">Unspecified</option></select></label><label>Appearance basis<select id="morph-presentation"><option value="feminine">Feminine</option><option value="masculine">Masculine</option><option value="blended">Blended</option></select></label><label>Blended appearance coefficient<input id="morph-appearance" type="range" min="0" max="1" step="0.01" value="0"></label><label>Anatomical reference configuration<select id="morph-anatomy"><option value="female_reference">Female reference</option><option value="male_reference">Male reference</option><option value="UNSPECIFIED">Unspecified</option></select></label></div>
+            <p class="quiet small">Gender, appearance and anatomical reference are independent choices. Reference configuration selects available organ geometry; it does not establish complete or individualized anatomy.</p>
+            <fieldset><legend>Overall proportions</legend><div class="human-control-grid" id="morph-common"></div></fieldset>
+            <details><summary>Regional proportions</summary><div class="human-control-grid" id="morph-regional"></div></details>
+            <div class="anatomy-tools"><button id="morph-apply" type="button">Apply body design</button><button id="morph-restore" type="button">Restore source bodies</button></div>
+          </div>
+          <p id="morph-status" class="quiet small" role="status" aria-live="polite"></p><div id="morph-downloads" class="downloads"></div>
+        </details>
         <section class="anatomy-panel" aria-labelledby="anatomy-title">
           <div class="anatomy-heading"><div><h3 id="anatomy-title">Anatomy in motion</h3><p class="quiet small">Keep each system in the complete body’s frame.</p></div><button id="anatomy-load" type="button">Inspect anatomy in motion</button></div>
           <p id="anatomy-mode-note" class="quiet small">Anatomical filters work in the interactive 3D view. Rendered images and videos retain their original layers.</p>

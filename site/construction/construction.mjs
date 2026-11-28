@@ -91,8 +91,10 @@ async function refreshDisplay(reframe=false){
   nextURL=URL.createObjectURL(new Blob([display.bytes],{type:'model/gltf-binary'}));if(modelPending)modelPending();
   state.mode=true;state.display=display;viewer.hidden=false;$('poster').hidden=true;$('load-cover').hidden=true;viewer.alt=recipe.label+' with '+display.document.nodes.length+' named parts';
   await new Promise((resolve,reject)=>{let timer;const cleanup=()=>{clearTimeout(timer);viewer.removeEventListener('load',loaded);viewer.removeEventListener('error',failed);if(modelPending===cancel)modelPending=null;};
-   const cancel=()=>{cleanup();resolve();},loaded=()=>{if(viewer.getAttribute('src')!==nextURL)return;cleanup();resolve();},failed=()=>{cleanup();reject(Error('3D could not load on this device'));};
-   modelPending=cancel;viewer.addEventListener('load',loaded);viewer.addEventListener('error',failed);timer=setTimeout(()=>{cleanup();reject(Error('3D loading timed out'));},20000);viewer.src=nextURL;
+   const cancel=()=>{cleanup();resolve();},loaded=event=>{if(token!==displayEpoch||viewer.src!==nextURL||event.detail?.url!==nextURL)return;cleanup();resolve();},failed=()=>{cleanup();reject(Error('3D could not load on this device'));};
+   // model-viewer 4.4.0's src property does not reflect to its attribute. Bind
+   // through the attribute, and identify the completed load by its event URL.
+   modelPending=cancel;viewer.addEventListener('load',loaded);viewer.addEventListener('error',failed);timer=setTimeout(()=>{cleanup();reject(Error('3D loading timed out'));},20000);viewer.setAttribute('src',nextURL);
   });
   if(token!==displayEpoch)return;
   if(modelURL)URL.revokeObjectURL(modelURL);modelURL=nextURL;accepted=true;

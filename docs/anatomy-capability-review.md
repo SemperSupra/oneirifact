@@ -90,7 +90,7 @@ before organs load. Source actors and customized designs keep separate records.
 
 The separate CT registration candidate, historical pelvis, grouped digits and
 pineal comparison are source references with their own framing/provenance.
-Only the six [reviewed CT arm elements](female-ct-upper-limb-supplement.md) have an explicit optional adult-motion adapter. They retain their separate donor identity and fit hold. Other separate references do not automatically fill missing adult-motion anatomy. A shared frame requires recorded source/transform evidence; a matching sex label is insufficient.
+Only the six [reviewed CT arm elements](female-ct-upper-limb-supplement.md) have an explicit optional adult-motion adapter. They retain their separate source identity and provenance, with anatomical fit still unqualified. Other separate references do not automatically fill missing adult-motion anatomy. A shared frame requires recorded source/transform evidence; a matching sex label is insufficient.
 
 ## Implemented morphology and activity controls
 

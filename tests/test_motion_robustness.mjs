@@ -11,22 +11,24 @@ import {ANATOMY_BINDING_VERSION,assertRigidAnatomyPose} from '../site/motion/ana
 import {createDetailUI} from '../site/motion/motion-detail-ui.js';
 import {readMotionFixture} from './motion_fixture.mjs';
 
-function bindingFixture(){return {receipt:{schema:ANATOMY_BINDING_VERSION,dataset:'male',actorIndex:0},meshes:[{skin:0,actorIndex:0,count:3,weightSets:1,position:new Float32Array([0,0,0,1,0,0,0,1,0]),normals:new Float32Array([0,0,1,0,0,1,0,0,1]),sourcePositions:new Float64Array([0,0,0,1,0,0,0,1,0]),indices:new Uint32Array([0,1,2]),joints:[new Uint16Array(12)],weights:[new Float32Array([1,0,0,0,1,0,0,0,1,0,0,0])],sourceIds:['FJ1297'],system:'sensory',memberships:['sensory'],color:[.4,.3,.2,1],parts:[{id:'FJ1297',firstVertex:0,vertexCount:3,firstIndex:0,indexCount:3,attachment:{joint:0}}]}]};}
+function bindingFixture(){return {receipt:{schema:ANATOMY_BINDING_VERSION,dataset:'male',actorIndex:0},meshes:[{skin:0,actorIndex:0,referenceDataset:'male',skinningMode:'RIGID_COMPONENT',count:3,weightSets:1,position:new Float32Array([0,0,0,1,0,0,0,1,0]),normals:new Float32Array([0,0,1,0,0,1,0,0,1]),sourcePositions:new Float64Array([0,0,0,1,0,0,0,1,0]),indices:new Uint32Array([0,1,2]),joints:[new Uint16Array(12)],weights:[new Float32Array([1,0,0,0,1,0,0,0,1,0,0,0])],sourceIds:['FJ1297'],system:'sensory',memberships:['sensory'],color:[.4,.3,.2,1],parts:[{id:'FJ1297',skinningMode:'RIGID_COMPONENT',firstVertex:0,vertexCount:3,firstIndex:0,indexCount:3,attachment:{joint:0}}]}]};}
 const rigidModel={skins:[{joints:[0,1]}],palettes:[new Float32Array([...IDENTITY,...IDENTITY])]},oldBinding={previous:true};let allocations=0;
 const renderer=Object.assign(Object.create(MotionRenderer.prototype),{model:rigidModel,anatomy:oldBinding,gl:{createVertexArray(){allocations++;throw Error('ALLOCATION_WITNESS');},bindVertexArray(){}}});
 const corruptions=[
-  ['old binding schema',b=>b.receipt.schema='oneirifact.reference-kinematics/v1'],
-  ['two declared sets',b=>b.meshes[0].weightSets=2],
-  ['second joint set',b=>b.meshes[0].joints.push(new Uint16Array(12))],
-  ['second weight set',b=>b.meshes[0].weights.push(new Float32Array(12))],
-  ['truncated joint array',b=>b.meshes[0].joints[0]=new Uint16Array(8)],
-  ['oversized joint array',b=>b.meshes[0].joints[0]=new Uint16Array(16)],
-  ['truncated weight array',b=>b.meshes[0].weights[0]=new Float32Array(8)],
-  ['oversized weight array',b=>b.meshes[0].weights[0]=new Float32Array(16)],
-  ['mixed weights',b=>b.meshes[0].weights[0].set([.5,.5,0,0])],
-  ['invalid joint',b=>b.meshes[0].joints[0][0]=2]
+  ['old binding schema',b=>b.receipt.schema='oneirifact.reference-kinematics/v2',/current reviewed reference binding/],
+  ['unknown skinning mode',b=>b.meshes[0].skinningMode='UNREVIEWED',/Unknown anatomical skinning mode/],
+  ['mismatched part mode',b=>b.meshes[0].parts[0].skinningMode='REVIEWED_AXIAL_LBS',/source part ranges or modes differ/],
+  ['two declared sets',b=>b.meshes[0].weightSets=2,/Invalid anatomical binding arrays/],
+  ['second joint set',b=>b.meshes[0].joints.push(new Uint16Array(12)),/Invalid anatomical binding arrays/],
+  ['second weight set',b=>b.meshes[0].weights.push(new Float32Array(12)),/Invalid anatomical binding arrays/],
+  ['truncated joint array',b=>b.meshes[0].joints[0]=new Uint16Array(8),/Invalid anatomical binding arrays/],
+  ['oversized joint array',b=>b.meshes[0].joints[0]=new Uint16Array(16),/Invalid anatomical binding arrays/],
+  ['truncated weight array',b=>b.meshes[0].weights[0]=new Float32Array(8),/Invalid anatomical binding arrays/],
+  ['oversized weight array',b=>b.meshes[0].weights[0]=new Float32Array(16),/Invalid anatomical binding arrays/],
+  ['mixed weights',b=>b.meshes[0].weights[0].set([.5,.5,0,0]),/undeclared extra influence slots/],
+  ['invalid joint',b=>b.meshes[0].joints[0][0]=2,/Invalid anatomical skin joint or weight/]
 ];
-for(const [name,mutate] of corruptions){const binding=bindingFixture();mutate(binding);assert.throws(()=>renderer.attachAnatomy(binding),/binding|weights|source joint/i,name);assert.equal(allocations,0,'Rejected before GPU allocation: '+name);assert.equal(renderer.anatomy,oldBinding);}
+for(const [name,mutate,expected] of corruptions){const binding=bindingFixture();mutate(binding);assert.throws(()=>renderer.attachAnatomy(binding),expected,name);assert.equal(allocations,0,'Rejected before GPU allocation: '+name);assert.equal(renderer.anatomy,oldBinding);}
 const valid=bindingFixture();assert.throws(()=>renderer.attachAnatomy(valid),/ALLOCATION_WITNESS/);assert.equal(allocations,1);
 // A source part may contain separately rigid connected components. One set per
 // vertex remains the contract; this guard must not demand one joint per part.

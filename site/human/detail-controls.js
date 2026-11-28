@@ -37,7 +37,7 @@ export function detailCapabilities(model,{skinIndex=0}={}){
  * applies the same rest-relative targets after each original clip evaluation.
  */
 export function compileDetailControls(model,controls={}, {skinIndex=0,actorIndex=0}={}){
-  const allowed=['leftHand','rightHand','leftFingerCurl','rightFingerCurl','leftToeCurlDeg','rightToeCurlDeg','jawOpenDeg',...FACIAL_CONTROL_KEYS,...OCULAR_GAZE_KEYS];check(controls&&typeof controls==='object'&&!Array.isArray(controls)&&Object.keys(controls).every(k=>allowed.includes(k)),'Unsupported detail control; gaze/blink/expression require a qualified subrig');
+  const allowed=['leftHand','rightHand','leftFingerCurl','rightFingerCurl','leftToeCurlDeg','rightToeCurlDeg','jawOpenDeg',...FACIAL_CONTROL_KEYS,...OCULAR_GAZE_KEYS];check(controls&&typeof controls==='object'&&!Array.isArray(controls)&&Object.keys(controls).every(k=>allowed.includes(k)),'Unsupported detail control; use documented side-specific eye and source facial controls');
   const joints=jointsFor(model,skinIndex),facial=compileFacialControls(model,controls,{skinIndex}),overrides=new Map(facial.overrides),channels=[...facial.channels],gaze=validateOcularGaze(controls);
   const set=(name,axis,degrees,evidence)=>{const j=joints.find(name),q=axisQuaternion(axis,degrees);overrides.set(j.node,{rotation:q,mode:'rest-relative'});channels.push({name,node:j.node,joint:j.index,axis_local:axis,degrees,mode:'rest-relative',evidence})};
   for(const [side,label] of [['L','left'],['R','right']]){
@@ -78,8 +78,8 @@ export function withIrisColors(binding,actorColors={}){
  * refraction, accommodation, tear-film or measured optical simulation.
  */
 export function withEyeDisplayMaterials(binding){
-  const actors=binding.receipt.actors||[binding.receipt],choices=new Map(),materials={cornea:[.68,.84,.93,.10],lens:[.84,.88,.80,.10],vitreous:[.72,.82,.87,.025],sclera:[.82,.82,.75,1],pupil:[.003,.003,.003,1]};
+  const actors=binding.receipt.actors||[binding.receipt],choices=new Map(),materials={cornea:[.68,.84,.93,.10],lens:[.84,.88,.80,.10],vitreous:[.72,.82,.87,.025],sclera:[.82,.82,.75,1],pupil:[.003,.003,.003,1],retina:[.0025,.0015,.001,1],choroid:[.002,.001,.0005,1]};
   for(const actor of actors)for(const [role,color] of Object.entries(materials))for(const ids of Object.values(EYE_PARTS[actor.dataset][role]))for(const id of ids)choices.set(actor.actorIndex+':'+id,{role,color});
   const meshes=[],changed=[];for(const mesh of binding.meshes){const selected=mesh.parts.filter(p=>choices.has(mesh.actorIndex+':'+p.id));if(!selected.length){meshes.push(mesh);continue}const rest=mesh.parts.filter(p=>!selected.includes(p));if(rest.length)meshes.push(partition(mesh,rest,mesh.id+'-nonocular',mesh.color));for(const p of selected){const value=choices.get(mesh.actorIndex+':'+p.id);meshes.push({...partition(mesh,[p],mesh.id+'-ocular-'+p.id,value.color),ocularRole:value.role});changed.push({actorIndex:mesh.actorIndex,sourceId:p.id,role:value.role})}}
-  return {...binding,meshes,layers:meshes,receipt:{...binding.receipt,eye_display:{schema:'oneirifact.ocular-display-materials/v1',changed_source_ids:changed,source_geometry_and_weights:'UNCHANGED',source_materials:'SEPARATE_DISPLAY_OVERRIDE',optical_simulation:'NOT_IMPLEMENTED',scope:'Exact source cornea, lens and vitreous transparency; sclera and explicit pupil display colors.'}}};
+  return {...binding,meshes,layers:meshes,receipt:{...binding.receipt,eye_display:{schema:'oneirifact.ocular-display-materials/v1',changed_source_ids:changed,source_geometry_and_weights:'UNCHANGED',source_materials:'SEPARATE_DISPLAY_OVERRIDE',optical_simulation:'NOT_IMPLEMENTED',scope:'Exact source cornea, lens and vitreous transparency; sclera and explicit pupil colors; dark retina/choroid display backing for pupil-aperture contrast. These inspection colors are not measured tissue reflectance or optical response.'}}};
 }

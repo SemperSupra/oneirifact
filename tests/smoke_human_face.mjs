@@ -27,10 +27,7 @@ function ocularGpuCheck(yaw,pitch){
   for(let i=0;i<r.anatomy.meshes.length;i++){const mesh=r.anatomy.meshes[i],selected=mesh.parts.filter(p=>mesh.actorIndex===0&&ids.has(p.id));if(!selected.length)continue;const actual=r.gpuAnatomyVertices(i),palette=r.model.palettes[mesh.skin];for(const part of selected){const source=base.get(part.id);if(!source||source.p.vertexCount!==part.vertexCount)throw Error('Ocular source census differs');parts++;for(let v=0;v<part.vertexCount;v++){const j=source.p.firstVertex+v,p=Array.from(source.m.position.subarray(j*3,j*3+3)),rotated=turn(Ry,turn(Rp,p.map((x,k)=>x-center[k]))).map((x,k)=>x+center[k]),joint=source.m.joints[0][j*4]*16;const expected=[0,1,2].map(k=>palette[joint+k]*rotated[0]+palette[joint+4+k]*rotated[1]+palette[joint+8+k]*rotated[2]+palette[joint+12+k]);const at=(part.firstVertex+v)*3,e=Math.hypot(...expected.map((x,k)=>x-actual[at+k]));if(!Number.isFinite(e))throw Error('Nonfinite ocular GPU vertex');maximum=Math.max(maximum,e);vertices++}}}
   return {maximum_error_m:maximum,vertices,parts,pivot:eye.center_registered_m,source_positions:'Unmodified base registration',expected_rotation:'Independent row-major yaw/pitch matrices',orbital_fit:'UNQUALIFIED'};
 }
-function frameFace(){
-  const r=motionStudio.state.renderer,model=r.model,nodes=model.skins[0].joints.filter(n=>/(?:^|__)eye\.[LR]$/.test(model.doc.nodes[n].name)),p=nodes.map(n=>Array.from(model.worlds[n].subarray(12,15)));
-  if(p.length!==2)throw Error('Actor eye helpers unavailable');r.target=[0,1,2].map(k=>(p[0][k]+p[1][k])/2);r.target[1]-=.035;r.distance=.52;r.azimuth=0;r.elevation=.03;r.follow=false;r.draw();
-}
+
 try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/oneirifact/';
   const binary=[process.env.MOTION_BROWSER_BINARY,process.env.ONEIRIFACT_CHROMIUM,'/usr/bin/google-chrome','/usr/bin/chromium'].filter(Boolean).find(existsSync);assert(binary,'Chromium required');
@@ -43,7 +40,7 @@ try{
   const until=async(expression,timeout=60000)=>{const deadline=Date.now()+timeout;do{if(await value(expression))return;await delay(150)}while(Date.now()<deadline);throw Error('Browser state timeout: '+expression)};
   async function capture(name){await value("document.getElementById('canvas').scrollIntoView({block:'center',behavior:'instant'})");const clip=await value("(()=>{const r=document.getElementById('canvas').getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height,scale:1}})()");const shot=await call('Page.captureScreenshot',{format:'png',clip,captureBeyondViewport:true});await writeFile(join(out,name+'.png'),Buffer.from(shot.data,'base64'));return name+'.png'}
   await call('Page.enable');await call('Runtime.enable');await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'motion/'});await until('Boolean(window.motionStudio)');
-  await value(`window.__faceGPUCheck=${faceGpuCheck.toString()};window.__ocularGPUCheck=${ocularGpuCheck.toString()};window.__frameFace=${frameFace.toString()};`);
+  await value(`window.__faceGPUCheck=${faceGpuCheck.toString()};window.__ocularGPUCheck=${ocularGpuCheck.toString()};`);
   for(const [dataset,id] of [['female','r245-female155flat'],['male','r245-male185flat']]){
     await value(`(async()=>{motionStudio.selectPackage(${JSON.stringify(id)});await motionStudio.load3d();return true})()`);await until('Boolean(motionStudio.state.renderer)');
     await value("(()=>{motionStudio.selectClip('walking');const r=motionStudio.state.renderer;r.follow=true;r.azimuth=0;r.elevation=.03;window.__frameBefore={time:motionStudio.state.time,filters:JSON.stringify([...r.systemVisibility])};document.getElementById('detail-frame-face').click()})()");await until("motionStudio.state.renderer.frameScope==='face'");

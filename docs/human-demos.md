@@ -60,8 +60,7 @@ Source-supported detail controls expose hand presets, individual finger curls,
 toe curl and jaw opening as explicit local pose masks. Clearing them restores
 the authored channel. Exact iris IDs support independent left/right colors;
 optional ocular shell transparency permits inspection. Source eye component
-coverage is reported. Blink, gaze, emotional expression, optics and soft tissue
-mechanics remain unavailable or unqualified.
+coverage is reported. R259 adds source-based blink and brow controls, bounded facial expression compositions and per-eye geometry-centered gaze. See [facial and ocular controls](facial-and-ocular-controls.md) for source pins, masks, the inherited brow cross-weights and remaining orbital/contact limits. Optics and soft-tissue mechanics remain unmodeled. The explicit **Inspect face** action frames the current face and reference eyes, then follows the chosen head; filters themselves never reframe.
 
 ## Shared anatomical systems and motion
 
@@ -136,24 +135,47 @@ PR head; the main showcase gate repeats it before deployment.
 
 ### Structure shape and tissue limits
 
-The initial cross-joint anatomical skinning failed measured shape conservation:
-some bones stretched and compact structures tore. The reference assembly now
-uses rigid source-joint attachments for each fitted reference component, with
-reviewed bone IDs where available and an explicitly recorded dominant-area
-proxy otherwise. Six source-witnessed components of the two composite knee
-cartilage structures follow their identified femoral hosts; four unmatched
-components retain an explicit hold. Original source IDs and indexed geometry
-are preserved.
-The original registered positions are conserved. A numerical rigidity guard
-rejects scale or shear before uploading anatomical palettes. A specialized
-single-joint shader implements the same derived rule while retaining the full
-nine-influence path for the original or customized exterior.
+R259 retains the rigid component correction that prevents bones and compact organs
+from being stretched by generic cross-joint weighting. It adds a reviewed axial
+blend field for 75 female vessels, airways and ducts, and shared rigid hosts for
+eight compact compartment parts. The v3 binding separates the two display modes;
+its validator admits continuous skinning only for pinned source IDs and checks
+part ownership, finite normalized weights and adjacent axial palettes. Every
+used palette still passes the rigid scale/shear guard. The exterior keeps all
+nine source influences.
 
-This removes motion distortion within each original indexed component. It does not provide continuous
-tissue deformation or correct attachment between parts. Joint-spanning vessel,
-nerve and muscle surfaces can lose fit, and atlas skin is a separate rigid
-reference shell. The articulated exterior remains separately controlled. The
-UI and receipts state these limitations. `tests/anatomy_deformation_diagnostics.mjs`
-measures exact-part edge distortion and reports algebraic volume only where
-mesh closure and orientation support that calculation; neither is a material
-or physiology model.
+The [source continuity review](../gallery/anatomy-continuity-r259-review.md)
+retains the original 35.953 mm gap, the correction, exact source witnesses,
+full-source diagnostic and 468-pose stress screen. Shared source points stay
+joined. The continuous field remains a kinematic approximation: the broad screen
+measures up to 30.4% edge shortening and 15.5% extension. No material law, volume,
+contact, pressure or organ-sliding claim follows from those results.
+
+### Optional missing arm references
+
+**Additional female CT arm bones** loads six existing admitted source elements
+without increasing the binary asset payload. The two humeri and the paired
+radius/ulna references use explicit, morphology-aware segment registrations;
+each forearm pair shares a transform. They remain separately identified from
+the female atlas and are off by default. The publisher's right ulna is partial.
+The [source supplement review](female-ct-upper-limb-supplement.md) records exact
+source pins, current geometry and held anatomical surface/contact qualification.
+Changing this option preserves the current camera, clip time and system filters.
+
+### Keep the complete displayed assembly
+
+**Prepare visible anatomy and motion (.glb)** creates a file on request. It contains
+the selected anatomical structures, current eye direction and materials, the
+chosen exterior display, scene context, rig and all clips. Each anatomical part
+is a separately selectable node, with original source ID, actor, dataset, system
+memberships and attachment metadata. Multiple system memberships never duplicate
+a part. Hand, toe and facial masks are baked into the motion channels. The file
+carries the binding's fit and tissue-mechanics limitations.
+
+The live model, original source bytes and playback clock remain unchanged. A
+filter, detail or source change invalidates the prepared download; changes during
+preparation reject the stale result. `tests/test_anatomy_export.mjs` decodes the
+actual GLB and compares all exported anatomical vertices against independently
+evaluated source palettes. The browser witness downloads the file and compares
+its independent readback to actual GPU vertices, including the optional CT bones,
+blended tissue and directed eye.

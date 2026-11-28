@@ -98,7 +98,9 @@ be rebound to the derived rig before display.
 refitted rig, complete weights, target body, all original clips and unchanged
 scene geometry. Explicit local quaternion pose controls are baked into rest and
 animation rotations. The receipt and baked-control list are embedded in extras.
-The original GLB remains separately available.
+The original GLB remains separately available. `serializeMotionGLB()` provides the same full-influence writer for unmodified source actors without inventing a parametric receipt.
+
+`serializeAnatomyMotionGLB()` in `site/human/anatomy-export.js` adds the currently selected anatomical parts as separate named nodes sharing the existing skins. It preserves body-relative coordinates and embeds each source ID, actor, system membership, attachment and binding receipt. The selected exterior mode is represented by geometry inclusion and alpha material. Current anatomical eye direction/materials and explicit facial/hand/toe masks are included; all clips and rigid scene context remain present. The UI prepares this larger file only when requested and invalidates it after the display or detail configuration changes.
 
 ## Evidence and limits
 

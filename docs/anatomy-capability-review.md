@@ -9,7 +9,7 @@ bones, muscles or independent donors.
 The census comes from the pinned `anatomy-display-r257-v4` inventories and
 [exact-ID taxonomy](../site/human/anatomy-taxonomy.json), revision
 `r258-exact-source-taxonomy-v1`. Motion uses
-[`oneirifact.reference-kinematics/v2`](../site/motion/anatomy-motion.js).
+[`oneirifact.reference-kinematics/v3`](../site/motion/anatomy-motion.js).
 [Human demos](human-demos.md) describes the shared navigation, donor frames,
 filter behavior and qualification paths; [parametric human](parametric-human.md)
 defines the saved-design and retarget contracts.
@@ -82,7 +82,7 @@ before organs load. Source actors and customized designs keep separate records.
 | Male lymphatic | Spleen `FJ2561` and thymic lobes `FJ3150`/`FJ3151` | A complete lymph-node and vessel network is not demonstrated. |
 | Male mammary / oral | 28 separately named tooth meshes and upper/lower gingiva | Complete dentition is unaccepted. No separately named mammary, nipple, areolar or lactiferous component was found. A whole-skin surface does not supply that component inventory. |
 | Female endocrine | Pineal regions `hra_0182_Allen_pineal_body_L` and `hra_0183_Allen_pineal_body_R`, plus pancreatic/ovarian secondary memberships | No separate named adrenal, pituitary, thyroid-gland or parathyroid-gland geometry is admitted. A suprarenal impression on the liver does not supply an adrenal gland. |
-| Female skeleton | 57 skeletal source rows including bones, subregions, entheses and surfaces | No complete skull/rib cage or named upper-arm, forearm and hand skeleton. The admitted adult atlas has no hand/foot digit-bone geometry to attach; separate CT digit references remain held. |
+| Female skeleton | 57 atlas skeletal rows; six optional separately sourced CT humerus/radius/ulna elements now follow the refitted arm rig | The original atlas still lacks those upper-arm/forearm parts. The CT right ulna is partial in the original publisher source. Full skull/rib cage, hand/foot digits and anatomical surface/contact qualification remain missing or held. |
 | Female musculature | 14 ocular/ciliary elements, five papillary heart elements, two rectus femoris elements and one bladder-neck smooth-muscle element | Complete limb/trunk muscle coverage is absent from this selected corpus. |
 | Female reproductive / mammary | Uterine/vaginal and ovarian structures; 16 bilateral mammary components, including skin features, ducts/sinuses, lobes, fat and support ligaments | No separately named clitoris, labia, vulva or hymen was found. The separate mammary view repeats these source components and does not add 16 unique elements. |
 | Female pregnancy references | Amnion, basal/chorionic plates, placental vessels, two umbilical arteries, cord and umbilical vein | Eight elements remain in a separate reference, excluded from default adult motion; they are not classified as missing adult organs. |
@@ -90,8 +90,7 @@ before organs load. Source actors and customized designs keep separate records.
 
 The separate CT registration candidate, historical pelvis, grouped digits and
 pineal comparison are source references with their own framing/provenance.
-They do not automatically fill missing adult-motion anatomy. A shared frame
-requires recorded source/transform evidence; a matching sex label is insufficient.
+Only the six [reviewed CT arm elements](female-ct-upper-limb-supplement.md) have an explicit optional adult-motion adapter. They retain their separate donor identity and fit hold. Other separate references do not automatically fill missing adult-motion anatomy. A shared frame requires recorded source/transform evidence; a matching sex label is insufficient.
 
 ## Implemented morphology and activity controls
 
@@ -118,8 +117,7 @@ original trajectories. Contacts, reach, balance, self-intersection and organ
 shape require new qualification after morphology changes. Anatomy is rebound
 to the derived rest rig with a per-actor design hash; this is approximate donor
 placement, not sex-specific parametric organ generation. The derived GLB exports
-exterior, rig, clips and baked supported pose masks. Anatomical display meshes
-and iris materials have separate receipts and are not included in that GLB.
+exterior, rig, clips and baked supported pose masks. A separate visible-anatomy export now includes the selected anatomical parts, optional CT references, eye gaze/materials, the chosen exterior display, scene and all clips. Each part becomes a named selectable glTF node with source identity and system memberships; filtering does not recenter it.
 
 ## Eyes, face, hands and feet
 
@@ -128,9 +126,9 @@ channels from accepted anatomical behavior.
 
 | Feature | Implemented | Held or absent |
 |---|---|---|
-| Eye structure | Exact-ID iris, cornea, lens, sclera, retina, choroid and vitreous coverage; optional inspection materials | Complete eye anatomy, optics, accommodation, gaze and blinking are unqualified/unimplemented. Female pupil meshes are named; male source has no separately named pupil mesh. The pupil is an aperture, so this is a representation distinction. |
+| Eye structure | Exact-ID iris, cornea, lens, sclera, retina, choroid and vitreous coverage; optional inspection materials | Complete eye anatomy, orbital fit, optics and accommodation remain unqualified. Geometry-centered per-eye gaze is implemented; source facial units move exterior lids, with lid/globe contact unqualified. Female pupil meshes are named; male source has no separately named pupil mesh. The pupil is an aperture, so this is a representation distinction. |
 | Iris appearance | Independent left/right brown, blue, green, gray and hazel choices; API also validates `#RRGGBB`; only exact iris parts change material | No geometry, pigmentation biology or optical response is inferred. |
-| Face | Explicit jaw-opening pose, bounded to 0–25° | Emotional expressions, qualified eyelid/eyeball subrig, dental contact and TMJ mechanics are not implemented or accepted. |
+| Face | Jaw opening 0–25°; left/right blink and brow controls; bounded smile/frown/surprise compositions; 51 admitted source facial units | Eyelid closure/contact, expression realism, dental contact and TMJ mechanics remain unqualified. Brow controls inherit small opposite-side weights. See [source facial and eye controls](facial-and-ocular-controls.md). |
 | Hands | Authored/open/relaxed/fist/point/two-finger presets; five independent curl coefficients per hand, applied to source joint chains | Joint ranges, thumb opposition, grasp/contact and sign-language meaning are unqualified. |
 | Feet | Independent left/right toe curl −10° to 30°, using source rest axes and existing toe chains | Contact preservation, plantar soft tissue and physiological range are unqualified. No missing atlas bones are fabricated. |
 
@@ -142,17 +140,26 @@ IDs, including male digit mappings, separately from proxy attachments.
 ## Motion anatomy and continuous tissue requirements
 
 System/structure filters alter draw selection only, preserving donor/body frame,
-coordinates, scale and playback. The current reference assembly uses rigid
-source-joint attachments and rejects nonrigid palettes. Reviewed bone IDs use
-explicit attachments; other structures retain a recorded dominant-area proxy.
-Six original indexed knee-cartilage components use exact source witnesses to
-follow their femoral hosts; four unmatched components retain an explicit hold.
-This preserves each **registered component's** shape during motion. It does
-not enforce continuity between parts. Long vessels, nerves and
-muscles can lose fit, slide through neighbors or leave gaps; the atlas skin is
-a separate rigid shell, while the articulated exterior uses its original full
-skin weights. See the [binding implementation](../site/motion/anatomy-motion.js)
-and [structure-shape limits](human-demos.md#structure-shape-and-tissue-limits).
+coordinates, scale and playback. Rigid structures retain source-joint attachments;
+reviewed bones and six femoral cartilage components use explicit source mappings.
+The other four cartilage components retain their fit hold. Source palettes reject
+scale and shear in both rigid and continuous paths.
+
+R259 adds source-reviewed continuous axial skinning for **75 female vessel,
+airway and duct elements**, plus shared rigid hosts for eight liver, ligament and
+tongue compartment parts. The verified map includes 112 interfaces and 1,919
+original point witnesses. Across 468 actor poses, all 898,092 reviewed point-pose
+observations remain coincident. In the original full source screen, all 250 female
+and 13 male exact-coordinate pairs now remain joined. Source topology and
+registered bind positions are unchanged.
+
+This is controlled kinematic deformation. The broader screen retains edge ratios
+0.69603–1.15464 and maximum per-part edge RMS 8.12803%; these are not accepted
+biological strains. Strict indexed volume is unavailable for all selected
+continuous surfaces. Long nerves, unreviewed vessels and muscles can still lose
+fit or intersect other tissues. Atlas skin remains a separate rigid shell while
+the exterior keeps its full source weights. The [continuity review](../gallery/anatomy-continuity-r259-review.md)
+records exact source scope, measurements and remaining limits.
 
 A continuous tissue implementation still requires:
 

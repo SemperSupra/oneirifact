@@ -2,6 +2,9 @@
  * infer anatomy from presentation labels, or imply expression/biomechanics QA.
  */
 import {inverseMatrix} from '../motion/anatomy-motion.js';
+import {compileFacialControls,FACIAL_CONTROL_KEYS,FACIAL_UNITS,FACE_PRESETS,FACE_UNIT_SOURCE} from './facial-controls.js';
+import {validateOcularGaze,OCULAR_GAZE_KEYS} from './ocular-kinematics.js';
+export {FACIAL_UNITS,FACE_PRESETS,FACE_UNIT_SOURCE} from './facial-controls.js';
 const check=(ok,message)=>{if(!ok)throw Error(message)};
 const validNumber=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
 const norm=a=>{const n=Math.hypot(...a);check(n>1e-10,'Degenerate control axis');return a.map(x=>x/n)};
@@ -11,10 +14,9 @@ const axisQuaternion=(axis,degrees)=>{const a=norm(axis),half=degrees*Math.PI/36
 const localAxis=(worldMatrix,axis)=>norm([0,1,2].map(c=>worldMatrix[c*4]*axis[0]+worldMatrix[c*4+1]*axis[1]+worldMatrix[c*4+2]*axis[2]));
 export const HAND_PRESETS=Object.freeze({authored:null,open:[0,0,0,0,0],relaxed:[.2,.15,.18,.2,.22],fist:[1,1,1,1,1],point:[.7,0,1,1,1],victory:[.7,0,0,1,1]});
 export const IRIS_COLORS=Object.freeze({brown:'#69452c',blue:'#5c83ab',green:'#62845a',gray:'#89949b',hazel:'#928044'});
-export const EYE_PARTS=Object.freeze({
-  male:{iris:{L:['FJ1297'],R:['FJ1348']},cornea:{L:['FJ1289'],R:['FJ1340']},lens:{L:['FJ1305'],R:['FJ1356']},sclera:{L:['FJ1317'],R:['FJ1368']},retina:{L:['FJ1316'],R:['FJ1367']},choroid:{L:['FJ1285','FJ1286'],R:['FJ1336','FJ1337']},vitreous:{L:['FJ1331'],R:['FJ1382']},pupil:{L:[],R:[]}},
-  female:{iris:{L:['hra_0505_VH_F_iris_L'],R:['hra_0506_VH_F_iris_R']},cornea:{L:['hra_0365_VH_F_cornea_L'],R:['hra_0366_VH_F_cornea_R']},lens:{L:['hra_0579_VH_F_lens_L'],R:['hra_0580_VH_F_lens_R']},sclera:{L:['hra_0849_VH_F_sclera_L'],R:['hra_0850_VH_F_sclera_R']},retina:{L:['hra_0793_VH_F_retina_L'],R:['hra_0794_VH_F_retina_R']},choroid:{L:['hra_0692_VH_F_optic_choroid_L'],R:['hra_0693_VH_F_optic_choroid_R']},vitreous:{L:['hra_0947_VH_F_vitreous_humor_L'],R:['hra_0948_VH_F_vitreous_humor_R']},pupil:{L:['hra_0739_VH_F_pupil_L'],R:['hra_0740_VH_F_pupil_R']}}
-});
+import {EYE_PARTS} from './eye-source-parts.js';
+export {EYE_PARTS} from './eye-source-parts.js';
+export {withAnatomicalGaze,ocularGazeCapabilities} from './ocular-kinematics.js';
 
 function jointsFor(model,skinIndex){
   const skin=model.skins?.[skinIndex];check(skin,'Unsupported actor skin');const all=skin.joints.map((node,index)=>({node,index,name:model.doc.nodes[node].name||'',rest:inverseMatrix(skin.inverseBind.subarray(index*16,index*16+16))}));
@@ -27,7 +29,7 @@ export function detailCapabilities(model,{skinIndex=0}={}){
   const joints=jointsFor(model,skinIndex),read=name=>{try{const j=joints.find(name);return {node:j.node,joint:j.index,...influenceCount(model,skinIndex,j.index)}}catch{return null}};
   const eyes={L:read('eye.L'),R:read('eye.R')},jaw=read('jaw'),fingers={},toes={};
   for(const side of ['L','R']){fingers[side]=Array.from({length:5},(_,i)=>Array.from({length:3},(_,k)=>read(`finger${i+1}-${k+1}.${side}`)));toes[side]=Array.from({length:5},(_,i)=>Array.from({length:i===0?2:3},(_,k)=>read(`toe${i+1}-${k+1}.${side}`)))}
-  return {schema:'oneirifact.human-detail-capabilities/v1',skinIndex,source_joints:joints.all.length,hands:{status:Object.values(fingers).flat(2).every(Boolean)?'SOURCE_BONE_KINEMATIC_CONTROLS':'PARTIAL',fingers,thumb_opposition:'NOT_QUALIFIED',grasp_contact:'NOT_SIMULATED'},feet:{status:Object.values(toes).flat(2).every(Boolean)?'SOURCE_BONE_KINEMATIC_CONTROLS':'PARTIAL',toes,contact_preservation:'NOT_QUALIFIED'},face:{jaw:{...jaw,status:jaw?.weighted_vertices?'SOURCE_BONE_KINEMATIC_CONTROL':'UNAVAILABLE'},eyes,blink:'UNAVAILABLE_UNQUALIFIED_LID_SUBRIG',gaze:'UNAVAILABLE_UNQUALIFIED_EYEBALL_BINDING',expressions:'MOUTH_OPEN_POSE_ONLY; EMOTIONAL_EXPRESSIONS_NOT_QUALIFIED'},limits:['Motion sources contain exterior eye-joint influences, not a qualified independent eyeball/lid subrig.','Hand presets are source-joint poses, not validated grasp, contact or sign-language gestures.','Toe or jaw overrides may invalidate activity contacts; no anatomical range-of-motion claim.']};
+  return {schema:'oneirifact.human-detail-capabilities/v1',skinIndex,source_joints:joints.all.length,hands:{status:Object.values(fingers).flat(2).every(Boolean)?'SOURCE_BONE_KINEMATIC_CONTROLS':'PARTIAL',fingers,thumb_opposition:'NOT_QUALIFIED',grasp_contact:'NOT_SIMULATED'},feet:{status:Object.values(toes).flat(2).every(Boolean)?'SOURCE_BONE_KINEMATIC_CONTROLS':'PARTIAL',toes,contact_preservation:'NOT_QUALIFIED'},face:{jaw:{...jaw,status:jaw?.weighted_vertices?'SOURCE_BONE_KINEMATIC_CONTROL':'UNAVAILABLE'},eyes,blink:'SOURCE_UPPER_LID_CLOSURE_UNIT; GLOBE_CONTACT_UNQUALIFIED',gaze:'SOURCE_COMPONENT_GAZE_REQUIRES_ANATOMICAL_BINDING',expressions:'PINNED_SOURCE_FACIAL_UNITS; EXPRESSION_REALISM_UNQUALIFIED',facial_units:FACIAL_UNITS,facial_source:FACE_UNIT_SOURCE},limits:['Source facial units move the full-weight exterior; they do not establish eyelid-globe contact or orbital fit. Anatomy gaze uses measured globe pivots.','Hand presets are source-joint poses, not validated grasp, contact or sign-language gestures.','Toe or jaw overrides may invalidate activity contacts; no anatomical range-of-motion claim.']};
 }
 
 /** Compile an explicit masked pose layer. Unselected channels remain authored.
@@ -35,8 +37,8 @@ export function detailCapabilities(model,{skinIndex=0}={}){
  * applies the same rest-relative targets after each original clip evaluation.
  */
 export function compileDetailControls(model,controls={}, {skinIndex=0,actorIndex=0}={}){
-  const allowed=['leftHand','rightHand','leftFingerCurl','rightFingerCurl','leftToeCurlDeg','rightToeCurlDeg','jawOpenDeg'];check(controls&&typeof controls==='object'&&!Array.isArray(controls)&&Object.keys(controls).every(k=>allowed.includes(k)),'Unsupported detail control; gaze/blink/expression require a qualified subrig');
-  const joints=jointsFor(model,skinIndex),overrides=new Map(),channels=[];
+  const allowed=['leftHand','rightHand','leftFingerCurl','rightFingerCurl','leftToeCurlDeg','rightToeCurlDeg','jawOpenDeg',...FACIAL_CONTROL_KEYS,...OCULAR_GAZE_KEYS];check(controls&&typeof controls==='object'&&!Array.isArray(controls)&&Object.keys(controls).every(k=>allowed.includes(k)),'Unsupported detail control; gaze/blink/expression require a qualified subrig');
+  const joints=jointsFor(model,skinIndex),facial=compileFacialControls(model,controls,{skinIndex}),overrides=new Map(facial.overrides),channels=[...facial.channels],gaze=validateOcularGaze(controls);
   const set=(name,axis,degrees,evidence)=>{const j=joints.find(name),q=axisQuaternion(axis,degrees);overrides.set(j.node,{rotation:q,mode:'rest-relative'});channels.push({name,node:j.node,joint:j.index,axis_local:axis,degrees,mode:'rest-relative',evidence})};
   for(const [side,label] of [['L','left'],['R','right']]){
     const preset=controls[label+'Hand']??'authored';check(Object.hasOwn(HAND_PRESETS,preset),'Unknown hand preset');let curls=HAND_PRESETS[preset];
@@ -46,13 +48,13 @@ export function compileDetailControls(model,controls={}, {skinIndex=0,actorIndex
       for(let toe=1;toe<=5;toe++)for(let segment=1;segment<=(toe===1?2:3);segment++){const name=`toe${toe}-${segment}.${side}`,j=joints.find(name);set(name,localAxis(j.rest,flexion),curl*[1,.7,.4][segment-1],'Source-rest forefoot direction crossed with Y-up; explicit kinematic curl proxy, contact and physiological range unqualified')}}
   }
   if(controls.jawOpenDeg!==undefined&&controls.jawOpenDeg!==null){check(validNumber(controls.jawOpenDeg,0,25),'Jaw opening outside bounded design control');const j=joints.find('jaw');set('jaw',localAxis(j.rest,[1,0,0]),controls.jawOpenDeg,'Source-rest transverse X axis; jaw articulation proxy, dental contact and TMJ motion unqualified')}
-  return {overrides,receipt:{schema:'oneirifact.human-detail-controls/v1',actorIndex,skinIndex,controls:structuredClone(controls),channels,source_animation:'UNCHANGED',source_geometry_and_weights:'UNCHANGED',composition:'EXPLICIT_REST_RELATIVE_MASK_AFTER_AUTHORED_CLIP',kinematic_control:'CANDIDATE',joint_limits:'UNQUALIFIED',contact_preservation:'NOT_QUALIFIED',tissue_response:'NOT_SIMULATED',expression_acceptance:'NOT_QUALIFIED'}};
+  return {overrides,receipt:{schema:'oneirifact.human-detail-controls/v1',actorIndex,skinIndex,controls:structuredClone(controls),channels,source_animation:'UNCHANGED',source_geometry_and_weights:'UNCHANGED',composition:'EXPLICIT_REST_RELATIVE_MASK_AFTER_AUTHORED_CLIP',kinematic_control:'CANDIDATE',joint_limits:'UNQUALIFIED',contact_preservation:'NOT_QUALIFIED',tissue_response:'NOT_SIMULATED',expression_acceptance:'NOT_QUALIFIED',facial:facial.receipt,ocular_gaze:{requested:gaze,scope:'ANATOMICAL_REFERENCE_DISPLAY; SEPARATE_FROM_EXTERIOR_EYE_BONE_WEIGHTS',requires:'Loaded compatible anatomical reference'}}};
 }
 
 export function mergeDetailOverrides(results){const overrides=new Map();for(const r of results)for(const [node,value] of r.overrides){check(!overrides.has(node),'Overlapping actor detail masks');overrides.set(node,value)}return {overrides,receipt:{schema:'oneirifact.human-detail-composition/v1',actors:results.map(r=>r.receipt)}};}
 
 export function eyeCoverage(binding){
-  const actors=binding.receipt.actors||[binding.receipt];return actors.map(actor=>{const parts=EYE_PARTS[actor.dataset];check(parts,'Unsupported ocular source');const present=new Set(binding.meshes.filter(m=>m.actorIndex===actor.actorIndex).flatMap(m=>m.parts.map(p=>p.id))),roles={};for(const [role,sides] of Object.entries(parts))roles[role]=Object.fromEntries(['L','R'].map(side=>[side,{source_ids:sides[side].filter(id=>present.has(id)),status:sides[side].length&&sides[side].every(id=>present.has(id))?'SOURCE_GEOMETRY_PRESENT':'NO_EXPLICIT_SOURCE_GEOMETRY'}]));return {actorIndex:actor.actorIndex,dataset:actor.dataset,roles,complete_eye:'NOT_CLAIMED',pupil_note:'A pupil is an aperture; absence of a separate source mesh does not establish absence of an iris opening.',optics:'NOT_SIMULATED',gaze_and_lids:'UNQUALIFIED',appearance:'IRIS_ONLY_MATERIAL_VARIANT_SUPPORTED'}});
+  const actors=binding.receipt.actors||[binding.receipt];return actors.map(actor=>{const parts=EYE_PARTS[actor.dataset];check(parts,'Unsupported ocular source');const present=new Set(binding.meshes.filter(m=>m.actorIndex===actor.actorIndex).flatMap(m=>m.parts.map(p=>p.id))),roles={};for(const [role,sides] of Object.entries(parts))roles[role]=Object.fromEntries(['L','R'].map(side=>[side,{source_ids:sides[side].filter(id=>present.has(id)),status:sides[side].length&&sides[side].every(id=>present.has(id))?'SOURCE_GEOMETRY_PRESENT':'NO_EXPLICIT_SOURCE_GEOMETRY'}]));return {actorIndex:actor.actorIndex,dataset:actor.dataset,roles,complete_eye:'NOT_CLAIMED',pupil_note:'A pupil is an aperture; absence of a separate source mesh does not establish absence of an iris opening.',optics:'NOT_SIMULATED',gaze_and_lids:'SOURCE_GLOBE_GAZE_AND_EXTERIOR_LID_UNITS; CONTACT_UNQUALIFIED',appearance:'IRIS_ONLY_MATERIAL_VARIANT_SUPPORTED'}});
 }
 
 function linearColor(value){const hex=IRIS_COLORS[value]||value;check(typeof hex==='string'&&/^#[0-9a-fA-F]{6}$/.test(hex),'Use an iris color preset or #RRGGBB');const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return [...rgb,1]}

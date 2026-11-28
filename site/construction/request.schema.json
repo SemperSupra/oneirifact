@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Oneirifact bounded construction request",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "recipe_id"
+      ],
+      "properties": {
+        "schema": {
+          "const": "oneirifact.construction-request/v1"
+        },
+        "recipe_id": {
+          "const": "brick_bridge"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "courses": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "default": 3
+            },
+            "pier_spacing_studs": {
+              "type": "integer",
+              "enum": [
+                4,
+                6
+              ],
+              "default": 6
+            }
+          },
+          "default": {}
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "recipe_id"
+      ],
+      "properties": {
+        "schema": {
+          "const": "oneirifact.construction-request/v1"
+        },
+        "recipe_id": {
+          "const": "log_cabin"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "courses": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                10,
+                12
+              ],
+              "default": 8
+            }
+          },
+          "default": {}
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "recipe_id"
+      ],
+      "properties": {
+        "schema": {
+          "const": "oneirifact.construction-request/v1"
+        },
+        "recipe_id": {
+          "const": "rod_hub_frame"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scale": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 2,
+              "default": 1
+            }
+          },
+          "default": {}
+        }
+      }
+    }
+  ]
+}

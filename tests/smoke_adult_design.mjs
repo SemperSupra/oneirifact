@@ -54,7 +54,7 @@ let child,ws,stderr="";try{
     await val("document.getElementById('view').scrollIntoView({block:'start'})");await wait(300);const shot=await call("Page.captureScreenshot",{format:"png"});if(process.env.RUNNER_TEMP)await writeFile(join(process.env.RUNNER_TEMP,"morph-browser-"+size[0]+".png"),Buffer.from(shot.data,"base64"));console.log("R236_BROWSER_MODE_PASS",size.join("x"));
     await until("document.getElementById('use-design-motion')");
     await val("document.getElementById('use-design-motion').click()");
-    await until("location.pathname.endsWith('/motion/') && location.search==='?design=local'");
+    await until("location.pathname.endsWith('/motion/') && window.motionStudio && !document.getElementById('morph-fields').hidden && Number(document.getElementById('shape-shoulder').value)===.8 && document.getElementById('morph-anatomy').value==='male_reference' && document.getElementById('morph-presentation').value==='feminine'");
     assert(await val("(()=>{const d=JSON.parse(localStorage.getItem('oneirifact-human-design-v1'));return d.schema==='oneirifact.shared-human-design/v1' && d.shape.regional.shoulder===.8 && d.shape.anatomical_configuration==='male_reference' && d.presentation==='feminine'})()"),'exact explicit design transferred across demos');
   }
 }catch(e){console.error("CHROMIUM_DIAGNOSTIC",stderr);throw e;}finally{if(ws)ws.close();if(child)child.kill();server.close();await wait(300);await rm(profile,{recursive:true,force:true,maxRetries:2});}

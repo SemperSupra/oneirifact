@@ -2,7 +2,7 @@ import {createAnatomyControls} from './motion-anatomy-ui.js';
 import {createDetailUI} from './motion-detail-ui.js';
 import {createMorphologyUI} from './motion-morphology-ui.js';
 const $=id=>document.getElementById(id);
-const state={packages:[],selected:null,clip:null,renderer:null,mode:'poster',playing:false,time:0,last:0,raf:null,loadToken:0};
+const state={packages:[],selected:null,clip:null,renderer:null,mode:'poster',playing:false,time:0,last:0,raf:null,poseError:null,loadToken:0};
 const anatomyControls=createAnatomyControls({state,load3d});
 const detailControls=createDetailUI({state,load3d});
 const morphologyControls=createMorphologyUI({state,load3d,anatomyControls,detailControls});
@@ -15,11 +15,15 @@ function status(text,kind='ready'){$('status').textContent=text;$('status').data
 function link(text,href){const a=el('a',text);a.href=href;return a}
 function stop(){if(state.raf!==null)cancelAnimationFrame(state.raf);state.raf=null;state.playing=false;$('play').textContent='Play';$('play').setAttribute('aria-label','Play 3D animation')}
 function timing(){const duration=state.clip?.duration_s||0;$('seek').max=duration;$('seek').value=state.time;$('clock').textContent=state.time.toFixed(2)+' / '+duration.toFixed(2)+' s'}
-function updatePose(){if(state.renderer){state.renderer.pose(state.clip.animation_name,state.time);timing()}}
+function updatePose(){
+  if(!state.renderer)return true;
+  try{state.renderer.pose(state.clip.animation_name,state.time);timing();if(state.poseError){state.poseError=null;status('Ready. Playback can continue.')}return true}
+  catch(error){stop();timing();state.poseError=error?.message||String(error);status('Playback stopped: '+state.poseError+' Choose another time or reload this study.','error');return false}
+}
 function showMode(mode){stop();$('video').pause();state.mode=mode;$('stage').dataset.mode=mode;for(const [id,kind] of [['poster','poster'],['video','video'],['canvas','3d']])$(id).hidden=mode!==kind;$('playback').hidden=mode!=='3d';for(const [id,kind] of [['show-poster','poster'],['show-video','video'],['load-3d','3d']])$(id).setAttribute('aria-pressed',mode===kind);$('view-label').textContent=mode==='3d'?(state.renderer?.anatomy?(state.renderer.model.parametricReceipt?'Reference anatomy · customized body':'Reference anatomy · source motion'):state.renderer?.model.parametricReceipt?'Customized body and refitted rig':'Full-weight source GLB'):'Actual Blender render';anatomyControls.refreshMode();if(mode==='3d')state.renderer?.draw()}
 function clipDetails(){const c=state.clip,p=state.selected;for(const button of $('clip-list').children)button.setAttribute('aria-pressed',button.dataset.clip===c.id);$('clip-title').textContent=c.title;$('clip-description').textContent=c.duration_s.toFixed(2)+' s · '+clean(c.evaluation)+'.';$('preview-note').textContent=c.preview?'Rendered preview: '+c.preview.fps+' fps, '+c.preview.duration_s.toFixed(2)+' s. Source animation timing is retained in 3D.':'No video was produced for this clip in this package. Use the still image or load its named 3D animation.';
   $('poster').src=url(p,c.poster||p.assets.poster);$('poster').alt=p.title+' — '+c.title+', actual Blender render';$('video').poster=$('poster').src;$('video').removeAttribute('src');$('video').load();$('show-video').disabled=!c.preview;$('load-3d').disabled=false;state.time=0;timing();
-  if(state.renderer){state.renderer.pose(c.animation_name,0);state.renderer.frame()}
+  if(state.renderer){if(!updatePose())return;state.renderer.frame()}
   if(state.mode==='3d'&&state.renderer){showMode('3d');status('Ready. All '+p.model_inventory.maximum_positive_influences+' source influences are preserved. Choose Play to start.')}else{showMode('poster');status(c.preview?'Choose Watch preview for the rendered sequence, or load the source model.':'This clip has a still and a named source animation. No rendered video is available here.')}
   const q=new URLSearchParams({package:p.id,clip:c.id});history.replaceState(null,'','?'+q.toString());
 }
@@ -63,7 +67,7 @@ $('show-poster').onclick=()=>{showMode('poster');status('Actual original render.
 $('show-video').onclick=()=>{if(!state.clip.preview)return;$('video').src=url(state.selected,state.clip.preview);showMode('video');$('video').load();status('Actual rendered preview. Use the video controls to play; the native clip may have a different render cadence.')};
 $('load-3d').onclick=load3d;$('video').addEventListener('error',()=>status('The browser could not decode this video. Use the downloadable source or 3D replay.','error'));
 $('play').onclick=()=>{if(!state.renderer)return;if(state.playing){stop();return}if(state.time>=state.clip.duration_s)state.time=0;state.playing=true;state.last=performance.now();$('play').textContent='Pause';$('play').setAttribute('aria-label','Pause 3D animation');state.raf=requestAnimationFrame(tick)};
-function tick(now){if(!state.playing)return;state.time+=(now-state.last)/1000*Number($('speed').value);state.last=now;if(state.time>=state.clip.duration_s){if($('loop').checked)state.time%=state.clip.duration_s;else{state.time=state.clip.duration_s;stop()}}updatePose();if(state.playing)state.raf=requestAnimationFrame(tick)}
+function tick(now){if(!state.playing)return;state.time+=(now-state.last)/1000*Number($('speed').value);state.last=now;if(state.time>=state.clip.duration_s){if($('loop').checked)state.time%=state.clip.duration_s;else{state.time=state.clip.duration_s;stop()}}if(!updatePose())return;if(state.playing)state.raf=requestAnimationFrame(tick)}
 $('seek').oninput=()=>{stop();state.time=Number($('seek').value);updatePose()};$('follow').onchange=()=>{if(state.renderer){state.renderer.follow=$('follow').checked;state.renderer.draw()}};$('reframe').onclick=()=>state.renderer?.frame();$('frame-scene').onclick=()=>state.renderer?.frame(true);$('front').onclick=()=>{if(state.renderer){state.renderer.azimuth=0;state.renderer.elevation=.06;state.renderer.draw()}};$('side').onclick=()=>{if(state.renderer){state.renderer.azimuth=Math.PI/2;state.renderer.elevation=.06;state.renderer.draw()}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();$('video').pause()}});
 for(const id of ['search','group','source'])$(id).addEventListener(id==='search'?'input':'change',filter);$('clear-filters').onclick=()=>{for(const id of ['search','group','source'])$(id).value='';filter()};

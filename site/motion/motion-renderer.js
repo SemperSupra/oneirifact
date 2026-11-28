@@ -1,6 +1,6 @@
 /* Original WebGL2 display: all three skin sets, with a GPU readback qualification hook. */
 import {IDENTITY,multiply} from './motion-runtime.js';
-import {assertRigidAnatomyPose} from './anatomy-motion.js';
+import {ANATOMY_BINDING_VERSION,assertRigidAnatomyPose} from './anatomy-motion.js';
 const VERTEX=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -60,13 +60,19 @@ export class MotionRenderer{
   }
   attachAnatomy(binding){
     if(!binding?.meshes?.length)throw Error('No derived anatomical meshes were supplied.');
+    if(binding.receipt?.schema!==ANATOMY_BINDING_VERSION)throw Error('The anatomical display requires the current rigid reference binding.');
+    for(const m of binding.meshes){
+      if(!Number.isInteger(m.skin)||!this.model.skins[m.skin]||!Number.isInteger(m.count)||m.count<1||m.position?.length!==m.count*3||m.normals?.length!==m.position.length||m.weightSets!==1||m.joints?.length!==1||m.weights?.length!==1||m.joints[0]?.length!==m.count*4||m.weights[0]?.length!==m.count*4)throw Error('Invalid rigid anatomical binding: exactly one complete joint and weight set is required.');
+      for(let v=0;v<m.count;v++){
+        const joint=m.joints[0][v*4];if(!Number.isInteger(joint)||joint<0||joint>=this.model.skins[m.skin].joints.length)throw Error('Rigid anatomical binding references an invalid source joint.');
+        if(m.weights[0][v*4]!==1||m.weights[0][v*4+1]!==0||m.weights[0][v*4+2]!==0||m.weights[0][v*4+3]!==0)throw Error('Rigid reference structure has nonrigid skin weights.');
+      }
+    }
     assertRigidAnatomyPose(this.model,binding);
     const g=this.gl,resources=[],draws=[];
     // The overlay owns separate buffers. Original geometry, palettes and camera are untouched.
     try{
       for(const m of binding.meshes){
-        if(!Number.isInteger(m.skin)||!this.model.skins[m.skin]||m.position.length!==m.count*3||m.normals.length!==m.position.length||m.weightSets<1||m.weightSets>3)throw Error('Invalid anatomical display binding.');
-        for(let v=0;v<m.count;v++)if(m.weights[0][v*4]!==1||m.weights[0][v*4+1]!==0||m.weights[0][v*4+2]!==0||m.weights[0][v*4+3]!==0)throw Error('Rigid reference structure has nonrigid skin weights.');
         const vao=g.createVertexArray();const draw={vao,count:m.indices.length};draws.push(draw);g.bindVertexArray(vao);
         const attr=(index,width,data)=>{const b=g.createBuffer();resources.push(b);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),g.STATIC_DRAW);g.enableVertexAttribArray(index);g.vertexAttribPointer(index,width,g.FLOAT,false,0,0)};
         attr(0,3,m.position);attr(1,3,m.normals);

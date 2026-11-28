@@ -1,6 +1,8 @@
 /* Explicit source-joint masks and source-part appearance controls. */
 const $=id=>document.getElementById(id);
+const validActor=(state,index)=>{if(!Number.isInteger(index)||index<0||index>=(state.selected?.actors?.length||0))throw Error('Choose a valid source actor.');};
 export function actorSkin(state,actorIndex){
+  validActor(state,actorIndex);
   const actor=state.selected.actors[actorIndex],model=state.renderer.model;
   const ids=[...new Set(model.meshes.filter(m=>m.skin!==undefined&&(state.selected.actors.length===1||model.doc.nodes[m.node].name.startsWith(actor.id+'__'))).map(m=>m.skin))];
   if(ids.length!==1)throw Error('The selected actor has no unambiguous source rig.');return ids[0];
@@ -19,28 +21,34 @@ export function createDetailUI({state,load3d}){
   }
   function reset(){settings={};colors={};state.baseAnatomyBinding=null;if(receiptURL)URL.revokeObjectURL(receiptURL);receiptURL=null;$('detail-receipt').hidden=true;$('detail-actor').replaceChildren(...(state.selected?.actors||[]).map((a,i)=>new Option('Actor '+(i+1)+' · '+a.sex_variant,i)));fill();note('Hand, finger, toe and jaw controls apply to the interactive rig. Eye colors require the anatomical reference.');$('detail-eye-coverage').textContent='Eye components are checked against each loaded source.'}
   async function applyDetailPose(input=null,index=actor()){
-    const token=state.loadToken;if(!state.renderer)await load3d();if(!state.renderer)throw Error('Load a supported 3D model first.');
-    const model=state.renderer.model,lib=await api();if(state.renderer?.model!==model)throw Error('The selected study changed.');
-    if(input!==null)settings[index]=structuredClone(input);else settings[index]=controls();
-    const results=Object.entries(settings).map(([i,value])=>lib.compileDetailControls(model,value,{actorIndex:Number(i),skinIndex:actorSkin(state,Number(i))}));
-    const merged=lib.mergeDetailOverrides(results);model.setPoseOverrides(merged.overrides,merged.receipt);state.renderer.upload();state.renderer.draw();
+    validActor(state,index);const selected=state.selected;if(!state.renderer)await load3d();if(!state.renderer)throw Error('Load a supported 3D model first.');
+    const model=state.renderer.model,token=state.loadToken,lib=await api();if(state.renderer?.model!==model||state.selected!==selected||state.loadToken!==token)throw Error('The selected study changed.');
+    const candidate={...settings,[index]:input!==null?structuredClone(input):controls()};
+    const results=Object.entries(candidate).map(([i,value])=>lib.compileDetailControls(model,value,{actorIndex:Number(i),skinIndex:actorSkin(state,Number(i))}));
+    const merged=lib.mergeDetailOverrides(results);
     const report={...merged.receipt,source_model_sha256:state.selected.assets.model.sha256,capabilities:state.selected.actors.map((_,i)=>lib.detailCapabilities(model,{skinIndex:actorSkin(state,i)}))};
+    model.setPoseOverrides(merged.overrides,merged.receipt);state.renderer.upload();state.renderer.draw();settings=candidate;
     if(receiptURL)URL.revokeObjectURL(receiptURL);receiptURL=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}));$('detail-receipt').href=receiptURL;$('detail-receipt').download=state.selected.id+'-detail-controls.json';$('detail-receipt').hidden=false;
     note('Selected detail poses now follow the activity. Unselected channels retain their authored motion. Grasp, facial expression and contact realism remain unqualified.');document.dispatchEvent(new CustomEvent('oneirifact-detail-changed'));return report;
   }
   async function refreshModel(){if(!state.renderer)return;const lib=await api(),results=Object.entries(settings).map(([i,value])=>lib.compileDetailControls(state.renderer.model,value,{actorIndex:Number(i),skinIndex:actorSkin(state,Number(i))}));const merged=lib.mergeDetailOverrides(results);state.renderer.model.setPoseOverrides(merged.overrides,merged.receipt);state.renderer.upload();state.renderer.draw()}
-  async function setIrisColor(index,side,color){if(!['L','R'].includes(side))throw Error('Choose a left or right iris.');colors[index]||={};if(color==='source')delete colors[index][side];else colors[index][side]=color;return refreshAnatomy()}
-  async function refreshAnatomy(){
+  async function setIrisColor(index,side,color){
+    validActor(state,index);if(!['L','R'].includes(side))throw Error('Choose a left or right iris.');const token=state.loadToken,selected=state.selected,lib=await api();if(token!==state.loadToken||selected!==state.selected)throw Error('The selected study changed.');
+    if(color!=='source'&&(typeof color!=='string'||(!Object.hasOwn(lib.IRIS_COLORS,color)&&!/^#[0-9a-fA-F]{6}$/.test(color))))throw Error('Use an iris color preset or #RRGGBB.');
+    const candidate={...colors,[index]:{...colors[index]}};if(color==='source')delete candidate[index][side];else candidate[index][side]=color;
+    const binding=applyAnatomyColors(lib,candidate);colors=candidate;return binding;
+  }
+  function applyAnatomyColors(lib,candidate){
     const base=state.baseAnatomyBinding,r=state.renderer;if(!base||!r?.anatomy){note('Load anatomy in motion to inspect and color its eye components.');return}
-    const lib=await api();if(r!==state.renderer||base!==state.baseAnatomyBinding)return;
     const visibility=new Map(r.systemVisibility),selection=r.anatomyPartSelection?[...r.anatomyPartSelection]:null,exterior=r.exteriorMode;
-    let binding=lib.withIrisColors(base,colors);if($('detail-eye-shells').checked)binding=lib.withEyeDisplayMaterials(binding);if(Object.values(colors).some(c=>Object.keys(c).length)||$('detail-eye-shells').checked||r.anatomy!==base){r.attachAnatomy(binding);r.systemVisibility=visibility;r.anatomyPartSelection=selection===null?null:new Set(selection);r.exteriorMode=exterior;r.draw()}document.dispatchEvent(new CustomEvent('oneirifact-anatomy-display-changed'));
+    let binding=lib.withIrisColors(base,candidate);if($('detail-eye-shells').checked)binding=lib.withEyeDisplayMaterials(binding);if(Object.values(candidate).some(c=>Object.keys(c).length)||$('detail-eye-shells').checked||r.anatomy!==base){r.attachAnatomy(binding);r.systemVisibility=visibility;r.anatomyPartSelection=selection===null?null:new Set(selection);r.exteriorMode=exterior;r.draw()}document.dispatchEvent(new CustomEvent('oneirifact-anatomy-display-changed'));
     const coverage=lib.eyeCoverage(binding);$('detail-eye-coverage').textContent=coverage.map(c=>'Actor '+(c.actorIndex+1)+': '+Object.entries(c.roles).filter(([,s])=>Object.values(s).some(v=>v.status==='SOURCE_GEOMETRY_PRESENT')).map(([role])=>role).join(', ')+'.').join(' ')+' Source components are partial. Gaze, blinking, accommodation and optics are not implemented.';return binding;
   }
+  async function refreshAnatomy(){const token=state.loadToken,lib=await api();if(token!==state.loadToken)return;return applyAnatomyColors(lib,colors)}
   for(const side of ['left','right']){$('detail-'+side+'-fingers').replaceChildren(...['Thumb','Index','Middle','Ring','Little'].map(name=>{const label=document.createElement('label'),span=document.createElement('span'),input=document.createElement('input');span.textContent=name;input.type='range';input.min=0;input.max=1;input.step=.01;input.value=0;input.setAttribute('aria-label',side+' '+name.toLowerCase()+' curl');label.append(span,input);return label}))}
   const safely=work=>Promise.resolve().then(work).catch(e=>note(e.message,true));
   $('detail-actor').addEventListener('change',fill);$('detail-apply').addEventListener('click',()=>safely(()=>applyDetailPose()));
-  $('detail-reset').addEventListener('click',()=>safely(async()=>{settings[actor()]={};fill();await applyDetailPose({},actor())}));
+  $('detail-reset').addEventListener('click',()=>safely(async()=>{await applyDetailPose({},actor());fill()}));
   for(const side of ['L','R'])$('detail-iris-'+side).addEventListener('change',()=>safely(()=>setIrisColor(actor(),side,$('detail-iris-'+side).value)));
   $('detail-eye-shells').addEventListener('change',()=>safely(refreshAnatomy));document.addEventListener('oneirifact-anatomy-loaded',()=>safely(refreshAnatomy));
   return {reset,refreshModel,refreshAnatomy,applyDetailPose,setIrisColor};

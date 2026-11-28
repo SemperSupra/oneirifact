@@ -28,6 +28,7 @@ const profile=await mkdtemp(join(tmpdir(),'human-systems-chromium-'));
 const report={schema:'oneirifact.human-systems-browser-qualification/v1',status:'RUNNING',source_commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),cases:[],static_frames:[],navigation:[],layouts:[],negative_controls:[],limits:[
   'GPU agreement establishes transport of the declared derived binding, not anatomical registration, physiological validity, tissue mechanics, or physical realism.',
   'Original atlas display geometry may be reduced. Source relationships and donor identities remain separately recorded.',
+  'Observed ANGLE/SwiftShader animation-clock deltas establish continued playback, not smooth real-time performance on a user device.',
   'Viewport checks use Chromium emulation, not physical mobile hardware or native assistive-technology acceptance.'
 ]};
 
@@ -183,7 +184,23 @@ try{
   async function value(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
   async function until(expression,timeoutMs=60000){const deadline=Date.now()+timeoutMs;do{try{if(await value(expression))return;}catch{}await delay(150);}while(Date.now()<deadline);throw Error('Browser state timeout after '+timeoutMs+' ms: '+expression);}
   async function screenshot(name){const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(out,'human-'+name+'.png'),Buffer.from(shot.data,'base64'));}
-  async function navSnapshot(route){const x=await value(`(()=>{const routes=['anatomy','morph','motion'];const navs=[...document.querySelectorAll('nav')];const nav=navs.find(n=>routes.every(r=>[...n.querySelectorAll('a')].some(a=>new URL(a.href).pathname.endsWith('/'+r+'/'))));if(!nav)throw Error('Shared human-demo navigation missing');const links=[...nav.querySelectorAll('a')].filter(a=>routes.some(r=>new URL(a.href).pathname.endsWith('/'+r+'/')));const active=links.filter(a=>a.getAttribute('aria-current')==='page');return {route:${JSON.stringify(route)},label:nav.getAttribute('aria-label'),links:links.map(a=>({text:a.textContent.trim(),path:new URL(a.href).pathname,current:a.getAttribute('aria-current')})),active:active.map(a=>new URL(a.href).pathname),overflow:document.documentElement.scrollWidth>innerWidth+1}})()`);assert.equal(x.active.length,1,'Exactly one current human demo');assert(x.active[0].endsWith('/'+route+'/'));assert(!x.overflow,'Horizontal overflow');report.navigation.push(x);return x;}
+  async function navSnapshot(route){
+    const x=await value(`(()=>{
+      const routes=['anatomy','morph','motion'],navs=[...document.querySelectorAll('nav')];
+      const nav=navs.find(n=>routes.every(r=>[...n.querySelectorAll('a')].some(a=>new URL(a.href).pathname.endsWith('/'+r+'/'))));
+      if(!nav)throw Error('Shared human-demo navigation missing');
+      const header=nav.closest('.human-header');if(!header)throw Error('Shared human-demo header missing');
+      const links=[...nav.querySelectorAll('a')].filter(a=>routes.some(r=>new URL(a.href).pathname.endsWith('/'+r+'/'))),active=links.filter(a=>a.getAttribute('aria-current')==='page');
+      return {route:${JSON.stringify(route)},label:nav.getAttribute('aria-label'),viewport_width:innerWidth,header_height:header.getBoundingClientRect().height,nav_height:nav.getBoundingClientRect().height,links:links.map(a=>({text:a.textContent.trim(),path:new URL(a.href).pathname,current:a.getAttribute('aria-current'),height:a.getBoundingClientRect().height})),active:active.map(a=>new URL(a.href).pathname),overflow:document.documentElement.scrollWidth>innerWidth+1};
+    })()`);
+    assert.equal(x.active.length,1,'Exactly one current human demo');assert(x.active[0].endsWith('/'+route+'/'));assert(!x.overflow,'Horizontal overflow');
+    const previous=report.navigation.filter(p=>p.viewport_width===x.viewport_width&&p.route!==x.route);report.navigation.push(x);
+    for(const p of previous){
+      for(const key of ['header_height','nav_height'])assert(Math.abs(x[key]-p[key])<=1,'Shared '+key+' differs at '+x.viewport_width+' px: '+p.route+'='+p[key]+', '+x.route+'='+x[key]);
+      for(const link of x.links){const other=p.links.find(a=>a.path===link.path);assert(other&&Math.abs(link.height-other.height)<=1,'Shared navigation target height differs for '+link.path+' at '+x.viewport_width+' px: '+p.route+'='+other?.height+', '+x.route+'='+link.height);}
+    }
+    return x;
+  }
   await call('Page.enable');await call('Runtime.enable');await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await call('Page.navigate',{url:base+'motion/'});
   await until('window.motionStudio && document.getElementById("poster").naturalWidth>0');
   assert(!requests.some(p=>/\.(glb|blend|mp4)$/.test(p)),'Heavy content loaded without a choice');report.initial_transfer={no_model_anatomy_video_preload:true,requests:requests.length};await navSnapshot('motion');
@@ -199,6 +216,7 @@ try{
     // Capture source identity before a derived anatomy binding is even requested.
     await value("window.__sourceIdentity=(()=>{const m=motionStudio.state.renderer.model;return {buffer:m.buffer,meshes:m.meshes.map(x=>({object:x,position:x.position.slice(),indices:x.indices.slice(),joints:x.joints.map(a=>a.slice()),weights:x.weights.map(a=>a.slice())})),skins:JSON.stringify(m.skins.map(s=>({joints:s.joints,inverseBind:Array.from(s.inverseBind)})))};})()");
     await value('(async()=>{await motionStudio.loadAnatomy();return true})()');await until('motionStudio.state.renderer?.anatomy?.layers?.length>0');
+    await value("window.__anatomyDefaultDisplay=(()=>{const r=motionStudio.state.renderer;return {systems:[...r.systemVisibility],exterior_mode:r.exteriorMode}})()");
     const inventory=await value("(()=>{const r=motionStudio.state.renderer,a=r.anatomy,source=window.__sourceIdentity;const equal=(x,y)=>x.length===y.length&&x.every((v,i)=>v===y[i]);if(source.buffer!==r.model.buffer||source.meshes.length!==r.model.meshes.length)throw Error('Original source model replaced');source.meshes.forEach((old,i)=>{const m=r.model.meshes[i];if(m!==old.object||!equal(m.position,old.position)||!equal(m.indices,old.indices)||m.joints.length!==old.joints.length||m.weights.length!==old.weights.length||m.joints.some((x,j)=>!equal(x,old.joints[j]))||m.weights.some((x,j)=>!equal(x,old.weights[j])))throw Error('Original source geometry/weights changed');});if(source.skins!==JSON.stringify(r.model.skins.map(s=>({joints:s.joints,inverseBind:Array.from(s.inverseBind)}))))throw Error('Original bind changed');const actors=new Set(),systems=new Set(),seen=new Set();let parts=0;for(const m of a.layers){actors.add(m.actorIndex);for(const s of m.memberships||[m.system])systems.add(s);if(m.count*3!==m.position.length||m.indices.some(x=>x<0||x>=m.count))throw Error('Derived topology invalid');for(const p of m.parts||[]){const key=m.actorIndex+':'+p.id;if(seen.has(key))throw Error('Duplicated source identity '+key);seen.add(key);if(!(p.vertexCount>0&&p.indexCount>0&&p.firstVertex>=0&&p.firstIndex>=0&&p.firstVertex+p.vertexCount<=m.count&&p.firstIndex+p.indexCount<=m.indices.length))throw Error('Source part range invalid');parts++;}}return {actors:[...actors],systems:[...systems],meshes:a.layers.length,parts,source_identity_preserved:true,receipt:a.receipt}})()");
     assert.equal(inventory.actors.length,c.actors);assert(inventory.systems.length>=10,'Unexpectedly incomplete system load');assert(inventory.parts>inventory.meshes,'Source identities were collapsed');
     const census=await value(`__independentCensusCheck(${JSON.stringify(c.configurations.map(sex=>expectedCensus[sex]))})`);
@@ -265,9 +283,23 @@ try{
       if([...r.matrix(),...r.target,r.distance,r.azimuth,r.elevation].some((v,i)=>v!==camera[i]))throw Error('Revealing a system changed the active camera');
       document.getElementById('play').click();document.getElementById('loop').checked=__continuousPlayback.originalLoop;
       document.getElementById('studio').scrollIntoView({block:'start',behavior:'instant'});
-      return {system:b.id,time_before_s:b.time,time_after_s:time,predicted_time_s:predictedTime,frame_clock_delta_ms:frameClockMs-b.frameClockMs,elapsed_wall_ms:wallMs-b.wallMs,first_frame_wait_ms:b.wallMs-__continuousPlayback.started.wallMs,wait_bound_ms:20000,playing_preserved:true,clock_preserved_at_both_toggles:true,camera_preserved_at_both_toggles:true};
+      return {system:b.id,time_before_s:b.time,time_after_s:time,predicted_time_s:predictedTime,frame_clock_delta_ms:frameClockMs-b.frameClockMs,elapsed_wall_ms:wallMs-b.wallMs,first_frame_wait_ms:b.wallMs-__continuousPlayback.started.wallMs,wait_bound_ms:20000,playing_preserved:true,clock_preserved_at_both_toggles:true,camera_preserved_at_both_toggles:true,rendering_environment:'ANGLE_SWIFTSHADER_SOFTWARE_GPU',real_time_performance:'NOT_QUALIFIED'};
     })()`);
-    await screenshot(c.id+'-anatomy');report.cases.push({id:c.id,inventory,census,hidden_seek_replay:hiddenReplay,structure_selection:structureSelection,bind_rest:rest,samples,masks,continuous_filtering:continuousFiltering});console.log('HUMAN_SYSTEMS_CASE_PASS',c.id,inventory.parts,samples.reduce((m,s)=>Math.max(m,s.maximum_error_m),0),JSON.stringify(continuousFiltering));
+    // Visual witnesses use the same explicit sampled pose and body-based camera.
+    // Keep the intentionally demanding all-systems/reference-shell view separate
+    // from the actual default: atlas shell off, articulated exterior as context.
+    const captures=await value(`(()=>{
+      const s=motionStudio.state,r=s.renderer,walk=s.selected.clips.find(c=>c.title==='Walk');
+      if(walk)motionStudio.selectClip(walk.id);
+      const seek=document.getElementById('seek');seek.value=s.clip.duration_s*.37;seek.dispatchEvent(new Event('input'));
+      document.getElementById('reframe').click();document.getElementById('studio').scrollIntoView({block:'start',behavior:'instant'});
+      const box=document.getElementById('canvas').getBoundingClientRect();
+      return {pose:{clip_id:s.clip.id,animation:s.clip.animation_name,time_s:s.time,duration_s:s.clip.duration_s,phase:.37,playing:s.playing},camera:{frame_scope:r.frameScope,matrix:[...r.matrix()],target:[...r.target],distance:r.distance},viewport:{width:innerWidth,height:innerHeight,canvas:{x:box.x,y:box.y,width:box.width,height:box.height}},stress:{systems:[...r.systemVisibility],exterior_mode:r.exteriorMode,description:'All systems including the rigid atlas reference shell; stress witness, not the default articulated body view'},default:__anatomyDefaultDisplay};
+    })()`);
+    captures.stress.filename='human-'+c.id+'-all-systems-rigid-atlas-shell.png';await screenshot(c.id+'-all-systems-rigid-atlas-shell');
+    await value("(()=>{for(const [id,visible] of __anatomyDefaultDisplay.systems)motionStudio.setAnatomySystem(id,visible);motionStudio.setExteriorMode(__anatomyDefaultDisplay.exterior_mode)})()");
+    captures.default.filename='human-'+c.id+'-anatomy-default.png';captures.default.description='Actual initial anatomy filters restored at the same sampled activity pose; articulated model exterior supplies transparent context';await screenshot(c.id+'-anatomy-default');
+    report.cases.push({id:c.id,inventory,census,hidden_seek_replay:hiddenReplay,structure_selection:structureSelection,bind_rest:rest,samples,masks,continuous_filtering:continuousFiltering,captures});console.log('HUMAN_SYSTEMS_CASE_PASS',c.id,inventory.parts,samples.reduce((m,s)=>Math.max(m,s.maximum_error_m),0),JSON.stringify(continuousFiltering));
   }
   // Atlas system changes retain actual full-donor camera values, even for small
   // organs. This catches model-viewer's per-src auto framing/clamping behavior.

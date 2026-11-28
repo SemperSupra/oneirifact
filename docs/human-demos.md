@@ -111,7 +111,7 @@ anatomical registration, completeness, soft-tissue mechanics or physical-device
 and native assistive-technology behavior.
 
 The pinned model-viewer dependency initializes its embedded Meshopt WebAssembly
-decoder. Anatomy and model inspector pages therefore permit
+decoder. Anatomy, Body Shape and model inspector pages therefore permit
 `script-src 'self' 'wasm-unsafe-eval'`; ordinary JavaScript string evaluation
 and inline scripts remain blocked. This is the WebAssembly-specific allowance
 defined by [CSP Level 3](https://www.w3.org/TR/CSP3/#wasm-unsafe-eval), not the

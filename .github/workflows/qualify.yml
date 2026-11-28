@@ -99,6 +99,7 @@ jobs:
           python3 tests/verify_anatomy_taxonomy.py site/anatomy/data --candidate site/anatomy/data/canonical-catalog.json --out "$RUNNER_TEMP/human-taxonomy-qualification.json"
           node tests/test_anatomy_motion.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomy-invariants.json"
           node tests/test_human_details.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-detail-invariants.json"
+          node tests/test_motion_robustness.mjs site/motion/data > "$RUNNER_TEMP/human-motion-robustness.json"
           node tests/test_anatomy_digit_controls.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomical-digits.json"
           node tests/anatomy_rigid_palette_diagnostics.mjs site/motion/data "$RUNNER_TEMP/human-rigid-palettes.json"
           node tests/qualify_parametric_human.mjs site "$RUNNER_TEMP/human-parametric"

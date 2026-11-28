@@ -4,6 +4,7 @@
  */
 import {IDENTITY,multiply,trs} from './motion-runtime.js';
 import {ANATOMY_RIG_ATTACHMENTS,ANATOMY_RIG_MAP_RECEIPT} from '../human/anatomy-rig-map.js';
+import {ANATOMY_COMPONENT_ATTACHMENTS,ANATOMY_COMPONENT_MAP_SCHEMA} from '../human/anatomy-component-map.js';
 
 const check=(ok,message)=>{if(!ok)throw Error(message)};
 const finite=a=>Array.from(a).every(Number.isFinite);
@@ -21,7 +22,7 @@ const WIDTH={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16};
 export const ANATOMY_BINDING_VERSION='oneirifact.reference-kinematics/v2';
 export const ANATOMY_LIMITATIONS=Object.freeze([
   'Reference atlas placement uses measured source endcap proxies and explicit stature proxies; anatomical registration is unqualified.',
-  'Each exact source structure follows one rigid source joint. This preserves its registered shape, not soft tissue motion or tissue mechanics.',
+  'Each original connected source component follows one rigid source joint. This preserves its registered shape, not soft tissue motion or tissue mechanics.',
   'Continuity, gaps and overlap between separately attached structures are not constrained. Long vessels, nerves and muscles are rigid reference parts, not accepted joint-spanning tissue models.',
   'The whole atlas skin is a separate rigid reference shell, not the articulated moving human exterior.',
   'Contact, collision, organ sliding, volume preservation, pressure, mass, inertia and physiological response are not simulated.',
@@ -85,6 +86,19 @@ export function parseReferenceGLB(buffer){
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const digest=async data=>hex(await crypto.subtle.digest('SHA-256',data));
 
+async function verifySourceComponentDigests(reference){
+  const rules=ANATOMY_COMPONENT_ATTACHMENTS[reference.dataset]||{};
+  for(const layer of reference.layers)for(const part of layer.parts){const rule=rules[part.id];if(!rule)continue;part.sourceComponentDigests=[];
+    for(const component of rule.components){
+      check(component.localVertexIndices.every(v=>Number.isInteger(v)&&v>=0&&v<part.vertexCount)&&component.localTriangleIndices.every(t=>Number.isInteger(t)&&t>=0&&t<part.indexCount/3),'Source component digest bounds differ');
+      const coordinates=Float64Array.from(component.localVertexIndices.flatMap(v=>Array.from(layer.positions.subarray((part.firstVertex+v)*3,(part.firstVertex+v)*3+3)))),indices=Uint32Array.from(component.localTriangleIndices.flatMap(t=>Array.from(layer.indices.subarray(part.firstIndex+t*3,part.firstIndex+t*3+3),v=>v-part.firstVertex)));
+      const sourceVerticesSha256=await digest(coordinates.buffer),sourceIndicesSha256=await digest(indices.buffer);check(sourceVerticesSha256===component.sourceVerticesSha256&&sourceIndicesSha256===component.sourceIndicesSha256,'Source component vertex or index digest differs');
+      part.sourceComponentDigests.push({componentIndex:component.componentIndex,sourceVerticesSha256,sourceIndicesSha256,verification:'VERIFIED_AT_REFERENCE_LOAD'});
+    }
+  }
+  return reference;
+}
+
 export async function loadAnatomyReference(dataset,{catalogURL='../anatomy/data/catalog.json',fetchImpl=fetch,onProgress=()=>{},taxonomy=null}={}){
   check(dataset==='male'||dataset==='female','Select a supported anatomical source configuration');
   const url=new URL(catalogURL,globalThis.location?.href||'http://localhost/'),response=await fetchImpl(url.href);check(response.ok,'Anatomy catalog unavailable');
@@ -115,7 +129,7 @@ export async function loadAnatomyReference(dataset,{catalogURL='../anatomy/data/
     const r=await fetchImpl(new URL(source.inventory.replace(/^data\//,''),url).href);check(r.ok,'Anatomy inventory unavailable');const raw=await r.arrayBuffer();check(raw.byteLength<3<<20&&await digest(raw)===taxonomy.datasets[dataset].inventory_sha256,'Anatomy taxonomy inventory identity mismatch');
     reference=regroupReference(reference,taxonomy,JSON.parse(new TextDecoder().decode(raw)));
   }
-  return reference;
+  return verifySourceComponentDigests(reference);
 }
 
 /** Canonical display membership only. No source vertices/triangles/IDs change. */
@@ -205,7 +219,23 @@ function attachRigidPart(reference,target,layer,part,position,weights,joints){
   const exact=ANATOMY_RIG_ATTACHMENTS[reference.dataset]?.[part.id];if(exact){if(part.names?.length)check(part.names.includes(exact.identity)&&JSON.stringify(part.names)===JSON.stringify(exact.source_names),'Anatomical bone attachment source identity differs');chosen=target.joint(exact.joint).index;}
   for(let vertex=part.firstVertex;vertex<part.firstVertex+part.vertexCount;vertex++){joints.set([chosen,0,0,0],vertex*4);weights.set([1,0,0,0],vertex*4)}
   const node=target.skin.joints[chosen],joint=Array.from(target.map.values()).find(j=>j.index===chosen);
-  return {sourceId:part.id,sourceIdentity:exact?.identity||null,joint:chosen,node,jointName:joint.name,method:exact?'EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT':area>0?'DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY':'DOMINANT_VERTEX_CAGE_JOINT_PROXY_DEGENERATE_SURFACE',mappingProvenance:exact?ANATOMY_RIG_MAP_RECEIPT.schema:null,poseRule:'ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE',anatomical_attachment:'UNQUALIFIED',continuity:'NOT_ENFORCED_BETWEEN_PARTS'};
+  return {sourceId:part.id,sourceIdentity:exact?.identity||null,joint:chosen,node,jointName:joint.name,method:exact?(exact.host_bone_id?'EXACT_SOURCE_REGION_TO_REVIEWED_BONE_HOST':'EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT'):area>0?'DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY':'DOMINANT_VERTEX_CAGE_JOINT_PROXY_DEGENERATE_SURFACE',reviewedHostSourceId:exact?.host_bone_id||null,mappingProvenance:exact?ANATOMY_RIG_MAP_RECEIPT.schema:null,poseRule:'ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE',anatomical_attachment:'UNQUALIFIED',continuity:'NOT_ENFORCED_BETWEEN_PARTS'};
+}
+
+function attachSourceComponents(reference,target,sourceParts,layer,part,weights,joints,fallback){
+  const rule=ANATOMY_COMPONENT_ATTACHMENTS[reference.dataset]?.[part.id];if(!rule)return undefined;
+  check((part.sourceGeometrySha256||layer.sha256)===rule.sourceGeometrySha256,'Source component geometry identity differs');if(part.names?.length)check(JSON.stringify(part.names)===JSON.stringify(rule.sourceNames),'Source component names differ');
+  const parents=Int32Array.from({length:part.vertexCount},(_,i)=>i),root=i=>{while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i]}return i},join=(a,b)=>{parents[root(a)]=root(b)};
+  for(let i=part.firstIndex;i<part.firstIndex+part.indexCount;i+=3){const a=layer.indices[i]-part.firstVertex,b=layer.indices[i+1]-part.firstVertex,c=layer.indices[i+2]-part.firstVertex;join(a,b);join(a,c)}
+  const byRoot=new Map();for(let v=0;v<part.vertexCount;v++){const key=root(v);if(!byRoot.has(key))byRoot.set(key,[]);byRoot.get(key).push(v)}const components=[...byRoot.values()].sort((a,b)=>a[0]-b[0]);check(components.length===rule.components.length,'Source component census differs');
+  return rule.components.map((component,index)=>{
+    const verified=part.sourceComponentDigests?.[index];check(verified?.sourceVerticesSha256===component.sourceVerticesSha256&&verified?.sourceIndicesSha256===component.sourceIndicesSha256,'Source component digests were not verified at reference load');
+    check(component.componentIndex===index&&JSON.stringify(component.localVertexIndices)===JSON.stringify(components[index]),'Source component vertex ownership differs');const vertices=new Set(components[index]),triangles=[];
+    for(let i=0;i<part.indexCount;i+=3)if(vertices.has(layer.indices[part.firstIndex+i]-part.firstVertex)){check([0,1,2].every(k=>vertices.has(layer.indices[part.firstIndex+i+k]-part.firstVertex)),'Source triangle crosses declared components');triangles.push(i/3)}check(JSON.stringify(triangles)===JSON.stringify(component.localTriangleIndices),'Source component triangles differ');
+    for(const seam of component.sourceSeamWitnesses){const host=sourceParts.get(seam.source_id);check(host,'Source component host witness is missing');if(host.part.names?.length)check(JSON.stringify(host.part.names)===JSON.stringify(seam.names),'Source host witness identity differs');for(const match of seam.matches){check(vertices.has(match.component_local_vertex)&&match.host_local_vertex>=0&&match.host_local_vertex<host.part.vertexCount,'Source host vertex witness differs');for(let k=0;k<3;k++)check(layer.positions[(part.firstVertex+match.component_local_vertex)*3+k]===host.layer.positions[(host.part.firstVertex+match.host_local_vertex)*3+k],'Source component seam coordinate differs')}}
+    const selected=component.joint?target.joint(component.joint):{index:fallback.joint,node:fallback.node,name:fallback.jointName};for(const v of components[index]){joints.set([selected.index,0,0,0],(part.firstVertex+v)*4);weights.set([1,0,0,0],(part.firstVertex+v)*4)}
+    return {componentIndex:index,localVertexIndices:[...components[index]],localTriangleIndices:triangles,joint:selected.index,node:selected.node,jointName:selected.name,reviewedHostSourceId:component.sourceHostId,sourceHostIds:component.sourceSeamWitnesses.map(s=>s.source_id),method:component.joint?'EXACT_SOURCE_COMPONENT_TO_REVIEWED_BONE_HOST':'UNMATCHED_COMPONENT_DOMINANT_PROXY_HOLD',mappingProvenance:ANATOMY_COMPONENT_MAP_SCHEMA,sourcePartId:part.id,sourceIdentityRetained:true,poseRule:'ONE_RIGID_PALETTE_PER_ORIGINAL_INDEXED_COMPONENT',sourceVerticesSha256:verified.sourceVerticesSha256,sourceIndicesSha256:verified.sourceIndicesSha256,sourceDigestVerification:verified.verification,anatomical_attachment:'UNQUALIFIED'};
+  });
 }
 
 /** Call before drawing each posed assembly. A source scale/shear must stop the
@@ -214,8 +244,8 @@ function attachRigidPart(reference,target,layer,part,position,weights,joints){
  */
 export function assertRigidAnatomyPose(model,binding,{tolerance=2e-5}={}){
   check(Number.isFinite(tolerance)&&tolerance>0&&tolerance<=1e-3,'Invalid rigid palette numerical tolerance');const checked=new Set();let maximumError=0;
-  for(const mesh of binding.meshes)for(const part of mesh.parts){
-    const joint=part.attachment?.joint;check(Number.isInteger(joint),'Anatomy structure lacks a rigid attachment');const key=mesh.skin+':'+joint;if(checked.has(key))continue;checked.add(key);
+  for(const mesh of binding.meshes)for(const part of mesh.parts)for(const attachment of part.componentAttachments||[part.attachment]){
+    const joint=attachment?.joint;check(Number.isInteger(joint),'Anatomy structure lacks a rigid attachment');const key=mesh.skin+':'+joint;if(checked.has(key))continue;checked.add(key);
     const palette=model.palettes[mesh.skin],a=joint*16;check(palette&&a+16<=palette.length,'Anatomy palette unavailable');const m=palette.subarray(a,a+16);check(finite(m),'Nonfinite anatomical source palette');
     let error=Math.max(Math.abs(m[3]),Math.abs(m[7]),Math.abs(m[11]),Math.abs(m[15]-1));
     for(let c=0;c<3;c++)for(let d=c;d<3;d++){const dot=m[c*4]*m[d*4]+m[c*4+1]*m[d*4+1]+m[c*4+2]*m[d*4+2];error=Math.max(error,Math.abs(dot-Number(c===d)))}
@@ -231,6 +261,7 @@ export function assertRigidAnatomyPose(model,binding,{tolerance=2e-5}={}){
 export function bindAnatomy(model,reference,{skinIndex=0,actorIndex=0,modelHash=null,morphologyRevision=null}={}){
   check(reference?.layers?.length&&reference.frame?.basis==='FULL_SOURCE_SKIN_NOT_FILTERED_BOUNDS','Missing complete reference frame');
   const target=targetJoints(model,skinIndex),sourceMeshes=model.meshes.filter(m=>m.skin===skinIndex);check(sourceMeshes.length,'Actor exterior missing');
+  const sourceParts=new Map(reference.layers.flatMap(layer=>layer.parts.map(part=>[part.id,{layer,part}])));
   const bodyBounds=unionBounds(sourceMeshes.map(m=>bounds(m.position))),cage=sourceCage(reference,target,bodyBounds),H=reference.frame.height,epsilon=(H*.012)**2;
   const meshes=reference.layers.map(layer=>{
     const position=new Float32Array(layer.positions.length),weights=new Float32Array(layer.count*4),joints=new Uint16Array(layer.count*4),segments=cage.segments.map(s=>{const u=sub(s.sourceEnd,s.sourceStart);return {...s,u,lengthSquared:dot(u,u)}}),best=new Int32Array(4),dist=new Float64Array(4),raw=new Float64Array(4);
@@ -244,12 +275,12 @@ export function bindAnatomy(model,reference,{skinIndex=0,actorIndex=0,modelHash=
       let qx=0,qy=0,qz=0;for(let k=0;k<4;k++){const s=segments[best[k]],m=s.matrix,w=raw[k]/sum;weights[i*4+k]=w;joints[i*4+k]=s.joint;qx+=(m[0]*x+m[4]*y+m[8]*z+m[12])*w;qy+=(m[1]*x+m[5]*y+m[9]*z+m[13])*w;qz+=(m[2]*x+m[6]*y+m[10]*z+m[14])*w;}
       check(Number.isFinite(qx)&&Number.isFinite(qy)&&Number.isFinite(qz),'Nonfinite derived anatomy position');position[i*3]=qx;position[i*3+1]=qy;position[i*3+2]=qz;
     }
-    const attachments=layer.parts.map(part=>attachRigidPart(reference,target,layer,part,position,weights,joints)),referenceShell=layer.parts.every(p=>reference.sourceSkinIds?.includes(p.id));
-    return {id:layer.id+'-actor-'+actorIndex,system:layer.system,memberships:layer.memberships||[layer.system],label:layer.label,actorIndex,skinIndex,skin:skinIndex,position,normals:normalArray(position,layer.indices),indices:new Uint32Array(layer.indices),count:layer.count,joints:[joints],weights:[weights],weightSets:1,color:[...layer.color.slice(0,3),layer.system==='skin'?.14:1],referenceShell,motionRole:referenceShell?'RIGID_REFERENCE_SHELL_NOT_ARTICULATED_BODY':'RIGID_REFERENCE_STRUCTURE_ASSEMBLY',sourceIds:layer.parts.map(p=>p.id),parts:layer.parts.map((p,i)=>({id:p.id,names:[...(p.names||[])],firstVertex:p.firstVertex,vertexCount:p.vertexCount,firstIndex:p.firstIndex,indexCount:p.indexCount,sourceSystem:p.sourceSystem||layer.system,primarySystem:p.primarySystem||layer.system,secondarySystems:p.secondarySystems||[],attachment:attachments[i]})),sourceGeometrySha256:layer.sha256,sourcePositions:layer.positions,bindingState:'HOLD_RIGID_REFERENCE_ASSEMBLY'};
+    const attachments=layer.parts.map(part=>attachRigidPart(reference,target,layer,part,position,weights,joints)),componentAttachments=layer.parts.map((part,i)=>attachSourceComponents(reference,target,sourceParts,layer,part,weights,joints,attachments[i])),referenceShell=layer.parts.every(p=>reference.sourceSkinIds?.includes(p.id));
+    return {id:layer.id+'-actor-'+actorIndex,system:layer.system,memberships:layer.memberships||[layer.system],label:layer.label,actorIndex,skinIndex,skin:skinIndex,position,normals:normalArray(position,layer.indices),indices:new Uint32Array(layer.indices),count:layer.count,joints:[joints],weights:[weights],weightSets:1,color:[...layer.color.slice(0,3),layer.system==='skin'?.14:1],referenceShell,motionRole:referenceShell?'RIGID_REFERENCE_SHELL_NOT_ARTICULATED_BODY':'RIGID_REFERENCE_STRUCTURE_ASSEMBLY',sourceIds:layer.parts.map(p=>p.id),parts:layer.parts.map((p,i)=>({id:p.id,names:[...(p.names||[])],firstVertex:p.firstVertex,vertexCount:p.vertexCount,firstIndex:p.firstIndex,indexCount:p.indexCount,sourceSystem:p.sourceSystem||layer.system,primarySystem:p.primarySystem||layer.system,secondarySystems:p.secondarySystems||[],attachment:attachments[i],componentAttachments:componentAttachments[i]})),sourceGeometrySha256:layer.sha256,sourcePositions:layer.positions,bindingState:'HOLD_RIGID_REFERENCE_ASSEMBLY'};
   });
   const systems=[];for(const layer of reference.layers)for(const id of layer.memberships||[layer.system]){const existing=systems.find(s=>s.id===id);if(existing)existing.sourceNodes+=layer.parts.length;else systems.push({id,label:SYSTEM_LABELS[id]||layer.label,sourceNodes:layer.parts.length})}
-  const binding={meshes,layers:meshes,systems,receipt:{schema:ANATOMY_BINDING_VERSION,version:2,dataset:reference.dataset,actorIndex,skinIndex,target_model_sha256:modelHash,target_morphology_revision:morphologyRevision,source_pins:reference.sourcePins,source_node_count:reference.sourceNodeCount,source_ids:reference.sourceIds,excluded:reference.excluded,taxonomy:reference.taxonomy||null,source_frame:reference.frame,target_rest_bounds:bodyBounds,registration_seed_matrix:cage.seed,registration_method:'shared_source_proxy_cage_to_actual_inverse_bind_segments; unchanged_v1_registered_positions',source_anchors:cage.evidence,segments:cage.segments,weight_method:'one_rigid_source_joint_per_exact_structure; reviewed_bone_ID_or_dominant_area_integrated_proxy; no_filter_or_category_dependency',max_weights:1,structure_attachments:meshes.flatMap(m=>m.parts.map(p=>p.attachment)),pose_method:'RIGID_REFERENCE_STRUCTURE_ASSEMBLY',exact_rig_map:ANATOMY_RIG_MAP_RECEIPT,continuity:'NOT_ENFORCED_BETWEEN_SOURCE_PARTS',atlas_skin:'SEPARATE_RIGID_REFERENCE_SHELL_NOT_ARTICULATED_BODY',source_geometry:'UNCHANGED_REFERENCE_INPUTS',registered_geometry:'SEPARATE_DERIVED_DISPLAY; V1_BIND_POSITIONS_PRESERVED',source_rig:'UNCHANGED',registration:'HOLD_PROXY_CAGE_NOT_ANATOMICAL_ACCEPTANCE',tissue_mechanics:'NOT_SIMULATED',morphology:'REBIND_FROM_ACTUAL_EXTERIOR_REST; ORGAN_MORPHOLOGY_UNQUALIFIED',visibility_rule:'VISIBILITY_ONLY_NO_REFIT_NO_RESCALE_NO_RECENTER',limitations:[...ANATOMY_LIMITATIONS]}};
-  binding.receipt.initial_palette_check=assertRigidAnatomyPose(model,binding);return binding;
+  const binding={meshes,layers:meshes,systems,receipt:{schema:ANATOMY_BINDING_VERSION,version:2,dataset:reference.dataset,actorIndex,skinIndex,target_model_sha256:modelHash,target_morphology_revision:morphologyRevision,source_pins:reference.sourcePins,source_node_count:reference.sourceNodeCount,source_ids:reference.sourceIds,excluded:reference.excluded,taxonomy:reference.taxonomy||null,source_frame:reference.frame,target_rest_bounds:bodyBounds,registration_seed_matrix:cage.seed,registration_method:'shared_source_proxy_cage_to_actual_inverse_bind_segments; unchanged_v1_registered_positions',source_anchors:cage.evidence,segments:cage.segments,weight_method:'one_rigid_source_joint_per_original_indexed_component; reviewed_bone_or_femoral_host_else_dominant_area_integrated_proxy; no_filter_or_category_dependency',max_weights:1,structure_attachments:meshes.flatMap(m=>m.parts.map(p=>({...p.attachment,componentAttachments:p.componentAttachments}))),pose_method:'RIGID_REFERENCE_STRUCTURE_ASSEMBLY',exact_rig_map:ANATOMY_RIG_MAP_RECEIPT,continuity:'NOT_ENFORCED_BETWEEN_SOURCE_PARTS',atlas_skin:'SEPARATE_RIGID_REFERENCE_SHELL_NOT_ARTICULATED_BODY',source_geometry:'UNCHANGED_REFERENCE_INPUTS',registered_geometry:'SEPARATE_DERIVED_DISPLAY; V1_BIND_POSITIONS_PRESERVED',source_rig:'UNCHANGED',registration:'HOLD_PROXY_CAGE_NOT_ANATOMICAL_ACCEPTANCE',tissue_mechanics:'NOT_SIMULATED',morphology:'REBIND_FROM_ACTUAL_EXTERIOR_REST; ORGAN_MORPHOLOGY_UNQUALIFIED',visibility_rule:'VISIBILITY_ONLY_NO_REFIT_NO_RESCALE_NO_RECENTER',limitations:[...ANATOMY_LIMITATIONS]}};
+  const components=meshes.flatMap(mesh=>mesh.parts.flatMap(part=>part.componentAttachments||[]));binding.receipt.component_host_review={original_source_parts:meshes.flatMap(mesh=>mesh.parts).filter(part=>part.componentAttachments).length,original_indexed_components:components.length,reviewed_host_components:components.filter(c=>c.method==='EXACT_SOURCE_COMPONENT_TO_REVIEWED_BONE_HOST').length,unmatched_proxy_hold_components:components.filter(c=>c.method==='UNMATCHED_COMPONENT_DOMINANT_PROXY_HOLD').length,source_component_vertices_and_indices:'SHA256_VERIFIED_AT_REFERENCE_LOAD'};binding.receipt.initial_palette_check=assertRigidAnatomyPose(model,binding);return binding;
 }
 
 export function mergeAnatomyBindings(bindings){

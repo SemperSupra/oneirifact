@@ -11,7 +11,7 @@ const [atlasDirectory,modelDirectory,taxonomyPath]=process.argv.slice(2);assert(
 const taxonomy=JSON.parse(await fs.readFile(taxonomyPath)),fetchImpl=async url=>{const b=await fs.readFile(path.join(atlasDirectory,new URL(url).pathname.split('/').at(-1)));return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}};
 const reference=await loadAnatomyReference('male',{fetchImpl,catalogURL:'http://localhost/catalog.json',taxonomy});
 const model=new MotionModel(await readMotionFixture(modelDirectory,'r245-male185flat')),binding=bindAnatomy(model,reference),mapped=new Map(binding.meshes.flatMap(mesh=>mesh.parts.filter(part=>ANATOMY_RIG_ATTACHMENTS.male[part.id]).map(part=>[part.id,{mesh,part}])));
-assert.equal(mapped.size,82);assert.equal(Object.keys(ANATOMY_RIG_ATTACHMENTS.female).length,4);
+assert.equal(mapped.size,82);assert.equal(Object.values(ANATOMY_RIG_ATTACHMENTS.female).filter(row=>!row.host_bone_id).length,4);
 for(const [id,{part}] of mapped){const exact=ANATOMY_RIG_ATTACHMENTS.male[id];assert.deepEqual(part.names,exact.source_names);assert.equal(model.doc.nodes[part.attachment.node].name,exact.joint)}
 for(const side of ['L','R'])for(let n=1;n<=4;n++){const parent=model.doc.nodes.find(node=>node.name===`metacarpal${n}.${side}`);assert(parent.children.some(i=>model.doc.nodes[i].name===`finger${n+1}-1.${side}`))}
 const posed=id=>{const {mesh,part}=mapped.get(id),out=new Float64Array(part.vertexCount*3),palette=model.palettes[mesh.skin],a=part.attachment.joint*16;for(let i=0;i<part.vertexCount;i++){const v=(part.firstVertex+i)*3,x=mesh.position[v],y=mesh.position[v+1],z=mesh.position[v+2];for(let k=0;k<3;k++)out[i*3+k]=palette[a+k]*x+palette[a+k+4]*y+palette[a+k+8]*z+palette[a+k+12]}return out};

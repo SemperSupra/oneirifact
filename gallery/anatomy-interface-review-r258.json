@@ -1,0 +1,3674 @@
+{
+  "schema": "oneirifact.independent-source-continuity-review/v1",
+  "input_sha256": "260f6f232a751791f269bec6536f9cb855417bd56306c79e61afa94b66119474",
+  "input": "deformation-diagnostics-v2-final.json",
+  "dataset": "female",
+  "status": "BOUNDED_SOURCE_RELATIONSHIP_REVIEW_NOT_PHYSIOLOGICAL_ACCEPTANCE",
+  "counts": {
+    "same_named_femoral_surface_partitions": 9,
+    "mixed_knee_cartilage_components_require_separate_host_evidence": 1,
+    "lung_or_hilar_surface_continuity": 20,
+    "bronchial_junction": 4,
+    "vascular_continuity": 9,
+    "biliary_pancreatic_junction": 1,
+    "tongue_surface_partition": 2,
+    "liver_surface_partition": 1,
+    "liver_ligament_association": 1
+  },
+  "findings": [
+    "No pair in this exact 48-pair set is explicitly a femur-tibia or femur-patella contact pair; separation must not be described as demonstrated normal joint articulation.",
+    "Named femoral surface partitions are candidates for the same exact femoral host transform, supported by source labels and exact coordinate seams; this does not qualify anatomical fit.",
+    "The two knee-cartilage source IDs each contain five original indexed components. Six components have direct or explicit-region femoral seam support; four unmatched components retain an unresolved host. Whole-ID remapping would discard that distinction.",
+    "The remaining continuous soft-tissue partitions and junctions require organ-level continuity/deformation modeling. Giving every part a rigid transform does not establish an appropriate anatomical articulation model."
+  ],
+  "pairs": [
+    {
+      "pair_index": 1,
+      "source_ids": [
+        "hra_0406_VH_F_femur_R",
+        "hra_0519_VH_F_lateral_epicondylar_enthesis_R"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 3,
+      "maximum_sampled_separation_mm": 0.000224727384,
+      "parts": [
+        {
+          "id": "hra_0406_VH_F_femur_R",
+          "names": [
+            "VH_F_femur_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0406_VH_F_femur_R",
+            "sourceIdentity": "VH_F_femur_R",
+            "joint": 6,
+            "node": 6,
+            "jointName": "upperleg01.R",
+            "method": "EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT",
+            "mappingProvenance": "oneirifact.exact-source-rig-map/v1",
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 784,
+          "topology": {
+            "triangles": 1525,
+            "unique_indexed_edges": 2310,
+            "boundary_edges": 45,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 45,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0519_VH_F_lateral_epicondylar_enthesis_R",
+          "names": [
+            "VH_F_lateral_epicondylar_enthesis_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0519_VH_F_lateral_epicondylar_enthesis_R",
+            "sourceIdentity": null,
+            "joint": 9,
+            "node": 9,
+            "jointName": "upperleg02.R",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 27,
+          "topology": {
+            "triangles": 33,
+            "unique_indexed_edges": 59,
+            "boundary_edges": 19,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 19,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 2,
+      "source_ids": [
+        "hra_0406_VH_F_femur_R",
+        "hra_0521_VH_F_lateral_perichondular_surface_R"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 0.000225467169,
+      "parts": [
+        {
+          "id": "hra_0406_VH_F_femur_R",
+          "names": [
+            "VH_F_femur_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0406_VH_F_femur_R",
+            "sourceIdentity": "VH_F_femur_R",
+            "joint": 6,
+            "node": 6,
+            "jointName": "upperleg01.R",
+            "method": "EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT",
+            "mappingProvenance": "oneirifact.exact-source-rig-map/v1",
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 784,
+          "topology": {
+            "triangles": 1525,
+            "unique_indexed_edges": 2310,
+            "boundary_edges": 45,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 45,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0521_VH_F_lateral_perichondular_surface_R",
+          "names": [
+            "VH_F_lateral_perichondular_surface_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0521_VH_F_lateral_perichondular_surface_R",
+            "sourceIdentity": null,
+            "joint": 9,
+            "node": 9,
+            "jointName": "upperleg02.R",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 26,
+          "topology": {
+            "triangles": 38,
+            "unique_indexed_edges": 63,
+            "boundary_edges": 12,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 12,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 15,
+      "source_ids": [
+        "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment",
+        "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 28,
+      "maximum_sampled_separation_mm": 1.06929083,
+      "parts": [
+        {
+          "id": "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_anterior_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1164,
+          "topology": {
+            "triangles": 2202,
+            "unique_indexed_edges": 3365,
+            "boundary_edges": 124,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 124,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0836_VH_F_right_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0836_VH_F_right_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1131,
+          "topology": {
+            "triangles": 2158,
+            "unique_indexed_edges": 3288,
+            "boundary_edges": 102,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 102,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 19,
+      "source_ids": [
+        "hra_0814_VH_F_right_lateral_basal_bronchopulmonary_segment",
+        "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 9,
+      "maximum_sampled_separation_mm": 2.86284449,
+      "parts": [
+        {
+          "id": "hra_0814_VH_F_right_lateral_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_lateral_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0814_VH_F_right_lateral_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 450,
+          "topology": {
+            "triangles": 784,
+            "unique_indexed_edges": 1233,
+            "boundary_edges": 114,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 114,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0836_VH_F_right_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0836_VH_F_right_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1131,
+          "topology": {
+            "triangles": 2158,
+            "unique_indexed_edges": 3288,
+            "boundary_edges": 102,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 102,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 20,
+      "source_ids": [
+        "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment",
+        "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 31,
+      "maximum_sampled_separation_mm": 4.35481354,
+      "parts": [
+        {
+          "id": "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_posterior_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 852,
+          "topology": {
+            "triangles": 1602,
+            "unique_indexed_edges": 2453,
+            "boundary_edges": 100,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 100,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0836_VH_F_right_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0836_VH_F_right_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1131,
+          "topology": {
+            "triangles": 2158,
+            "unique_indexed_edges": 3288,
+            "boundary_edges": 102,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 102,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 25,
+      "source_ids": [
+        "hra_0406_VH_F_femur_R",
+        "hra_0617_VH_F_medial_perichondular_surface_R"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 14.298125599999999,
+      "parts": [
+        {
+          "id": "hra_0406_VH_F_femur_R",
+          "names": [
+            "VH_F_femur_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0406_VH_F_femur_R",
+            "sourceIdentity": "VH_F_femur_R",
+            "joint": 6,
+            "node": 6,
+            "jointName": "upperleg01.R",
+            "method": "EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT",
+            "mappingProvenance": "oneirifact.exact-source-rig-map/v1",
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 784,
+          "topology": {
+            "triangles": 1525,
+            "unique_indexed_edges": 2310,
+            "boundary_edges": 45,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 45,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0617_VH_F_medial_perichondular_surface_R",
+          "names": [
+            "VH_F_medial_perichondular_surface_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0617_VH_F_medial_perichondular_surface_R",
+            "sourceIdentity": null,
+            "joint": 11,
+            "node": 11,
+            "jointName": "lowerleg01.R",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 26,
+          "topology": {
+            "triangles": 37,
+            "unique_indexed_edges": 62,
+            "boundary_edges": 13,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 13,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 26,
+      "source_ids": [
+        "hra_0406_VH_F_femur_R",
+        "hra_0615_VH_F_medial_epicondylar_enthesis_R"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 3,
+      "maximum_sampled_separation_mm": 0.000220545972,
+      "parts": [
+        {
+          "id": "hra_0406_VH_F_femur_R",
+          "names": [
+            "VH_F_femur_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0406_VH_F_femur_R",
+            "sourceIdentity": "VH_F_femur_R",
+            "joint": 6,
+            "node": 6,
+            "jointName": "upperleg01.R",
+            "method": "EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT",
+            "mappingProvenance": "oneirifact.exact-source-rig-map/v1",
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 784,
+          "topology": {
+            "triangles": 1525,
+            "unique_indexed_edges": 2310,
+            "boundary_edges": 45,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 45,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0615_VH_F_medial_epicondylar_enthesis_R",
+          "names": [
+            "VH_F_medial_epicondylar_enthesis_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0615_VH_F_medial_epicondylar_enthesis_R",
+            "sourceIdentity": null,
+            "joint": 9,
+            "node": 9,
+            "jointName": "upperleg02.R",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 27,
+          "topology": {
+            "triangles": 33,
+            "unique_indexed_edges": 59,
+            "boundary_edges": 19,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 19,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 27,
+      "source_ids": [
+        "hra_0615_VH_F_medial_epicondylar_enthesis_R",
+        "hra_0617_VH_F_medial_perichondular_surface_R"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 4,
+      "maximum_sampled_separation_mm": 33.202836899999994,
+      "parts": [
+        {
+          "id": "hra_0615_VH_F_medial_epicondylar_enthesis_R",
+          "names": [
+            "VH_F_medial_epicondylar_enthesis_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0615_VH_F_medial_epicondylar_enthesis_R",
+            "sourceIdentity": null,
+            "joint": 9,
+            "node": 9,
+            "jointName": "upperleg02.R",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 27,
+          "topology": {
+            "triangles": 33,
+            "unique_indexed_edges": 59,
+            "boundary_edges": 19,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 19,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0617_VH_F_medial_perichondular_surface_R",
+          "names": [
+            "VH_F_medial_perichondular_surface_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0617_VH_F_medial_perichondular_surface_R",
+            "sourceIdentity": null,
+            "joint": 11,
+            "node": 11,
+            "jointName": "lowerleg01.R",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 26,
+          "topology": {
+            "triangles": 37,
+            "unique_indexed_edges": 62,
+            "boundary_edges": 13,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 13,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 50,
+      "source_ids": [
+        "hra_0442_VH_F_hilum_R",
+        "hra_0445_VH_F_hilum_middle_R"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 17,
+      "maximum_sampled_separation_mm": 3.6299279799999997,
+      "parts": [
+        {
+          "id": "hra_0442_VH_F_hilum_R",
+          "names": [
+            "VH_F_hilum_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0442_VH_F_hilum_R",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1992,
+          "topology": {
+            "triangles": 3784,
+            "unique_indexed_edges": 5777,
+            "boundary_edges": 202,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 202,
+            "components": 3,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0445_VH_F_hilum_middle_R",
+          "names": [
+            "VH_F_hilum_middle_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0445_VH_F_hilum_middle_R",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 274,
+          "topology": {
+            "triangles": 482,
+            "unique_indexed_edges": 755,
+            "boundary_edges": 64,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 64,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 61,
+      "source_ids": [
+        "hra_0468_VH_F_inferior_rectal_vein_R",
+        "hra_0479_VH_F_internal_pudendal_vein_R"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 4,
+      "maximum_sampled_separation_mm": 35.9529247,
+      "parts": [
+        {
+          "id": "hra_0468_VH_F_inferior_rectal_vein_R",
+          "names": [
+            "VH_F_inferior_rectal_vein_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0468_VH_F_inferior_rectal_vein_R",
+            "sourceIdentity": null,
+            "joint": 3,
+            "node": 3,
+            "jointName": "spine05",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 207,
+          "topology": {
+            "triangles": 401,
+            "unique_indexed_edges": 607,
+            "boundary_edges": 11,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 11,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0479_VH_F_internal_pudendal_vein_R",
+          "names": [
+            "VH_F_internal_pudendal_vein_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0479_VH_F_internal_pudendal_vein_R",
+            "sourceIdentity": null,
+            "joint": 6,
+            "node": 6,
+            "jointName": "upperleg01.R",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 196,
+          "topology": {
+            "triangles": 376,
+            "unique_indexed_edges": 572,
+            "boundary_edges": 16,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 16,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 66,
+      "source_ids": [
+        "hra_0442_VH_F_hilum_R",
+        "hra_0444_VH_F_hilum_lower_R"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 80,
+      "maximum_sampled_separation_mm": 4.20546884,
+      "parts": [
+        {
+          "id": "hra_0442_VH_F_hilum_R",
+          "names": [
+            "VH_F_hilum_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0442_VH_F_hilum_R",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1992,
+          "topology": {
+            "triangles": 3784,
+            "unique_indexed_edges": 5777,
+            "boundary_edges": 202,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 202,
+            "components": 3,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0444_VH_F_hilum_lower_R",
+          "names": [
+            "VH_F_hilum_lower_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0444_VH_F_hilum_lower_R",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1170,
+          "topology": {
+            "triangles": 2276,
+            "unique_indexed_edges": 3449,
+            "boundary_edges": 70,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 70,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 67,
+      "source_ids": [
+        "hra_0444_VH_F_hilum_lower_R",
+        "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 38,
+      "maximum_sampled_separation_mm": 4.5360957200000005,
+      "parts": [
+        {
+          "id": "hra_0444_VH_F_hilum_lower_R",
+          "names": [
+            "VH_F_hilum_lower_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0444_VH_F_hilum_lower_R",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1170,
+          "topology": {
+            "triangles": 2276,
+            "unique_indexed_edges": 3449,
+            "boundary_edges": 70,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 70,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0836_VH_F_right_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0836_VH_F_right_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1131,
+          "topology": {
+            "triangles": 2158,
+            "unique_indexed_edges": 3288,
+            "boundary_edges": 102,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 102,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 68,
+      "source_ids": [
+        "hra_0442_VH_F_hilum_R",
+        "hra_0816_VH_F_right_lateral_bronchopulmonary_segmennt"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 1.9407018,
+      "parts": [
+        {
+          "id": "hra_0442_VH_F_hilum_R",
+          "names": [
+            "VH_F_hilum_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0442_VH_F_hilum_R",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1992,
+          "topology": {
+            "triangles": 3784,
+            "unique_indexed_edges": 5777,
+            "boundary_edges": 202,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 202,
+            "components": 3,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0816_VH_F_right_lateral_bronchopulmonary_segmennt",
+          "names": [
+            "VH_F_right_lateral_bronchopulmonary_segmennt"
+          ],
+          "attachment": {
+            "sourceId": "hra_0816_VH_F_right_lateral_bronchopulmonary_segmennt",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 612,
+          "topology": {
+            "triangles": 1134,
+            "unique_indexed_edges": 1745,
+            "boundary_edges": 88,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 88,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 69,
+      "source_ids": [
+        "hra_0442_VH_F_hilum_R",
+        "hra_0822_VH_F_right_medial_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 2,
+      "maximum_sampled_separation_mm": 3.6299279799999997,
+      "parts": [
+        {
+          "id": "hra_0442_VH_F_hilum_R",
+          "names": [
+            "VH_F_hilum_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0442_VH_F_hilum_R",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1992,
+          "topology": {
+            "triangles": 3784,
+            "unique_indexed_edges": 5777,
+            "boundary_edges": 202,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 202,
+            "components": 3,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0822_VH_F_right_medial_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_medial_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0822_VH_F_right_medial_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1024,
+          "topology": {
+            "triangles": 1950,
+            "unique_indexed_edges": 2973,
+            "boundary_edges": 96,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 96,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 82,
+      "source_ids": [
+        "hra_0813_VH_F_right_inferior_lobar_bronchus",
+        "hra_0837_VH_F_right_superior_bronchus"
+      ],
+      "classification": "bronchial_junction",
+      "coincident_source_points": 16,
+      "maximum_sampled_separation_mm": 0.674697626,
+      "parts": [
+        {
+          "id": "hra_0813_VH_F_right_inferior_lobar_bronchus",
+          "names": [
+            "VH_F_right_inferior_lobar_bronchus"
+          ],
+          "attachment": {
+            "sourceId": "hra_0813_VH_F_right_inferior_lobar_bronchus",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 399,
+          "topology": {
+            "triangles": 692,
+            "unique_indexed_edges": 1098,
+            "boundary_edges": 120,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 120,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0837_VH_F_right_superior_bronchus",
+          "names": [
+            "VH_F_right_superior_bronchus"
+          ],
+          "attachment": {
+            "sourceId": "hra_0837_VH_F_right_superior_bronchus",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 377,
+          "topology": {
+            "triangles": 708,
+            "unique_indexed_edges": 1090,
+            "boundary_edges": 56,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 56,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 88,
+      "source_ids": [
+        "hra_0813_VH_F_right_inferior_lobar_bronchus",
+        "hra_0818_VH_F_right_main_bronchus"
+      ],
+      "classification": "bronchial_junction",
+      "coincident_source_points": 14,
+      "maximum_sampled_separation_mm": 1.28985579,
+      "parts": [
+        {
+          "id": "hra_0813_VH_F_right_inferior_lobar_bronchus",
+          "names": [
+            "VH_F_right_inferior_lobar_bronchus"
+          ],
+          "attachment": {
+            "sourceId": "hra_0813_VH_F_right_inferior_lobar_bronchus",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 399,
+          "topology": {
+            "triangles": 692,
+            "unique_indexed_edges": 1098,
+            "boundary_edges": 120,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 120,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0818_VH_F_right_main_bronchus",
+          "names": [
+            "VH_F_right_main_bronchus"
+          ],
+          "attachment": {
+            "sourceId": "hra_0818_VH_F_right_main_bronchus",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 210,
+          "topology": {
+            "triangles": 374,
+            "unique_indexed_edges": 585,
+            "boundary_edges": 48,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 48,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 94,
+      "source_ids": [
+        "hra_0442_VH_F_hilum_R",
+        "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 2.8778609200000003,
+      "parts": [
+        {
+          "id": "hra_0442_VH_F_hilum_R",
+          "names": [
+            "VH_F_hilum_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0442_VH_F_hilum_R",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1992,
+          "topology": {
+            "triangles": 3784,
+            "unique_indexed_edges": 5777,
+            "boundary_edges": 202,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 202,
+            "components": 3,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_anterior_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1164,
+          "topology": {
+            "triangles": 2202,
+            "unique_indexed_edges": 3365,
+            "boundary_edges": 124,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 124,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 95,
+      "source_ids": [
+        "hra_0442_VH_F_hilum_R",
+        "hra_0820_VH_F_right_medial_basal_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 2,
+      "maximum_sampled_separation_mm": 3.6361149,
+      "parts": [
+        {
+          "id": "hra_0442_VH_F_hilum_R",
+          "names": [
+            "VH_F_hilum_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0442_VH_F_hilum_R",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1992,
+          "topology": {
+            "triangles": 3784,
+            "unique_indexed_edges": 5777,
+            "boundary_edges": 202,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 202,
+            "components": 3,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0820_VH_F_right_medial_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_medial_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0820_VH_F_right_medial_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 250,
+          "topology": {
+            "triangles": 434,
+            "unique_indexed_edges": 683,
+            "boundary_edges": 64,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 64,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 101,
+      "source_ids": [
+        "hra_0362_VH_F_common_bile_duct",
+        "hra_0944_VH_F_ventral_pancreatic_duct"
+      ],
+      "classification": "biliary_pancreatic_junction",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 2.76229858,
+      "parts": [
+        {
+          "id": "hra_0362_VH_F_common_bile_duct",
+          "names": [
+            "VH_F_common_bile_duct"
+          ],
+          "attachment": {
+            "sourceId": "hra_0362_VH_F_common_bile_duct",
+            "sourceIdentity": null,
+            "joint": 7,
+            "node": 7,
+            "jointName": "spine03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 56,
+          "topology": {
+            "triangles": 97,
+            "unique_indexed_edges": 132,
+            "boundary_edges": 3,
+            "nonmanifold_edges": 15,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 29,
+            "components": 2,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0944_VH_F_ventral_pancreatic_duct",
+          "names": [
+            "VH_F_ventral_pancreatic_duct"
+          ],
+          "attachment": {
+            "sourceId": "hra_0944_VH_F_ventral_pancreatic_duct",
+            "sourceIdentity": null,
+            "joint": 4,
+            "node": 4,
+            "jointName": "spine04",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 137,
+          "topology": {
+            "triangles": 264,
+            "unique_indexed_edges": 383,
+            "boundary_edges": 6,
+            "nonmanifold_edges": 15,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 31,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 109,
+      "source_ids": [
+        "hra_0472_VH_F_inferior_vena_cava_b",
+        "hra_0808_VH_F_right_common_iliac_vein"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 2,
+      "maximum_sampled_separation_mm": 6.60738765,
+      "parts": [
+        {
+          "id": "hra_0472_VH_F_inferior_vena_cava_b",
+          "names": [
+            "VH_F_inferior_vena_cava_b"
+          ],
+          "attachment": {
+            "sourceId": "hra_0472_VH_F_inferior_vena_cava_b",
+            "sourceIdentity": null,
+            "joint": 7,
+            "node": 7,
+            "jointName": "spine03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1274,
+          "topology": {
+            "triangles": 2480,
+            "unique_indexed_edges": 3758,
+            "boundary_edges": 76,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 76,
+            "components": 2,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0808_VH_F_right_common_iliac_vein",
+          "names": [
+            "VH_F_right_common_iliac_vein"
+          ],
+          "attachment": {
+            "sourceId": "hra_0808_VH_F_right_common_iliac_vein",
+            "sourceIdentity": null,
+            "joint": 3,
+            "node": 3,
+            "jointName": "spine05",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 179,
+          "topology": {
+            "triangles": 337,
+            "unique_indexed_edges": 518,
+            "boundary_edges": 25,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 25,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 112,
+      "source_ids": [
+        "hra_0807_VH_F_right_colic_vein",
+        "hra_0880_VH_F_superior_mesenteric_vein"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 3.3102616,
+      "parts": [
+        {
+          "id": "hra_0807_VH_F_right_colic_vein",
+          "names": [
+            "VH_F_right_colic_vein"
+          ],
+          "attachment": {
+            "sourceId": "hra_0807_VH_F_right_colic_vein",
+            "sourceIdentity": null,
+            "joint": 3,
+            "node": 3,
+            "jointName": "spine05",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 238,
+          "topology": {
+            "triangles": 466,
+            "unique_indexed_edges": 704,
+            "boundary_edges": 10,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 10,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0880_VH_F_superior_mesenteric_vein",
+          "names": [
+            "VH_F_superior_mesenteric_vein"
+          ],
+          "attachment": {
+            "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+            "sourceIdentity": null,
+            "joint": 4,
+            "node": 4,
+            "jointName": "spine04",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 496,
+          "topology": {
+            "triangles": 941,
+            "unique_indexed_edges": 1442,
+            "boundary_edges": 61,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 61,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 113,
+      "source_ids": [
+        "hra_0453_VH_F_ileocolic_vein",
+        "hra_0880_VH_F_superior_mesenteric_vein"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 3.69074592,
+      "parts": [
+        {
+          "id": "hra_0453_VH_F_ileocolic_vein",
+          "names": [
+            "VH_F_ileocolic_vein"
+          ],
+          "attachment": {
+            "sourceId": "hra_0453_VH_F_ileocolic_vein",
+            "sourceIdentity": null,
+            "joint": 3,
+            "node": 3,
+            "jointName": "spine05",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 232,
+          "topology": {
+            "triangles": 449,
+            "unique_indexed_edges": 681,
+            "boundary_edges": 15,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 15,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0880_VH_F_superior_mesenteric_vein",
+          "names": [
+            "VH_F_superior_mesenteric_vein"
+          ],
+          "attachment": {
+            "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+            "sourceIdentity": null,
+            "joint": 4,
+            "node": 4,
+            "jointName": "spine04",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 496,
+          "topology": {
+            "triangles": 941,
+            "unique_indexed_edges": 1442,
+            "boundary_edges": 61,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 61,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 114,
+      "source_ids": [
+        "hra_0726_VH_F_posterior_part_of_tongue",
+        "hra_0945_VH_F_ventral_tongue"
+      ],
+      "classification": "tongue_surface_partition",
+      "coincident_source_points": 11,
+      "maximum_sampled_separation_mm": 0.00028640727099999997,
+      "parts": [
+        {
+          "id": "hra_0726_VH_F_posterior_part_of_tongue",
+          "names": [
+            "VH_F_posterior_part_of_tongue"
+          ],
+          "attachment": {
+            "sourceId": "hra_0726_VH_F_posterior_part_of_tongue",
+            "sourceIdentity": null,
+            "joint": 23,
+            "node": 23,
+            "jointName": "neck02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 2630,
+          "topology": {
+            "triangles": 5127,
+            "unique_indexed_edges": 7756,
+            "boundary_edges": 131,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 131,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0945_VH_F_ventral_tongue",
+          "names": [
+            "VH_F_ventral_tongue"
+          ],
+          "attachment": {
+            "sourceId": "hra_0945_VH_F_ventral_tongue",
+            "sourceIdentity": null,
+            "joint": 36,
+            "node": 36,
+            "jointName": "neck03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1353,
+          "topology": {
+            "triangles": 2426,
+            "unique_indexed_edges": 3779,
+            "boundary_edges": 280,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 280,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 119,
+      "source_ids": [
+        "hra_0806_VH_F_right_colic_artery",
+        "hra_0879_VH_F_superior_mesenteric_artery"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 3.1183649399999998,
+      "parts": [
+        {
+          "id": "hra_0806_VH_F_right_colic_artery",
+          "names": [
+            "VH_F_right_colic_artery"
+          ],
+          "attachment": {
+            "sourceId": "hra_0806_VH_F_right_colic_artery",
+            "sourceIdentity": null,
+            "joint": 3,
+            "node": 3,
+            "jointName": "spine05",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 205,
+          "topology": {
+            "triangles": 397,
+            "unique_indexed_edges": 602,
+            "boundary_edges": 13,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 13,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0879_VH_F_superior_mesenteric_artery",
+          "names": [
+            "VH_F_superior_mesenteric_artery"
+          ],
+          "attachment": {
+            "sourceId": "hra_0879_VH_F_superior_mesenteric_artery",
+            "sourceIdentity": null,
+            "joint": 4,
+            "node": 4,
+            "jointName": "spine04",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 348,
+          "topology": {
+            "triangles": 664,
+            "unique_indexed_edges": 1016,
+            "boundary_edges": 40,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 40,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 120,
+      "source_ids": [
+        "hra_0442_VH_F_hilum_R",
+        "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 1.71008996,
+      "parts": [
+        {
+          "id": "hra_0442_VH_F_hilum_R",
+          "names": [
+            "VH_F_hilum_R"
+          ],
+          "attachment": {
+            "sourceId": "hra_0442_VH_F_hilum_R",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1992,
+          "topology": {
+            "triangles": 3784,
+            "unique_indexed_edges": 5777,
+            "boundary_edges": 202,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 202,
+            "components": 3,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_right_posterior_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 852,
+          "topology": {
+            "triangles": 1602,
+            "unique_indexed_edges": 2453,
+            "boundary_edges": 100,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 100,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 121,
+      "source_ids": [
+        "hra_0471_VH_F_inferior_vena_cava_a",
+        "hra_0472_VH_F_inferior_vena_cava_b"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 1.0921646,
+      "parts": [
+        {
+          "id": "hra_0471_VH_F_inferior_vena_cava_a",
+          "names": [
+            "VH_F_inferior_vena_cava_a"
+          ],
+          "attachment": {
+            "sourceId": "hra_0471_VH_F_inferior_vena_cava_a",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 431,
+          "topology": {
+            "triangles": 841,
+            "unique_indexed_edges": 1272,
+            "boundary_edges": 21,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 21,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0472_VH_F_inferior_vena_cava_b",
+          "names": [
+            "VH_F_inferior_vena_cava_b"
+          ],
+          "attachment": {
+            "sourceId": "hra_0472_VH_F_inferior_vena_cava_b",
+            "sourceIdentity": null,
+            "joint": 7,
+            "node": 7,
+            "jointName": "spine03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1274,
+          "topology": {
+            "triangles": 2480,
+            "unique_indexed_edges": 3758,
+            "boundary_edges": 76,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 76,
+            "components": 2,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 125,
+      "source_ids": [
+        "hra_0387_VH_F_dorsal_tongue",
+        "hra_0726_VH_F_posterior_part_of_tongue"
+      ],
+      "classification": "tongue_surface_partition",
+      "coincident_source_points": 6,
+      "maximum_sampled_separation_mm": 0.000286040597,
+      "parts": [
+        {
+          "id": "hra_0387_VH_F_dorsal_tongue",
+          "names": [
+            "VH_F_dorsal_tongue"
+          ],
+          "attachment": {
+            "sourceId": "hra_0387_VH_F_dorsal_tongue",
+            "sourceIdentity": null,
+            "joint": 36,
+            "node": 36,
+            "jointName": "neck03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 2706,
+          "topology": {
+            "triangles": 5095,
+            "unique_indexed_edges": 7816,
+            "boundary_edges": 347,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 347,
+            "components": 2,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0726_VH_F_posterior_part_of_tongue",
+          "names": [
+            "VH_F_posterior_part_of_tongue"
+          ],
+          "attachment": {
+            "sourceId": "hra_0726_VH_F_posterior_part_of_tongue",
+            "sourceIdentity": null,
+            "joint": 23,
+            "node": 23,
+            "jointName": "neck02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 2630,
+          "topology": {
+            "triangles": 5127,
+            "unique_indexed_edges": 7756,
+            "boundary_edges": 131,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 131,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 126,
+      "source_ids": [
+        "hra_0472_VH_F_inferior_vena_cava_b",
+        "hra_0540_VH_F_left_common_iliac_vein"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 6.892278360000001,
+      "parts": [
+        {
+          "id": "hra_0472_VH_F_inferior_vena_cava_b",
+          "names": [
+            "VH_F_inferior_vena_cava_b"
+          ],
+          "attachment": {
+            "sourceId": "hra_0472_VH_F_inferior_vena_cava_b",
+            "sourceIdentity": null,
+            "joint": 7,
+            "node": 7,
+            "jointName": "spine03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 1274,
+          "topology": {
+            "triangles": 2480,
+            "unique_indexed_edges": 3758,
+            "boundary_edges": 76,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 76,
+            "components": 2,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0540_VH_F_left_common_iliac_vein",
+          "names": [
+            "VH_F_left_common_iliac_vein"
+          ],
+          "attachment": {
+            "sourceId": "hra_0540_VH_F_left_common_iliac_vein",
+            "sourceIdentity": null,
+            "joint": 3,
+            "node": 3,
+            "jointName": "spine05",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 243,
+          "topology": {
+            "triangles": 460,
+            "unique_indexed_edges": 704,
+            "boundary_edges": 28,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 28,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 128,
+      "source_ids": [
+        "hra_0571_VH_F_left_superomedial_segment",
+        "hra_0572_VH_F_left_superomedial_segment1"
+      ],
+      "classification": "liver_surface_partition",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 8.2233748,
+      "parts": [
+        {
+          "id": "hra_0571_VH_F_left_superomedial_segment",
+          "names": [
+            "VH_F_left_superomedial_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0571_VH_F_left_superomedial_segment",
+            "sourceIdentity": null,
+            "joint": 7,
+            "node": 7,
+            "jointName": "spine03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 179,
+          "topology": {
+            "triangles": 326,
+            "unique_indexed_edges": 504,
+            "boundary_edges": 30,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 30,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0572_VH_F_left_superomedial_segment1",
+          "names": [
+            "VH_F_left_superomedial_segment1"
+          ],
+          "attachment": {
+            "sourceId": "hra_0572_VH_F_left_superomedial_segment1",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 95,
+          "topology": {
+            "triangles": 162,
+            "unique_indexed_edges": 256,
+            "boundary_edges": 26,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 26,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 143,
+      "source_ids": [
+        "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment",
+        "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 27,
+      "maximum_sampled_separation_mm": 3.9340007399999997,
+      "parts": [
+        {
+          "id": "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_posterior_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 883,
+          "topology": {
+            "triangles": 1674,
+            "unique_indexed_edges": 2556,
+            "boundary_edges": 90,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 90,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0568_VH_F_left_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0568_VH_F_left_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 721,
+          "topology": {
+            "triangles": 1359,
+            "unique_indexed_edges": 2079,
+            "boundary_edges": 81,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 81,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 144,
+      "source_ids": [
+        "hra_0378_VH_F_descending_aorta_a",
+        "hra_0379_VH_F_descending_aorta_b"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 2,
+      "maximum_sampled_separation_mm": 1.9019414000000001,
+      "parts": [
+        {
+          "id": "hra_0378_VH_F_descending_aorta_a",
+          "names": [
+            "VH_F_descending_aorta_a"
+          ],
+          "attachment": {
+            "sourceId": "hra_0378_VH_F_descending_aorta_a",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 713,
+          "topology": {
+            "triangles": 1381,
+            "unique_indexed_edges": 2094,
+            "boundary_edges": 45,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 45,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0379_VH_F_descending_aorta_b",
+          "names": [
+            "VH_F_descending_aorta_b"
+          ],
+          "attachment": {
+            "sourceId": "hra_0379_VH_F_descending_aorta_b",
+            "sourceIdentity": null,
+            "joint": 7,
+            "node": 7,
+            "jointName": "spine03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 934,
+          "topology": {
+            "triangles": 1815,
+            "unique_indexed_edges": 2755,
+            "boundary_edges": 65,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 65,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 148,
+      "source_ids": [
+        "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment",
+        "hra_0583_VH_F_lingula_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 74,
+      "maximum_sampled_separation_mm": 7.024050839999999,
+      "parts": [
+        {
+          "id": "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_lingula_inferior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 614,
+          "topology": {
+            "triangles": 1142,
+            "unique_indexed_edges": 1754,
+            "boundary_edges": 82,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 82,
+            "components": 2,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0583_VH_F_lingula_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_lingula_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0583_VH_F_lingula_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 738,
+          "topology": {
+            "triangles": 1312,
+            "unique_indexed_edges": 2049,
+            "boundary_edges": 162,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 162,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 149,
+      "source_ids": [
+        "hra_0545_VH_F_left_inferior_lobar_bronchus",
+        "hra_0551_VH_F_left_main_bronchus"
+      ],
+      "classification": "bronchial_junction",
+      "coincident_source_points": 16,
+      "maximum_sampled_separation_mm": 1.717974,
+      "parts": [
+        {
+          "id": "hra_0545_VH_F_left_inferior_lobar_bronchus",
+          "names": [
+            "VH_F_left_inferior_lobar_bronchus"
+          ],
+          "attachment": {
+            "sourceId": "hra_0545_VH_F_left_inferior_lobar_bronchus",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 323,
+          "topology": {
+            "triangles": 558,
+            "unique_indexed_edges": 885,
+            "boundary_edges": 96,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 96,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0551_VH_F_left_main_bronchus",
+          "names": [
+            "VH_F_left_main_bronchus"
+          ],
+          "attachment": {
+            "sourceId": "hra_0551_VH_F_left_main_bronchus",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 273,
+          "topology": {
+            "triangles": 495,
+            "unique_indexed_edges": 769,
+            "boundary_edges": 53,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 53,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 151,
+      "source_ids": [
+        "hra_0443_VH_F_hilum_lower_L",
+        "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 2,
+      "maximum_sampled_separation_mm": 1.65477371,
+      "parts": [
+        {
+          "id": "hra_0443_VH_F_hilum_lower_L",
+          "names": [
+            "VH_F_hilum_lower_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0443_VH_F_hilum_lower_L",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 339,
+          "topology": {
+            "triangles": 622,
+            "unique_indexed_edges": 960,
+            "boundary_edges": 54,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 54,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_posterior_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 883,
+          "topology": {
+            "triangles": 1674,
+            "unique_indexed_edges": 2556,
+            "boundary_edges": 90,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 90,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 164,
+      "source_ids": [
+        "hra_0581_VH_F_ligamentum_venosum",
+        "hra_0926_VH_F_triangular_ligament_of_liver"
+      ],
+      "classification": "liver_ligament_association",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 2.83856038,
+      "parts": [
+        {
+          "id": "hra_0581_VH_F_ligamentum_venosum",
+          "names": [
+            "VH_F_ligamentum_venosum"
+          ],
+          "attachment": {
+            "sourceId": "hra_0581_VH_F_ligamentum_venosum",
+            "sourceIdentity": null,
+            "joint": 7,
+            "node": 7,
+            "jointName": "spine03",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 48,
+          "topology": {
+            "triangles": 91,
+            "unique_indexed_edges": 138,
+            "boundary_edges": 3,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 3,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0926_VH_F_triangular_ligament_of_liver",
+          "names": [
+            "VH_F_triangular_ligament_of_liver"
+          ],
+          "attachment": {
+            "sourceId": "hra_0926_VH_F_triangular_ligament_of_liver",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 30,
+          "topology": {
+            "triangles": 52,
+            "unique_indexed_edges": 80,
+            "boundary_edges": 8,
+            "nonmanifold_edges": 2,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 11,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 165,
+      "source_ids": [
+        "hra_0443_VH_F_hilum_lower_L",
+        "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 32,
+      "maximum_sampled_separation_mm": 2.93023005,
+      "parts": [
+        {
+          "id": "hra_0443_VH_F_hilum_lower_L",
+          "names": [
+            "VH_F_hilum_lower_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0443_VH_F_hilum_lower_L",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 339,
+          "topology": {
+            "triangles": 622,
+            "unique_indexed_edges": 960,
+            "boundary_edges": 54,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 54,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_medial_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 933,
+          "topology": {
+            "triangles": 1741,
+            "unique_indexed_edges": 2673,
+            "boundary_edges": 123,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 123,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 167,
+      "source_ids": [
+        "hra_0545_VH_F_left_inferior_lobar_bronchus",
+        "hra_0569_VH_F_left_superior_bronchus"
+      ],
+      "classification": "bronchial_junction",
+      "coincident_source_points": 14,
+      "maximum_sampled_separation_mm": 1.82509951,
+      "parts": [
+        {
+          "id": "hra_0545_VH_F_left_inferior_lobar_bronchus",
+          "names": [
+            "VH_F_left_inferior_lobar_bronchus"
+          ],
+          "attachment": {
+            "sourceId": "hra_0545_VH_F_left_inferior_lobar_bronchus",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 323,
+          "topology": {
+            "triangles": 558,
+            "unique_indexed_edges": 885,
+            "boundary_edges": 96,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 96,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0569_VH_F_left_superior_bronchus",
+          "names": [
+            "VH_F_left_superior_bronchus"
+          ],
+          "attachment": {
+            "sourceId": "hra_0569_VH_F_left_superior_bronchus",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 329,
+          "topology": {
+            "triangles": 610,
+            "unique_indexed_edges": 945,
+            "boundary_edges": 60,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 60,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 172,
+      "source_ids": [
+        "hra_0441_VH_F_hilum_L",
+        "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 2,
+      "maximum_sampled_separation_mm": 2.0088523400000002,
+      "parts": [
+        {
+          "id": "hra_0441_VH_F_hilum_L",
+          "names": [
+            "VH_F_hilum_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0441_VH_F_hilum_L",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 764,
+          "topology": {
+            "triangles": 1414,
+            "unique_indexed_edges": 2176,
+            "boundary_edges": 110,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 110,
+            "components": 2,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_medial_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 933,
+          "topology": {
+            "triangles": 1741,
+            "unique_indexed_edges": 2673,
+            "boundary_edges": 123,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 123,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 175,
+      "source_ids": [
+        "hra_0449_VH_F_hilum_upper_L",
+        "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 6,
+      "maximum_sampled_separation_mm": 3.15459347,
+      "parts": [
+        {
+          "id": "hra_0449_VH_F_hilum_upper_L",
+          "names": [
+            "VH_F_hilum_upper_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0449_VH_F_hilum_upper_L",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 425,
+          "topology": {
+            "triangles": 792,
+            "unique_indexed_edges": 1216,
+            "boundary_edges": 56,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 56,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_lingula_inferior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 614,
+          "topology": {
+            "triangles": 1142,
+            "unique_indexed_edges": 1754,
+            "boundary_edges": 82,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 82,
+            "components": 2,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 184,
+      "source_ids": [
+        "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+        "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 17,
+      "maximum_sampled_separation_mm": 2.93023005,
+      "parts": [
+        {
+          "id": "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_medial_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 933,
+          "topology": {
+            "triangles": 1741,
+            "unique_indexed_edges": 2673,
+            "boundary_edges": 123,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 123,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0568_VH_F_left_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0568_VH_F_left_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 721,
+          "topology": {
+            "triangles": 1359,
+            "unique_indexed_edges": 2079,
+            "boundary_edges": 81,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 81,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 188,
+      "source_ids": [
+        "hra_0476_VH_F_internal_iliac_vein_L",
+        "hra_0478_VH_F_internal_pudendal_vein_L"
+      ],
+      "classification": "vascular_continuity",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 22.653195800000002,
+      "parts": [
+        {
+          "id": "hra_0476_VH_F_internal_iliac_vein_L",
+          "names": [
+            "VH_F_internal_iliac_vein_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0476_VH_F_internal_iliac_vein_L",
+            "sourceIdentity": null,
+            "joint": 3,
+            "node": 3,
+            "jointName": "spine05",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 87,
+          "topology": {
+            "triangles": 154,
+            "unique_indexed_edges": 242,
+            "boundary_edges": 22,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 22,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0478_VH_F_internal_pudendal_vein_L",
+          "names": [
+            "VH_F_internal_pudendal_vein_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0478_VH_F_internal_pudendal_vein_L",
+            "sourceIdentity": null,
+            "joint": 5,
+            "node": 5,
+            "jointName": "upperleg01.L",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 178,
+          "topology": {
+            "triangles": 342,
+            "unique_indexed_edges": 520,
+            "boundary_edges": 14,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 14,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 202,
+      "source_ids": [
+        "hra_0614_VH_F_medial_epicondylar_enthesis_L",
+        "hra_0616_VH_F_medial_perichondular_surface_L"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 3,
+      "maximum_sampled_separation_mm": 24.064198299999997,
+      "parts": [
+        {
+          "id": "hra_0614_VH_F_medial_epicondylar_enthesis_L",
+          "names": [
+            "VH_F_medial_epicondylar_enthesis_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0614_VH_F_medial_epicondylar_enthesis_L",
+            "sourceIdentity": null,
+            "joint": 8,
+            "node": 8,
+            "jointName": "upperleg02.L",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 27,
+          "topology": {
+            "triangles": 34,
+            "unique_indexed_edges": 60,
+            "boundary_edges": 18,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 18,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0616_VH_F_medial_perichondular_surface_L",
+          "names": [
+            "VH_F_medial_perichondular_surface_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0616_VH_F_medial_perichondular_surface_L",
+            "sourceIdentity": null,
+            "joint": 10,
+            "node": 10,
+            "jointName": "lowerleg01.L",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 24,
+          "topology": {
+            "triangles": 36,
+            "unique_indexed_edges": 59,
+            "boundary_edges": 10,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 10,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 205,
+      "source_ids": [
+        "hra_0405_VH_F_femur_L",
+        "hra_0614_VH_F_medial_epicondylar_enthesis_L"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 4,
+      "maximum_sampled_separation_mm": 0.000143335328,
+      "parts": [
+        {
+          "id": "hra_0405_VH_F_femur_L",
+          "names": [
+            "VH_F_femur_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0405_VH_F_femur_L",
+            "sourceIdentity": "VH_F_femur_L",
+            "joint": 5,
+            "node": 5,
+            "jointName": "upperleg01.L",
+            "method": "EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT",
+            "mappingProvenance": "oneirifact.exact-source-rig-map/v1",
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 784,
+          "topology": {
+            "triangles": 1526,
+            "unique_indexed_edges": 2311,
+            "boundary_edges": 44,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 44,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0614_VH_F_medial_epicondylar_enthesis_L",
+          "names": [
+            "VH_F_medial_epicondylar_enthesis_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0614_VH_F_medial_epicondylar_enthesis_L",
+            "sourceIdentity": null,
+            "joint": 8,
+            "node": 8,
+            "jointName": "upperleg02.L",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 27,
+          "topology": {
+            "triangles": 34,
+            "unique_indexed_edges": 60,
+            "boundary_edges": 18,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 18,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 208,
+      "source_ids": [
+        "hra_0405_VH_F_femur_L",
+        "hra_0616_VH_F_medial_perichondular_surface_L"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 1,
+      "maximum_sampled_separation_mm": 31.483582500000004,
+      "parts": [
+        {
+          "id": "hra_0405_VH_F_femur_L",
+          "names": [
+            "VH_F_femur_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0405_VH_F_femur_L",
+            "sourceIdentity": "VH_F_femur_L",
+            "joint": 5,
+            "node": 5,
+            "jointName": "upperleg01.L",
+            "method": "EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT",
+            "mappingProvenance": "oneirifact.exact-source-rig-map/v1",
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 784,
+          "topology": {
+            "triangles": 1526,
+            "unique_indexed_edges": 2311,
+            "boundary_edges": 44,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 44,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0616_VH_F_medial_perichondular_surface_L",
+          "names": [
+            "VH_F_medial_perichondular_surface_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0616_VH_F_medial_perichondular_surface_L",
+            "sourceIdentity": null,
+            "joint": 10,
+            "node": 10,
+            "jointName": "lowerleg01.L",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 24,
+          "topology": {
+            "triangles": 36,
+            "unique_indexed_edges": 59,
+            "boundary_edges": 10,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 10,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 209,
+      "source_ids": [
+        "hra_0547_VH_F_left_lateral_basal_bronchopulmonary_segment",
+        "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 10,
+      "maximum_sampled_separation_mm": 3.72555692,
+      "parts": [
+        {
+          "id": "hra_0547_VH_F_left_lateral_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_lateral_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0547_VH_F_left_lateral_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 350,
+          "topology": {
+            "triangles": 616,
+            "unique_indexed_edges": 965,
+            "boundary_edges": 82,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 82,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0568_VH_F_left_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0568_VH_F_left_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 721,
+          "topology": {
+            "triangles": 1359,
+            "unique_indexed_edges": 2079,
+            "boundary_edges": 81,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 81,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 233,
+      "source_ids": [
+        "hra_0405_VH_F_femur_L",
+        "hra_0311_VH_F_articular_cartilage_of_knee_L"
+      ],
+      "classification": "mixed_knee_cartilage_components_require_separate_host_evidence",
+      "coincident_source_points": 3,
+      "maximum_sampled_separation_mm": 45.628792000000004,
+      "parts": [
+        {
+          "id": "hra_0405_VH_F_femur_L",
+          "names": [
+            "VH_F_femur_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0405_VH_F_femur_L",
+            "sourceIdentity": "VH_F_femur_L",
+            "joint": 5,
+            "node": 5,
+            "jointName": "upperleg01.L",
+            "method": "EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT",
+            "mappingProvenance": "oneirifact.exact-source-rig-map/v1",
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 784,
+          "topology": {
+            "triangles": 1526,
+            "unique_indexed_edges": 2311,
+            "boundary_edges": 44,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 44,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0311_VH_F_articular_cartilage_of_knee_L",
+          "names": [
+            "VH_F_articular_cartilage_of_knee_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0311_VH_F_articular_cartilage_of_knee_L",
+            "sourceIdentity": null,
+            "joint": 10,
+            "node": 10,
+            "jointName": "lowerleg01.L",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 62,
+          "topology": {
+            "triangles": 58,
+            "unique_indexed_edges": 115,
+            "boundary_edges": 56,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 48,
+            "components": 5,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 234,
+      "source_ids": [
+        "hra_0524_VH_F_left_anterior_basal_bronchopulmonary_segment",
+        "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+      ],
+      "classification": "lung_or_hilar_surface_continuity",
+      "coincident_source_points": 9,
+      "maximum_sampled_separation_mm": 1.9087115,
+      "parts": [
+        {
+          "id": "hra_0524_VH_F_left_anterior_basal_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_anterior_basal_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0524_VH_F_left_anterior_basal_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 12,
+            "node": 12,
+            "jointName": "spine02",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 356,
+          "topology": {
+            "triangles": 606,
+            "unique_indexed_edges": 961,
+            "boundary_edges": 104,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 104,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0568_VH_F_left_superior_bronchopulmonary_segment",
+          "names": [
+            "VH_F_left_superior_bronchopulmonary_segment"
+          ],
+          "attachment": {
+            "sourceId": "hra_0568_VH_F_left_superior_bronchopulmonary_segment",
+            "sourceIdentity": null,
+            "joint": 17,
+            "node": 17,
+            "jointName": "spine01",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 721,
+          "topology": {
+            "triangles": 1359,
+            "unique_indexed_edges": 2079,
+            "boundary_edges": 81,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 81,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    },
+    {
+      "pair_index": 248,
+      "source_ids": [
+        "hra_0405_VH_F_femur_L",
+        "hra_0518_VH_F_lateral_epicondylar_enthesis_L"
+      ],
+      "classification": "same_named_femoral_surface_partitions",
+      "coincident_source_points": 4,
+      "maximum_sampled_separation_mm": 0.00014756891000000002,
+      "parts": [
+        {
+          "id": "hra_0405_VH_F_femur_L",
+          "names": [
+            "VH_F_femur_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0405_VH_F_femur_L",
+            "sourceIdentity": "VH_F_femur_L",
+            "joint": 5,
+            "node": 5,
+            "jointName": "upperleg01.L",
+            "method": "EXACT_SOURCE_BONE_ID_TO_SOURCE_RIG_JOINT",
+            "mappingProvenance": "oneirifact.exact-source-rig-map/v1",
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 784,
+          "topology": {
+            "triangles": 1526,
+            "unique_indexed_edges": 2311,
+            "boundary_edges": 44,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 44,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        },
+        {
+          "id": "hra_0518_VH_F_lateral_epicondylar_enthesis_L",
+          "names": [
+            "VH_F_lateral_epicondylar_enthesis_L"
+          ],
+          "attachment": {
+            "sourceId": "hra_0518_VH_F_lateral_epicondylar_enthesis_L",
+            "sourceIdentity": null,
+            "joint": 8,
+            "node": 8,
+            "jointName": "upperleg02.L",
+            "method": "DOMINANT_SURFACE_AREA_INTEGRATED_CAGE_JOINT_PROXY",
+            "mappingProvenance": null,
+            "poseRule": "ONE_RIGID_PALETTE_PER_SOURCE_STRUCTURE",
+            "anatomical_attachment": "UNQUALIFIED",
+            "continuity": "NOT_ENFORCED_BETWEEN_PARTS"
+          },
+          "vertices": 27,
+          "topology": {
+            "triangles": 33,
+            "unique_indexed_edges": 59,
+            "boundary_edges": 19,
+            "nonmanifold_edges": 0,
+            "winding_conflicts": 0,
+            "noncyclic_vertex_links": 19,
+            "components": 1,
+            "unused_vertices": 0,
+            "degenerate_bind_triangles": 0,
+            "zero_or_tiny_bind_edges": 0,
+            "welding": "NONE; exact source vertex indices"
+          }
+        }
+      ]
+    }
+  ]
+}

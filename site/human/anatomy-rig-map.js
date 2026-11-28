@@ -1,6 +1,6 @@
 /* Reviewed exact source identities. Keep full original inventory names for audit. */
 export const ANATOMY_RIG_MAP_RECEIPT={
-  "schema": "oneirifact.exact-source-rig-map/v1",
+  "schema": "oneirifact.exact-source-rig-map/v2",
   "source_inventory_sha256": {
     "male": "2167fdb3660c02121125ab030cd17e7cd71a67db8cc24880bf0f5c9bc886aa96",
     "female": "d4e10c1e6cb0e8bf4896a6870f9a3f05c5e148a9793af748fd213db784865269"
@@ -14,7 +14,8 @@ export const ANATOMY_RIG_MAP_RECEIPT={
   "limits": [
     "Anatomical bone identity is explicit; source atlas registration, pivot coincidence, joint surfaces and contact remain unqualified.",
     "Female reference has no admitted hand/foot digit bone geometry to map; no missing source mesh is fabricated."
-  ]
+  ],
+  "hosted_surface_scope": "28 exact female femoral regions; composite cartilage handled separately by witnessed indexed component, never by whole-ID reassignment."
 };
 export const ANATOMY_RIG_ATTACHMENTS={
   "male": {
@@ -1659,6 +1660,381 @@ export const ANATOMY_RIG_ATTACHMENTS={
       ],
       "source_category": "skeletal",
       "joint": "lowerleg01.R"
+    },
+    "hra_0473_VH_F_intercondylar_fossa_L": {
+      "identity": "VH_F_intercondylar_fossa_L",
+      "source_names": [
+        "VH_F_intercondylar_fossa_L"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0721_VH_F_posterior_cruciate_enthesis_L",
+        "hra_0311_VH_F_articular_cartilage_of_knee_L"
+      ]
+    },
+    "hra_0512_VH_F_lateral_condyle_of_femur_frontal_L": {
+      "identity": "VH_F_lateral_condyle_of_femur_frontal_L",
+      "source_names": [
+        "VH_F_lateral_condyle_of_femur_frontal_L"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0311_VH_F_articular_cartilage_of_knee_L"
+      ]
+    },
+    "hra_0514_VH_F_lateral_condyle_of_femur_inf_L": {
+      "identity": "VH_F_lateral_condyle_of_femur_inf_L",
+      "source_names": [
+        "VH_F_lateral_condyle_of_femur_inf_L"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": []
+    },
+    "hra_0516_VH_F_lateral_condyle_of_femur_sup_L": {
+      "identity": "VH_F_lateral_condyle_of_femur_sup_L",
+      "source_names": [
+        "VH_F_lateral_condyle_of_femur_sup_L"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0929_VH_F_trochlear_groove_L",
+        "hra_0311_VH_F_articular_cartilage_of_knee_L"
+      ]
+    },
+    "hra_0518_VH_F_lateral_epicondylar_enthesis_L": {
+      "identity": "VH_F_lateral_epicondylar_enthesis_L",
+      "source_names": [
+        "VH_F_lateral_epicondylar_enthesis_L"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0405_VH_F_femur_L",
+        "hra_0520_VH_F_lateral_perichondular_surface_L"
+      ]
+    },
+    "hra_0520_VH_F_lateral_perichondular_surface_L": {
+      "identity": "VH_F_lateral_perichondular_surface_L",
+      "source_names": [
+        "VH_F_lateral_perichondular_surface_L"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0518_VH_F_lateral_epicondylar_enthesis_L"
+      ]
+    },
+    "hra_0610_VH_F_medial_condyle_of_left_femur_inf": {
+      "identity": "VH_F_medial_condyle_of_left_femur_inf",
+      "source_names": [
+        "VH_F_medial_condyle_of_left_femur_inf"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": []
+    },
+    "hra_0611_VH_F_medial_condyle_of_left_femur_sup": {
+      "identity": "VH_F_medial_condyle_of_left_femur_sup",
+      "source_names": [
+        "VH_F_medial_condyle_of_left_femur_sup"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0929_VH_F_trochlear_groove_L"
+      ]
+    },
+    "hra_0614_VH_F_medial_epicondylar_enthesis_L": {
+      "identity": "VH_F_medial_epicondylar_enthesis_L",
+      "source_names": [
+        "VH_F_medial_epicondylar_enthesis_L"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0616_VH_F_medial_perichondular_surface_L",
+        "hra_0405_VH_F_femur_L"
+      ]
+    },
+    "hra_0616_VH_F_medial_perichondular_surface_L": {
+      "identity": "VH_F_medial_perichondular_surface_L",
+      "source_names": [
+        "VH_F_medial_perichondular_surface_L"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0614_VH_F_medial_epicondylar_enthesis_L",
+        "hra_0405_VH_F_femur_L"
+      ]
+    },
+    "hra_0929_VH_F_trochlear_groove_L": {
+      "identity": "VH_F_trochlear_groove_L",
+      "source_names": [
+        "VH_F_trochlear_groove_L"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0311_VH_F_articular_cartilage_of_knee_L",
+        "hra_0611_VH_F_medial_condyle_of_left_femur_sup",
+        "hra_0516_VH_F_lateral_condyle_of_femur_sup_L"
+      ]
+    },
+    "hra_0384_VH_F_distal_most_point_of_medial_condyle_L": {
+      "identity": "VH_F_distal_most_point_of_medial_condyle_L",
+      "source_names": [
+        "VH_F_distal_most_point_of_medial_condyle_L"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0311_VH_F_articular_cartilage_of_knee_L"
+      ]
+    },
+    "hra_0295_VH_F_anterior_cruciate_enthesis_L": {
+      "identity": "VH_F_anterior_cruciate_enthesis_L",
+      "source_names": [
+        "VH_F_anterior_cruciate_enthesis_L"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0721_VH_F_posterior_cruciate_enthesis_L"
+      ]
+    },
+    "hra_0721_VH_F_posterior_cruciate_enthesis_L": {
+      "identity": "VH_F_posterior_cruciate_enthesis_L",
+      "source_names": [
+        "VH_F_posterior_cruciate_enthesis_L"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.L",
+      "host_bone_id": "hra_0405_VH_F_femur_L",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0473_VH_F_intercondylar_fossa_L",
+        "hra_0295_VH_F_anterior_cruciate_enthesis_L"
+      ]
+    },
+    "hra_0474_VH_F_intercondylar_fossa_R": {
+      "identity": "VH_F_intercondylar_fossa_R",
+      "source_names": [
+        "VH_F_intercondylar_fossa_R"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0722_VH_F_posterior_cruciate_enthesis_R"
+      ]
+    },
+    "hra_0513_VH_F_lateral_condyle_of_femur_frontal_R": {
+      "identity": "VH_F_lateral_condyle_of_femur_frontal_R",
+      "source_names": [
+        "VH_F_lateral_condyle_of_femur_frontal_R"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0312_VH_F_articular_cartilage_of_knee_R"
+      ]
+    },
+    "hra_0515_VH_F_lateral_condyle_of_femur_inf_R": {
+      "identity": "VH_F_lateral_condyle_of_femur_inf_R",
+      "source_names": [
+        "VH_F_lateral_condyle_of_femur_inf_R"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0312_VH_F_articular_cartilage_of_knee_R"
+      ]
+    },
+    "hra_0517_VH_F_lateral_condyle_of_femur_sup_R": {
+      "identity": "VH_F_lateral_condyle_of_femur_sup_R",
+      "source_names": [
+        "VH_F_lateral_condyle_of_femur_sup_R"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0930_VH_F_trochlear_groove_R"
+      ]
+    },
+    "hra_0519_VH_F_lateral_epicondylar_enthesis_R": {
+      "identity": "VH_F_lateral_epicondylar_enthesis_R",
+      "source_names": [
+        "VH_F_lateral_epicondylar_enthesis_R"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0521_VH_F_lateral_perichondular_surface_R",
+        "hra_0406_VH_F_femur_R"
+      ]
+    },
+    "hra_0521_VH_F_lateral_perichondular_surface_R": {
+      "identity": "VH_F_lateral_perichondular_surface_R",
+      "source_names": [
+        "VH_F_lateral_perichondular_surface_R"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0519_VH_F_lateral_epicondylar_enthesis_R",
+        "hra_0406_VH_F_femur_R"
+      ]
+    },
+    "hra_0612_VH_F_medial_condyle_of_right_femur_inf": {
+      "identity": "VH_F_medial_condyle_of_right_femur_inf",
+      "source_names": [
+        "VH_F_medial_condyle_of_right_femur_inf"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": []
+    },
+    "hra_0613_VH_F_medial_condyle_of_right_femur_sup": {
+      "identity": "VH_F_medial_condyle_of_right_femur_sup",
+      "source_names": [
+        "VH_F_medial_condyle_of_right_femur_sup"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0930_VH_F_trochlear_groove_R",
+        "hra_0312_VH_F_articular_cartilage_of_knee_R"
+      ]
+    },
+    "hra_0615_VH_F_medial_epicondylar_enthesis_R": {
+      "identity": "VH_F_medial_epicondylar_enthesis_R",
+      "source_names": [
+        "VH_F_medial_epicondylar_enthesis_R"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0406_VH_F_femur_R",
+        "hra_0617_VH_F_medial_perichondular_surface_R"
+      ]
+    },
+    "hra_0617_VH_F_medial_perichondular_surface_R": {
+      "identity": "VH_F_medial_perichondular_surface_R",
+      "source_names": [
+        "VH_F_medial_perichondular_surface_R"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0406_VH_F_femur_R",
+        "hra_0615_VH_F_medial_epicondylar_enthesis_R"
+      ]
+    },
+    "hra_0930_VH_F_trochlear_groove_R": {
+      "identity": "VH_F_trochlear_groove_R",
+      "source_names": [
+        "VH_F_trochlear_groove_R"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0517_VH_F_lateral_condyle_of_femur_sup_R",
+        "hra_0613_VH_F_medial_condyle_of_right_femur_sup",
+        "hra_0312_VH_F_articular_cartilage_of_knee_R"
+      ]
+    },
+    "hra_0385_VH_F_distal_most_point_of_medial_condyle_R": {
+      "identity": "VH_F_distal_most_point_of_medial_condyle_R",
+      "source_names": [
+        "VH_F_distal_most_point_of_medial_condyle_R"
+      ],
+      "source_category": "connective",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0312_VH_F_articular_cartilage_of_knee_R"
+      ]
+    },
+    "hra_0296_VH_F_anterior_cruciate_enthesis_R": {
+      "identity": "VH_F_anterior_cruciate_enthesis_R",
+      "source_names": [
+        "VH_F_anterior_cruciate_enthesis_R"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0312_VH_F_articular_cartilage_of_knee_R",
+        "hra_0722_VH_F_posterior_cruciate_enthesis_R"
+      ]
+    },
+    "hra_0722_VH_F_posterior_cruciate_enthesis_R": {
+      "identity": "VH_F_posterior_cruciate_enthesis_R",
+      "source_names": [
+        "VH_F_posterior_cruciate_enthesis_R"
+      ],
+      "source_category": "skeletal",
+      "joint": "upperleg01.R",
+      "host_bone_id": "hra_0406_VH_F_femur_R",
+      "host_evidence": "Reviewed exact source name plus source-coordinate femoral surface graph; candidate kinematic host, no material or pivot acceptance.",
+      "coincident_source_neighbors": [
+        "hra_0296_VH_F_anterior_cruciate_enthesis_R",
+        "hra_0474_VH_F_intercondylar_fossa_R"
+      ]
     }
   }
 };

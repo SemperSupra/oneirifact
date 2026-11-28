@@ -1,6 +1,6 @@
 # R258 anatomical deformation review
 
-The first four-weight reference adapter visibly distorted source structures during motion. The corrected adapter preserves each exact source structure as a rigid reference part. This removes within-part stretching and collapse; it does **not** supply soft tissue mechanics or a continuous anatomical assembly.
+The first four-weight reference adapter visibly distorted source structures during motion. The corrected adapter preserves the shape of each original indexed connected component through rigid reference attachments. Composite cartilage source IDs can contain components with different reviewed hosts. This removes edge stretching and collapse within a component; it does **not** supply soft tissue mechanics or a continuous anatomical assembly.
 
 The [machine summary](anatomy-deformation-r258-summary.json) records source identities, observed extrema, witnesses, receipt hashes and all 48 female source-coincidence pairs assigned to different joints. Full receipts are reproducible with the commands below and are supplied as qualification artifacts.
 
@@ -27,7 +27,7 @@ The original worst edge ratio reached 53.97 in the male set and 23.90 in the fem
 
 After correction, the largest relative edge RMS across every sampled part was `6.8555e-8` for the male source and `5.2381e-8` for the female source. All measured edge ratios were within `[0.999999920, 1.000000070]`. These residuals are consistent with finite-precision source matrices. Every registered bind position is byte-identical to the earlier adapter, and source geometry, original exterior weights, source IDs, and filter-independent framing remain unchanged.
 
-Each structure now has exactly one active source-joint influence. Reviewed exact source IDs map long bones and available male digit bones to named source rig joints. Other structures use an explicitly recorded surface-area-integrated dominant cage-joint proxy. Selecting a display category cannot change this assignment. Full original inventory names and source inventory hashes accompany the exact map in [anatomy-rig-map.js](../site/human/anatomy-rig-map.js).
+Every vertex now has exactly one active source-joint influence, constant across an original indexed component. Reviewed exact source IDs map long bones and available male digit bones to named source rig joints. Other structures use an explicitly recorded surface-area-integrated dominant cage-joint proxy. Selecting a display category cannot change this assignment. Full original inventory names and source inventory hashes accompany the exact map in [anatomy-rig-map.js](../site/human/anatomy-rig-map.js).
 
 The original articulated exterior retains all of its original skinning influences. The atlas's whole-body skin is a **separate rigid reference shell**; it must not be presented as the moving human exterior. Other structures spanning several joints are also rigid references, with an explicit continuity limitation.
 
@@ -48,6 +48,14 @@ Even for an eligible part, the metric is an **algebraic oriented closed-surface 
 A separate continuity screen matches *exactly coincident original source positions across distinct source IDs*, without a proximity threshold. It found 960 such locations across 13 male ID pairs; those pairs use the same attachment and remain coincident in these samples. The female source had 2,228 locations across 250 pairs. Forty-eight pairs had different attachments.
 
 The largest sampled female separation was **45.63 mm**, between the left femur (`hra_0405_VH_F_femur_L`) and knee articular cartilage (`hra_0311_VH_F_articular_cartilage_of_knee_L`) at the midpoint of the squat. Their registered bind separation was zero. This is a remaining reference-assembly gap. The exact-coincidence screen does not identify whether a pair should be welded, articulate, slide or contact; that requires source identity and compartment review. Absence of coincident source points is also not evidence of valid separation or absence of an interface.
+
+### Subsequent femoral-host correction
+
+The 45.63 mm finding above was measured before the following component correction. [Independent review of all 48 differing-attachment pairs](anatomy-interface-review-r258.json) classified nine as femoral surface/enthesis partitions and one as composite knee cartilage. The other pairs comprise 20 lung/hilar continuities, four bronchial junctions, nine vascular continuities, one biliary/pancreatic junction, two tongue partitions, one liver segment partition and one liver-ligament association. None is an explicit femur–tibia/patella pair that supports interpreting its separation as normal articulation.
+
+The two original cartilage IDs each contain five disconnected indexed components. Exact coordinate witnesses and reviewed source identities support a femoral host for six components. Four have no such source witness and retain explicit held proxy assignments. No source ID, vertex, triangle or registered position is added, removed or changed. Component ownership and hosts are recorded in [anatomy-component-map.js](../site/human/anatomy-component-map.js); 28 exact femoral surface-region IDs receive the reviewed femoral host in the rig map. These are candidate display attachments, not cartilage material mechanics or accepted anatomical pivot fitting.
+
+The focused regression checked all 272 witnessed point-pose observations across the same four activities and found zero separation after correction. The original 948 female source IDs remain intact. A composite source ID is no longer one rigid object when its components have different hosts: receipts and the runtime palette guard enumerate every component separately. The four unmatched components and all unresolved soft tissue interfaces remain visible in the evidence.
 
 ## Requirements for the next modeling step
 

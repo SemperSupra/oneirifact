@@ -138,14 +138,18 @@ PR head; the main showcase gate repeats it before deployment.
 
 The initial cross-joint anatomical skinning failed measured shape conservation:
 some bones stretched and compact structures tore. The reference assembly now
-uses one rigid source-joint attachment per exact structure, with reviewed bone
-IDs where available and an explicitly recorded dominant-area proxy otherwise.
+uses rigid source-joint attachments for each fitted reference component, with
+reviewed bone IDs where available and an explicitly recorded dominant-area
+proxy otherwise. Six source-witnessed components of the two composite knee
+cartilage structures follow their identified femoral hosts; four unmatched
+components retain an explicit hold. Original source IDs and indexed geometry
+are preserved.
 The original registered positions are conserved. A numerical rigidity guard
 rejects scale or shear before uploading anatomical palettes. A specialized
 single-joint shader implements the same derived rule while retaining the full
 nine-influence path for the original or customized exterior.
 
-This removes within-structure motion distortion. It does not provide continuous
+This removes motion distortion within each original indexed component. It does not provide continuous
 tissue deformation or correct attachment between parts. Joint-spanning vessel,
 nerve and muscle surfaces can lose fit, and atlas skin is a separate rigid
 reference shell. The articulated exterior remains separately controlled. The

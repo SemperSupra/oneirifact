@@ -3,8 +3,8 @@
   "routes": [
     {"id": "home", "path": "../", "label": "Home"},
     {"id": "anatomy", "path": "../anatomy/", "label": "Anatomy", "purpose": "Reference systems and source identities in their donor coordinate frames"},
-    {"id": "morph", "path": "../morph/", "label": "Body shape", "purpose": "Local exterior morphology controls and saved design JSON"},
-    {"id": "motion", "path": "../motion/", "label": "Motion", "purpose": "Activity playback and anatomical system visibility"}
+    {"id": "morph", "path": "../morph/", "label": "Body shape", "purpose": "Body proportions, independent anatomical configuration and saved designs shared with Motion"},
+    {"id": "motion", "path": "../motion/", "label": "Motion", "purpose": "Activity playback, per-actor body refits, detail poses and anatomical system visibility"}
   ],
   "theme_storage_key": "oneirifact-theme",
   "themes": ["system", "light", "dark"],

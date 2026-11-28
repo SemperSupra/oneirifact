@@ -142,11 +142,13 @@ IDs, including male digit mappings, separately from proxy attachments.
 ## Motion anatomy and continuous tissue requirements
 
 System/structure filters alter draw selection only, preserving donor/body frame,
-coordinates, scale and playback. The current reference assembly applies one
-rigid source-joint attachment per exact structure and rejects nonrigid palettes.
-Reviewed bone IDs use explicit attachments; other structures retain a recorded
-dominant-area proxy. This preserves each **registered** structure's shape during
-motion. It does not enforce continuity between parts. Long vessels, nerves and
+coordinates, scale and playback. The current reference assembly uses rigid
+source-joint attachments and rejects nonrigid palettes. Reviewed bone IDs use
+explicit attachments; other structures retain a recorded dominant-area proxy.
+Six original indexed knee-cartilage components use exact source witnesses to
+follow their femoral hosts; four unmatched components retain an explicit hold.
+This preserves each **registered component's** shape during motion. It does
+not enforce continuity between parts. Long vessels, nerves and
 muscles can lose fit, slide through neighbors or leave gaps; the atlas skin is
 a separate rigid shell, while the articulated exterior uses its original full
 skin weights. See the [binding implementation](../site/motion/anatomy-motion.js)

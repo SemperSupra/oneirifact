@@ -24,12 +24,12 @@
   <main>
     <section class="intro" aria-labelledby="title">
       <div><p class="eyebrow">MOVEMENT, MADE EXPLORABLE</p><h1 id="title">Motion Studio</h1><p class="lede">Explore the movement. Inspect the source.<br>Carry an editable scene into your own work.</p></div>
-      <div class="intro-note"><p>Current R260 activities are generated from a preserved reference rig. The recorded collection also includes the new native swimming, support and partner studies, alongside earlier source evidence.</p><p class="quiet">R260 current human models and removable clothing are available in the activity lab. Collision response, organs and tissue mechanics remain held.</p><div class="counts" id="counts" aria-label="Available products">Loading the motion catalog…</div></div>
+      <div class="intro-note"><div class="counts" id="counts" aria-label="Available products">Loading the motion catalog…</div><details class="help-explain" data-help-key="recorded-catalog" data-help-for="watch"><summary>About the recorded collection</summary><p>R260 activities use the current reference rig; native swimming, support and partner studies, older source evidence and original media remain available. Clothing is removable without changing geometry or the animation clock.</p></details></div>
     </section>
     <section class="current-review" id="current-review" aria-labelledby="review-title">
       <p class="eyebrow">CURRENT HUMAN REVIEW • R260</p>
       <h2 id="review-title">Start with the latest editable human model</h2>
-      <details class="review-explainer"><summary>Current and recorded models</summary><p>These links build the latest authored body-motion studies on the preserved source rig. Versioned recordings and earlier source packages are available in the collapsed collection below. Clothing and footwear can be hidden without affecting the body, animation clock or camera.</p></details>
+      <details class="review-explainer help-explain" data-help-key="current-models" data-help-for="watch"><summary>Current and recorded models</summary><p>These links build the latest authored body-motion studies on the preserved source rig. Versioned recordings and earlier source packages are available in the collapsed collection below. Clothing and footwear can be hidden without affecting the body, animation clock or camera.</p></details>
       <nav class="review-actions" aria-label="Current study shortcuts">
         <a href="?activity=pushup-palms#studio">Inspect corrected push-up</a>
         <a href="?activity=swim-front-crawl#studio">Inspect swimming</a>
@@ -38,17 +38,40 @@
         <a href="../anatomy/">Inspect reference anatomy</a>
         <a href="#source-archive">Browse recorded motion studies</a>
       </nav>
+      <div class="help-toolbar" role="group" aria-label="Explanations">
+        <span class="help-toolbar-label">Explanations</span>
+        <button type="button" id="help-show-all" aria-pressed="false">All</button>
+        <button type="button" id="help-suggested" aria-pressed="false">Suggested</button>
+        <button type="button" id="help-hide-all" aria-pressed="true">None</button>
+        <a href="help.html#workspace">How to use this workspace</a>
+      </div>
       <p class="quiet small">Research preview: contact and tissue physics remain unqualified; measured elbow/finger and shoe-floor crossings persist. <a href="https://github.com/SemperSupra/oneirifact/issues/new?template=bug-report.yml">Report a specific pose</a>.</p>
     </section>
+    <nav class="journey-strip" id="workspace-journeys" aria-label="Choose a Motion Studio task">
+      <button type="button" data-journey="watch" aria-pressed="false">Watch</button>
+      <button type="button" data-journey="create" aria-pressed="false">Create</button>
+      <button type="button" data-journey="shape" aria-pressed="false">Shape</button>
+      <button type="button" data-journey="inspect" aria-pressed="false">Inspect</button>
+      <button type="button" data-journey="export" aria-pressed="false">Export</button>
+      <a class="journey-guide" href="help.html" aria-label="Open the Motion Studio user guide">Guide</a>
+    </nav>
     <section class="studio" id="studio" aria-labelledby="package-title">
       <div class="stage-panel">
         <div class="viewer-column" id="viewer-column">
-        <div class="workspace-chrome"><p class="source-notice quiet small">The source model and recorded clip remain available for comparison. The Activity Lab creates revised motion on the selected body.</p><button type="button" id="workspace-focus" class="workspace-focus" aria-pressed="false" aria-label="Maximize motion viewer">Focus viewer</button></div>
+        <div class="workspace-chrome">
+          <details class="source-notice help-explain" data-help-key="source-pair" data-help-for="watch"><summary>Source vs edited motion</summary><p>The recorded source remains unchanged. Build an authored activity on the current body to compare the result.</p></details>
+          <div class="workspace-actions" role="group" aria-label="Viewer and panel layout">
+            <button type="button" id="workspace-toggle-library" aria-controls="clip-panel" aria-expanded="true" title="Show or hide movement browser">Movements</button>
+            <button type="button" id="workspace-toggle-inspector" aria-controls="tool-column" aria-expanded="true" title="Show or hide editing inspector">Tools</button>
+            <button type="button" id="workspace-focus" class="workspace-focus" aria-pressed="false" aria-label="Maximize motion viewer">Focus viewer</button>
+          </div>
+        </div>
         <div class="stage-heading"><div><p class="eyebrow" id="package-group">MOTION LIBRARY</p><h2 id="package-title">Loading source products…</h2></div><span class="badge" id="kind-label">Research</span></div>
         <div class="stage" id="stage" data-mode="poster">
           <img id="poster" alt="Selected actual motion render" fetchpriority="high">
           <video id="video" controls playsinline preload="none" hidden aria-label="Actual rendered motion preview"></video>
-          <canvas id="canvas" hidden tabindex="0" aria-label="Interactive 3D motion. Drag to orbit; arrow keys orbit, plus or minus zoom, R frames the actors." aria-describedby="camera-help"></canvas>
+          <canvas id="canvas" hidden tabindex="0" aria-label="Interactive 3D motion. Drag to orbit; arrow keys orbit, plus or minus zoom, R frames the actors." aria-describedby="camera-help-brief"></canvas>
+          <span class="sr-only" id="camera-help-brief">Drag to orbit, arrow keys to rotate, plus or minus to zoom, R to frame.</span>
           <div class="stage-caption"><span id="view-label">Actual Blender render</span><span id="stage-scope">Exterior research model</span></div>
         </div>
         <div class="mode-bar" role="group" aria-label="Display mode"><button id="show-poster" aria-pressed="true">Still image</button><button id="show-video" disabled aria-pressed="false">Watch preview</button><button id="load-3d" disabled aria-pressed="false">Load 3D</button><span class="file-size" id="model-size"></span></div>
@@ -56,14 +79,14 @@
         <div id="playback" class="playback" hidden>
           <div class="play-row"><button id="play" class="primary" aria-label="Play 3D animation">Play</button><label class="timeline"><span class="sr-only">Animation time in seconds</span><input id="seek" type="range" min="0" max="1" step="0.001" value="0"></label><output id="clock" for="seek">0.00 / 0.00 s</output></div>
           <div class="play-options"><label>Speed<select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label class="check"><input type="checkbox" id="loop"> Loop clip</label><label class="check"><input type="checkbox" id="follow" checked> Follow subject</label><button id="reframe">Frame actors</button><button id="frame-scene">Frame scene</button><button id="front">Front</button><button id="side">Side</button></div>
-          <p class="quiet small" id="camera-help">Drag to orbit. Keyboard: arrows to orbit, + / − to zoom, R to frame the actors. Frame scene includes the wider support geometry. Camera following tracks the body, or the selected head after Inspect face. Playback starts only when you choose Play.</p>
+          <details class="help-explain" data-help-key="camera" data-help-for="watch"><summary>Camera and playback tips</summary><p class="quiet small" id="camera-help">Drag to orbit. Keyboard: arrows to orbit, + / − to zoom, R to frame the actors. Frame scene includes wider support geometry. Camera following tracks the body, or the selected head after Inspect face. Playback starts only when you choose Play.</p></details>
         </div>
         </div>
         <div class="tool-column" id="tool-column" role="region" aria-label="Motion editing inspector">
         <div class="tool-tabs" id="workspace-tabs" role="tablist" aria-label="Motion editing tools"></div>
         <section class="human-editor activity-lab" aria-labelledby="activity-lab-title">
           <h3 id="activity-lab-title">Activity and contact lab</h3>
-          <p class="quiet small">Try new swimming strokes, hand-support variants and coordinated activities on the selected bodies. Inspect a paused pose for surface crossings and ground clearance.</p>
+          <details class="help-explain" data-help-key="activity-intro" data-help-for="activity"><summary>How activity studies work</summary><p class="quiet small">Generate swimming strokes, hand-support variants and partner studies on the selected body. Check a paused pose for sampled crossings and ground clearance. Full technique and contact physics remain unqualified.</p></details>
           <div class="anatomy-tools"><label>Activity<select id="activity-choice"></select></label><button id="activity-apply" type="button">Build activity</button><button id="activity-source" type="button">Return to source clip</button></div>
           <p id="activity-description" class="quiet small"></p><p id="activity-status" role="status" aria-live="polite">New activities are authored motion studies. Contact and technique are evaluated separately.</p>
           <div class="anatomy-tools"><label class="check"><input type="checkbox" id="wardrobe-visible" checked> Show clothing and footwear</label><label>Clothing and footwear<select id="wardrobe-style"><option value="activity">Activity defaults</option><option value="everyday">Everyday</option><option value="sport">Sport</option><option value="swim">Swimwear</option><option value="source">Original study appearance</option></select></label><button id="wardrobe-apply" type="button">Apply clothing</button></div>
@@ -76,7 +99,7 @@
         <section class="human-editor motion-score-panel" id="motion-language" aria-labelledby="motion-score-title">
           <p class="eyebrow">R261 MOTION LANGUAGE • SEMANTIC REVIEW</p>
           <h3 id="motion-score-title">Compose the next movement studies</h3>
-          <p class="quiet small">Inspect ten typed motion scores covering partner dancing, ballet, football throw/catch, sword choreography, horseback riding, driving, jumping from a ledge and stair ascent/descent. This is a reviewable semantic timeline, not yet a rendered 3D clip or a physical solver.</p>
+          <details class="help-explain" data-help-key="score-intro" data-help-for="score"><summary>MotionScore: what is modeled?</summary><p class="quiet small">Ten typed scores cover dancing, ballet, football, sword choreography, horse riding, driving, ledges and stairs. These are semantic timelines, not generated 3D motion or physical simulations.</p></details>
           <div class="score-controls">
             <label>Scenario<select id="score-scene" aria-label="Motion scenario"></select></label>
             <label id="score-style-label" for="score-style">Style</label><select id="score-style" aria-label="Expressive quality"></select>
@@ -90,7 +113,7 @@
           <details><summary>Compiler status and anatomical scope</summary><p class="quiet small">Phrase/event composition, relative timing, actor and prop identities, channels and quality modifiers are validated. Physical props and environment meshes are not yet built. No new score here is an accepted 3D animation. Once kinematic baking is added, the existing rig-based anatomy overlay must follow every channel, and organ/soft-tissue dynamics will need separate forces, contact and deformation qualification.</p></details>
         </section>
         <details class="human-editor" id="human-morphology-editor"><summary>Life stage, body proportions and anatomy</summary>
-          <p class="quiet small">Refit the selected human and map the existing activity onto the revised rig. Still images and videos continue to show the original study.</p>
+          <details class="help-explain" data-help-key="body-intro" data-help-for="body"><summary>How morphology affects motion</summary><p class="quiet small">Refit the selected body while preserving source topology and the authored clip. Still images and videos remain the original recorded study; actual contacts must be requalified after a shape change.</p></details>
           <div class="anatomy-tools"><label>Actor<select id="morph-actor"></select></label><button id="morph-preset-female" type="button">New female preset</button><button id="morph-preset-male" type="button">New male preset</button><a href="../morph/">Open Body Shape Studio</a></div>
           <label>Open a saved body design (.json)<input id="morph-import" type="file" accept="application/json,.json"></label>
           <div id="morph-fields" hidden>
@@ -140,26 +163,28 @@
           <fieldset><legend>Gaze of the anatomical eyes</legend><div class="human-control-grid">
             <div><label class="check"><input type="checkbox" id="detail-left-gaze-enable"> Override left eye direction</label><label>Left gaze yaw (degrees)<input id="detail-left-gaze-yaw" type="range" min="-25" max="25" value="0"></label><label>Left gaze pitch (degrees)<input id="detail-left-gaze-pitch" type="range" min="-20" max="20" value="0"></label></div>
             <div><label class="check"><input type="checkbox" id="detail-right-gaze-enable"> Override right eye direction</label><label>Right gaze yaw (degrees)<input id="detail-right-gaze-yaw" type="range" min="-25" max="25" value="0"></label><label>Right gaze pitch (degrees)<input id="detail-right-gaze-pitch" type="range" min="-20" max="20" value="0"></label></div>
-          </div><p class="quiet small">Load anatomy to see gaze. Each reference eye rotates around its own geometry-derived center. Alignment with the exterior's eyelids remains under review.</p></fieldset>
+          </div><details class="help-explain" data-help-key="eyes" data-help-for="details"><summary>Eye reference and limitations</summary><p class="quiet small">Load anatomy to see gaze. Each reference eye rotates around its derived geometry center; exterior eyelid alignment remains unqualified.</p></details></fieldset>
           <fieldset><legend>Eye components and appearance</legend><div class="human-control-grid"><label>Left iris<select id="detail-iris-L"><option value="source">Source color</option><option value="brown">Brown</option><option value="blue">Blue</option><option value="green">Green</option><option value="gray">Gray</option><option value="hazel">Hazel</option></select></label><label>Right iris<select id="detail-iris-R"><option value="source">Source color</option><option value="brown">Brown</option><option value="blue">Blue</option><option value="green">Green</option><option value="gray">Gray</option><option value="hazel">Hazel</option></select></label></div><label class="check"><input id="detail-eye-shells" type="checkbox"> Use transparent cornea, lens and vitreous for inspection</label><p id="detail-eye-coverage" class="quiet small">Eye components are checked against each loaded source.</p><p class="quiet small">Use the structure search above to isolate an iris or another eye component. Display transparency is not an optical simulation.</p></fieldset>
           <p id="detail-status" class="quiet small" role="status" aria-live="polite"></p>
         </details>
         </div>
       </div>
-      <aside class="clip-panel" aria-labelledby="clip-heading"><div class="panel-title"><h2 id="clip-heading">Choose a movement</h2><span id="clip-count" class="quiet"></span></div><div id="clip-list" class="clip-list" role="group" aria-label="Named animation clips"></div><div class="clip-info"><h3 id="clip-title">Source animation</h3><p id="clip-description"></p><p id="preview-note" class="quiet"></p></div></aside>
+      <aside class="clip-panel" id="clip-panel" aria-labelledby="clip-heading"><div class="panel-title"><h2 id="clip-heading">Choose a movement</h2><span id="clip-count" class="quiet"></span></div><div id="clip-list" class="clip-list" role="group" aria-label="Named animation clips"></div><div class="clip-info"><h3 id="clip-title">Source animation</h3><p id="clip-description"></p><p id="preview-note" class="quiet"></p></div></aside>
     </section>
     <section id="surface-review" class="surface-review" hidden aria-labelledby="surface-title"><h2 id="surface-title">Recorded source contact review</h2><p id="surface-summary" class="quiet"></p><p id="surface-current-scope" class="quiet"></p><div class="surface-table-wrap"><table><thead><tr><th scope="col">Inspect time</th><th scope="col">Self crossings</th><th scope="col">Self pairs absent at rest</th><th scope="col">Between actors</th><th scope="col">Body / object</th></tr></thead><tbody id="surface-times"></tbody></table></div><p class="quiet small">Select a recorded time to inspect it. Use the Activity Lab above to check the current revised body or generated activity. Zero sampled crossings does not establish safe contact, grip or continuous separation. Original source-rest crossings remain included in the self column.</p></section>
+    <details class="evidence-drawer" id="evidence-files"><summary>Evidence and original files</summary>
     <section class="detail-grid" aria-label="Selected product details">
       <article><h2>What you’re seeing</h2><p id="actor-summary"></p><div id="qualification" class="qualifications"></div><p id="contact-note" class="contact-note" hidden></p><p id="scope-note" class="quiet"></p><section id="measurements" class="measurements" aria-labelledby="measurements-title" hidden><h3 id="measurements-title">Measured limits</h3><p class="quiet" id="measurement-note"></p><dl id="measurement-grid"></dl></section><details><summary>Layers and evaluation scope</summary><div id="layers"></div></details></article>
-      <article><h2>Keep the editable source</h2><p class="quiet">The reference source files and exact producer receipts are retained for reproducibility; older 3D iterations are no longer the default demonstration. The revised activity export saves the currently generated study.</p><div id="downloads" class="downloads"></div><details id="diagnostic-details" hidden><summary>Fitting, contact and replay observations</summary><div id="diagnostic-files" class="downloads"></div></details><details><summary>Provenance and exact hashes</summary><div id="provenance" class="provenance"></div></details></article>
+      <article><h2>Keep the editable source</h2><p class="quiet">Original model packages, editable scenes, recordings and exact receipts are retained. The activity export preserves the generated study.</p><div id="downloads" class="downloads"></div><details id="diagnostic-details" hidden><summary>Fitting, contact and replay observations</summary><div id="diagnostic-files" class="downloads"></div></details><details><summary>Provenance and exact hashes</summary><div id="provenance" class="provenance"></div></details></article>
     </section>
+    </details>
     <details class="library" id="source-archive" aria-labelledby="library-title">
       <summary class="source-summary">Browse recorded native studies and earlier source evidence</summary>
       <div class="library-heading"><div><p class="eyebrow">PINNED SOURCE VERSIONS</p><h2 id="library-title">Recorded 3D source studies</h2></div><p id="result-count" class="quiet" aria-live="polite"></p></div>
       <div class="filters"><label class="search-label">Search<input type="search" id="search" placeholder="Try walking, stiletto, female…" autocomplete="off"></label><label>Collection<select id="group"><option value="">All collections</option></select></label><label>Motion source<select id="source"><option value="">Authored &amp; captured</option><option value="authored">Authored prototypes</option><option value="captured">Captured baselines</option></select></label><button id="clear-filters">Reset filters</button></div>
       <div id="cards" class="cards"></div><p id="empty" hidden>No studies match these filters. Try another movement or reset the filters.</p>
     </details>
-    <section class="about" aria-labelledby="about-title"><div><h2 id="about-title">Evidence travels with the motion.</h2><p>These recorded source products include the current native studies and earlier versions, with their original assets retained for exact comparisons. Current interactive activity studies are generated above. Authored sequences are kinematic prototypes; captured sequences are donor baselines whose retargeting quality remains held. Successful replay does not establish natural movement, physical contact or realistic anatomy.</p></div><div><h3>One source, several ways to inspect it</h3><p>Videos retain the original scene context. The optional browser view uses the unchanged GLB, including every source skin influence. Props, comparison skeletons and aquatic context omitted from an export are listed above. Anatomical reference layers can be loaded separately and filtered during 3D motion. Their source and derived binding remain separate from the original animation; realistic tissue dynamics are not yet simulated.</p><div id="pack-downloads" class="pack-downloads"></div></div></section>
+    <section class="about" aria-labelledby="about-title"><div><h2 id="about-title">Source and downloads</h2><details class="help-explain" data-help-key="source-evidence" data-help-for="export"><summary>About recorded source evidence</summary><p>Recorded packages retain original media, Blender scenes, GLBs and exact receipts. The browser GLB may omit props, lights or cameras. Anatomy overlays and physical contact remain independent research systems.</p></details><p><a href="help.html#export">How to reuse source files</a></p></div><div><h3>Complete original packages</h3><div id="pack-downloads" class="pack-downloads"></div></div></section>
     <noscript><p class="error">The catalog and player require JavaScript. Public release downloads: <a href="https://github.com/SemperSupra/oneirifact/releases/tag/motion-r253-v2">daily, captured and aquatic studies</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-support-events-v2">falls and support events</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-acrobatics-combat-v2">acrobatics and paired studies</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-exercise-dance-v2">exercise, dance and diagnostic poses</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r260-swimming-strokes-v1">native swimming strokes</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r260-technique-exercise-v1">native support techniques</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r260-partner-contact-studies-v1">native partner approaches</a>. Each includes original videos, images, editable scenes, qualification records and notices.</p></noscript>
   </main>
   <footer><a class="brand" href="../">Oneirifact</a><span>Dreams Made Digital</span><a href="https://github.com/SemperSupra/oneirifact/issues">Questions &amp; feedback</a></footer>

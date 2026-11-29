@@ -123,6 +123,21 @@ def hybrid_eval(program,res,pts):
     f=profile_eval(program,pts,False)+map_coordinates(res,ind,order=1,mode="constant",cval=0.)
     cap=np.min(np.stack([np.maximum(t["caps"][0]-z,z-t["caps"][1]) for t in program]),axis=0)
     return np.maximum(f,cap)
+def sampled_residual_grid(masks):
+    # Explicit geometry-only fallback when section associations are ambiguous.
+    # Retain measured binary samples and a reproducible approximate signed field.
+    planes=[]
+    for m in masks:
+        if not m.any():planes.append(np.full(m.shape,.15));continue
+        signed=(distance_transform_edt(~m)-distance_transform_edt(m))*STEP
+        signed-=np.sign(signed)*STEP/2
+        planes.append(signed)
+    return np.stack(planes)
+def sampled_residual_eval(res,pts):
+    x,y,z=pts.T
+    ind=np.vstack([np.interp(z,OBS,np.arange(len(OBS))),(x-Q[0])/STEP,(y-Q[0])/STEP])
+    f=map_coordinates(res,ind,order=1,mode="constant",cval=.15)
+    return np.maximum(f,np.abs(z)-1.)
 def metrics(field,pts,y):
     q=field(pts)<0
     return {"iou":old.score(q,y),"precision":float((q&y).sum()/max(q.sum(),1)),"recall":float((q&y).sum()/max(y.sum(),1))}
@@ -169,16 +184,26 @@ def run(out):
         fields={k:(lambda p,v=v:old.eval_program(v,p)) for k,v in csg.items()}
         csgval={k:metrics(f,va,yv) for k,f in fields.items()}
         csgpick=max(csg,key=lambda k:(csgval[k]["iou"],-len(csg[k]),k))
-        tracks,seg=discover(masks)
-        profiles={k:prepare(tracks,k) for k in ("sweep","linear-loft","piecewise-loft")}
-        res=residual_grid(profiles["piecewise-loft"],masks)
+        try:
+            tracks,seg=discover(masks)
+        except ValueError as exc:
+            tracks=[]
+            seg={"status":"HELD_AMBIGUOUS_ASSOCIATION","reason":str(exc),"observed_section_signatures":[signature(m) for m in masks],"tracks":None}
+        profiles={k:prepare(tracks,k) for k in ("sweep","linear-loft","piecewise-loft")} if tracks else {}
+        if tracks:
+            res=residual_grid(profiles["piecewise-loft"],masks)
+            mode="localized_profile_correction"
+            candidates={"csg":fields[csgpick],**{k:(lambda p,v=v:profile_eval(v,p)) for k,v in profiles.items()},"hybrid":lambda p:hybrid_eval(profiles["piecewise-loft"],res,p)}
+        else:
+            res=sampled_residual_grid(masks)
+            mode="sampled_signed_field_geometry_only"
+            candidates={"csg":fields[csgpick],"sampled-residual":lambda p:sampled_residual_eval(res,p)}
         np.savez_compressed(out/f"{name}-residual.npz",z=OBS,q=Q,correction=res,observed_masks=masks)
-        candidates={"csg":fields[csgpick],**{k:(lambda p,v=v:profile_eval(v,p)) for k,v in profiles.items()},"hybrid":lambda p:hybrid_eval(profiles["piecewise-loft"],res,p)}
         validation={k:metrics(f,va,yv) for k,f in candidates.items()}
         observed={k:agreement(f,masks) for k,f in candidates.items()}
         eligible=[k for k in candidates if observed[k]>=.85]
         chosen=max(eligible,key=lambda k:(validation[k]["iou"],k)) if eligible else None
-        frozen={"fixture":name,"segmentation":seg,"tracks":tracks,"profiles":profiles,"csg_candidates":csg,"csg_validation":csgval,"selected_csg":csgpick,"validation":validation,"observed_topology_agreement":observed,"chosen_before_test":chosen,"residual_file":f"{name}-residual.npz"}
+        frozen={"fixture":name,"segmentation":seg,"tracks":tracks,"profiles":profiles,"csg_candidates":csg,"csg_validation":csgval,"selected_csg":csgpick,"validation":validation,"observed_topology_agreement":observed,"chosen_before_test":chosen,"residual_file":f"{name}-residual.npz","residual_mode":mode}
         fp=out/f"{name}-frozen.json";fp.write_text(json.dumps(frozen,indent=2))
         # First use of complete-object topology and unseen central slab labels.
         yt=target(te)<0;reference_topology=topo(target)
@@ -186,7 +211,11 @@ def run(out):
         candidate_topology={k:topo(f) for k,f in candidates.items()}
         meshrows={};allf={"reference":target,**candidates}
         for j,tag in enumerate(tags):
-            left=155+180*j;top=40+535*idx;f=allf[tag]
+            left=155+180*j;top=40+535*idx
+            if tag=="hybrid" and "sampled-residual" in allf:tag="sampled-residual"
+            if tag not in allf:
+                d.text((left+8,top+80),"HELD: ambiguous\\nsection association",fill="white");continue
+            f=allf[tag]
             try:
                 v,tri,m=mesh(f,64);v32,tri32,m32=mesh(f,32)
                 base.export(out/f"{name}-{tag}-64.obj",v,tri);base.export(out/f"{name}-{tag}-32.obj",v32,tri32)
@@ -201,10 +230,10 @@ def run(out):
         for k,f in candidates.items():
             m=meshrows[k];clean=all(m.get("grid"+str(n),{}).get("boundary_edges")==0 and m.get("grid"+str(n),{}).get("nonmanifold_edges")==0 and m.get("grid"+str(n),{}).get("max_abs_vertex",99)<=1. for n in (32,64))
             qualification[k]=bool(candidate_topology[k]==reference_topology and observed[k]>=.85 and clean and test[k]["iou"]>=.95)
-        row={"fixture":name,"chosen":chosen,"csg_selected":csgpick,"observed_topology_agreement":observed,"validation":validation,"heldout":test,"reference_topology":reference_topology,"candidate_topology":candidate_topology,"qualification":qualification,"mesh":meshrows,"frozen_sha256":hashlib.sha256(fp.read_bytes()).hexdigest()}
+        row={"fixture":name,"chosen":chosen,"csg_selected":csgpick,"observed_topology_agreement":observed,"validation":validation,"heldout":test,"reference_topology":reference_topology,"candidate_topology":candidate_topology,"qualification":qualification,"procedural_admission":{k:bool(v and k!="sampled-residual") for k,v in qualification.items()},"segmentation_status":seg.get("status","TRACKED"),"mesh":meshrows,"frozen_sha256":hashlib.sha256(fp.read_bytes()).hexdigest()}
         rows.append(row);(out/f"{name}-result.json").write_text(json.dumps(row,indent=2))
     canvas.save(out/"comparison.png")
-    receipt={"schema":"oneirifact.inverse-component/v1","scope":"original synthetic axis-aligned slice observations, no target topology until after selection; not real scans or native Foundry","seed":291130,"observed_z":OBS.tolist(),"train_points":len(coords),"validation":len(va),"heldout":len(te),"holdout":"abs(z)<.25; training endpoints at +/- .25 if present","selection":"observed section agreement >=.85 then validation IoU; ties by name; CSG best observed-validation","baseline_artifact_sha256":PIN,"regression":"exact frozen PR147 programs; topology diagnostic only","residual":"sampled EDT discrepancy clipped +/- .14 with .20 band and trilinear interpolation, no hidden samples; approximate field not exact signed distance","mesh_containment":"finite mesh vertex check only, not proof for nonlinear loft","results":rows,"elapsed_s":time.monotonic()-t,"peak_rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+    receipt={"schema":"oneirifact.inverse-component/v1","scope":"original synthetic axis-aligned slice observations, no target topology until after selection; not real scans or native Foundry","seed":291130,"observed_z":OBS.tolist(),"train_points":len(coords),"validation":len(va),"heldout":len(te),"holdout":"abs(z)<.25; training endpoints at +/- .25 if present","selection":"observed section agreement >=.85 then validation IoU; ties by name; CSG best observed-validation","baseline_artifact_sha256":PIN,"regression":"exact frozen PR147 programs; topology diagnostic only","residual":"sampled EDT discrepancy clipped +/- .14 with .20 band and trilinear interpolation, no hidden samples; approximate field not exact signed distance","ambiguous_association_fallback":"direct observed signed-field interpolation, geometry-only even if geometry gate passes; no invented stable cavity IDs","mesh_containment":"finite mesh vertex check only, not proof for nonlinear loft","results":rows,"elapsed_s":time.monotonic()-t,"peak_rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
     (out/"receipt.json").write_text(json.dumps(receipt,indent=2))
     print("COMPONENT_RESULT",json.dumps({"elapsed_s":receipt["elapsed_s"],"peak_rss_kib":receipt["peak_rss_kib"],"results":[{"fixture":r["fixture"],"chosen":r["chosen"],"heldout":{k:round(v["iou"],5) for k,v in r["heldout"].items()},"qualification":r["qualification"]} for r in rows]}))
 if __name__=="__main__":run(Path(sys.argv[1]))

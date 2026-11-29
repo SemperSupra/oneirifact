@@ -98,3 +98,41 @@ main,footer{max-width:none;padding-inline:clamp(.8rem,1.8vw,3rem)}
  .tool-tabs button[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
 }
 @media(prefers-reduced-motion:reduce){.tool-tabs{scroll-behavior:auto;scroll-snap-type:none}}
+
+/* Shared human-shell selectors have higher specificity than the base Motion
+ * rules. Override them explicitly so a 2560px viewport does not render a
+ * 1340px column floating in unused space. */
+html[data-human-route=motion] main{max-width:none;width:100%;margin:0;padding-inline:clamp(.8rem,1.3vw,2.5rem)}
+html[data-human-route=motion] .human-header{max-width:none;width:100%;padding-inline:clamp(.8rem,1.3vw,2.5rem)}
+/* Original dark-only motion.css and the shared light/dark human.css used
+ * conflicting inherited foregrounds. Keep every R263 workspace surface and
+ * selected tab on a coherent theme-aware color scale. */
+html[data-human-route=motion] .studio,
+html[data-human-route=motion] .viewer-column,
+html[data-human-route=motion] .tool-column,
+html[data-human-route=motion] .clip-panel,
+html[data-human-route=motion] .workspace-chrome,
+html[data-human-route=motion] .tool-tabs {
+ background:var(--human-panel,#121c26);color:var(--human-text,#e9f0f3);
+ border-color:var(--human-line,#293540)
+}
+html[data-human-route=motion] .workspace-chrome,
+html[data-human-route=motion] .tool-tabs{background:var(--human-subtle,#182431)}
+html[data-human-route=motion] .tool-tabs button{
+ color:var(--human-text,#e9f0f3);
+ background:var(--human-panel,#121c26);
+ border-color:var(--human-line,#293540)
+}
+html[data-human-route=motion] .tool-tabs button[aria-selected=true]{
+ color:var(--human-text,#e9f0f3);background:var(--human-active,#244c3e);border-color:var(--human-accent,#91e7c4)
+}
+html[data-human-route=motion] .clip-list button{color:var(--human-text,#e9f0f3)}
+html[data-human-route=motion] .clip-list button[aria-pressed=true]{color:var(--human-text,#e9f0f3);background:var(--human-active,#244c3e)}
+html[data-human-route=motion] .workspace-chrome .source-notice,
+html[data-human-route=motion] .clip-panel .clip-meta,
+html[data-human-route=motion] .clip-panel .quiet{color:var(--human-muted,#9cabb9)}
+html[data-human-route=motion] .tool-column :is(h3,legend,label,p,summary){color:inherit}
+html[data-human-route=motion] .tool-column :is(select,input,button){color:var(--human-text,#e9f0f3);background:var(--human-panel,#121c26);border-color:var(--human-line,#293540)}
+@media(max-width:1049px),(max-height:639px){
+ html[data-human-route=motion] main{padding-inline:clamp(.7rem,3vw,1.4rem)}
+}

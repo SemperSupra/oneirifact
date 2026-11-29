@@ -9,6 +9,9 @@
 <title>Oneirifact — Anatomy Explorer</title>
 <link rel="stylesheet" href="viewer.css">
 <link rel="stylesheet" href="../human/human.css">
+<link rel="stylesheet" href="adaptive-explorer.css">
+<link rel="stylesheet" href="../viewer-panel-controls.css">
+<script type="module" src="../viewer-panel-controls.js"></script>
 <script defer src="../human/human.js"></script>
 <script type="module" src="../inspect/model-viewer.min.js"></script>
 <script defer src="viewer.js"></script>
@@ -17,11 +20,17 @@
 <header id="human-header"><a href="../">Oneirifact</a><label for="theme">Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></header>
 <main>
 <h1>Anatomy Explorer</h1>
-<p class="intro">Explore the actual anatomical reference models and reconstruction evidence. No installation or account required.</p>
+<details class="help-explain" data-help-key="anatomy-about" data-help-for="anatomy"><summary>About the anatomical references</summary><p class="intro">Explore source anatomical reference models and reconstruction evidence without an installation or account. These are incomplete reference meshes rather than individualized or clinically validated anatomy.</p></details>
 <p class="notice">Research preview: incomplete donor anatomy, not a medical tool or a native articulated Oneirifact model. Browser display meshes may be simplified; original source identities and evidence are preserved.</p>
 <nav aria-label="Explorer views"><button id="explore-tab" aria-pressed="true">3D explorer</button><button id="evidence-tab" aria-pressed="false">Qualification evidence</button></nav>
+<div class="panel-workspace-bar" data-viewer-panels="anatomy" data-layout-id="anatomy-layout" role="group" aria-label="Anatomy viewing layout and help">
+<button type="button" data-panel="controls" data-panel-label="structures" aria-expanded="true" aria-controls="anatomy-structures">Hide structures</button>
+<button type="button" data-focus-panels aria-pressed="false">Focus viewer</button>
+<span class="panel-help-label">Explanations</span><button type="button" data-explanation-mode="all" aria-pressed="false">All</button><button type="button" data-explanation-mode="suggested" aria-pressed="false">Suggested</button><button type="button" data-explanation-mode="none" aria-pressed="true">None</button>
+<a href="../guide.html#anatomy">Guide</a>
+</div>
 <section id="explore" aria-label="3D exploration">
-<div class="layout"><section class="stage">
+<div class="layout" id="anatomy-layout"><section class="stage">
 <div id="display">
 <img id="preview" alt="Reference geometry preview" hidden>
 <model-viewer id="viewer" camera-controls disable-tap touch-action="pan-y" alt="Selected anatomical reference model" interaction-prompt="none" hidden></model-viewer>
@@ -30,11 +39,11 @@
 <p id="frame-note" class="frame-note">Systems keep their size and position in the reference body.</p>
 <p id="status" role="status" aria-live="polite" data-state="pending">Loading reference catalog…</p>
 </section>
-<section class="controls">
+<section class="controls" id="anatomy-structures">
 <label for="dataset">Reference dataset</label><select id="dataset" disabled></select>
 <label for="layer">Anatomical system / model</label><select id="layer" disabled></select>
 <p id="scope" class="muted"></p><p id="size" class="muted"></p>
-<details id="coverage-details" hidden><summary>Coverage of this reference</summary><ul id="coverage-notes"></ul><p><a href="../human/anatomy-taxonomy.json">Exact structure membership and coverage audit</a> · <a href="../motion/">Inspect systems during motion</a></p></details>
+<details id="coverage-details" class="help-explain" data-help-key="anatomy-coverage" data-help-for="advanced" hidden><summary>Coverage of this reference</summary><ul id="coverage-notes"></ul><p><a href="../human/anatomy-taxonomy.json">Exact structure membership and coverage audit</a> · <a href="../motion/">Inspect systems during motion</a></p></details>
 <p><a id="attribution" hidden>Source and license</a> <a id="attribution2" hidden>Additional source</a> <a id="dataset-receipt" hidden>Qualification receipt</a></p>
 <details open id="inventory-panel"><summary>Named anatomical structures</summary><label for="search">Search this layer</label><input id="search" type="search" placeholder="e.g. femur, heart, FMA"><p id="count" class="muted"></p><ul id="inventory"></ul><button id="more" hidden>Show more</button></details>
 </section></div>

@@ -1,0 +1,33 @@
+name: Qualify component-first inverse profile synthesis
+on:
+  pull_request:
+    branches: [rdte/inverse-domain-20261129]
+    paths: ['experiments/inverse-component/**','.github/workflows/rdte-inverse-component.yml']
+permissions:
+  contents: read
+jobs:
+  component-bakeoff:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Execute observed-section experiment
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install numpy==2.2.6 scipy==1.15.3 scikit-image==0.25.2 Pillow==11.2.1
+          python experiments/inverse-component/component.py "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: inverse-component-profile-bakeoff
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error

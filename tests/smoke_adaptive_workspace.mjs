@@ -48,7 +48,10 @@ try{
   assert.equal(result.tabs,5,name+' inspector tab count');assert.equal(result.visible,1,name+' active inspector count');
   assert(result.scrollWidth<=result.clientWidth+2,name+' body overflow '+JSON.stringify(result));
   assert(result.stage.width>0&&result.stage.height>0);
-  if(mode==='expanded')assert(result.clips.x<result.viewer.x&&result.viewer.x<result.tools.x,'Desktop should have lateral zones');
+  if(mode==='expanded'){
+   assert(result.clips.x<result.viewer.x&&result.viewer.x<result.tools.x,'Desktop should have lateral zones');
+   assert(result.viewer.width>result.clientWidth*.44,'Widescreen source viewport is still narrowed by shared styles: '+JSON.stringify(result));
+  }
   if(mode==='medium')assert(result.viewer.x<result.tools.x&&result.clips.y>=result.viewer.y,'Laptop should have 2 panes and a clip row');
   if(mode==='compact')assert(result.viewer.y<result.clips.y&&result.clips.y<result.tools.y,'Compact should stack relevant panes');
   const tabs=await value("(()=>{const u=oneirifactWorkspace,s=motionStudio.state,source=s.selected.id,t=s.time;u.activatePane('body');const open=document.getElementById('human-morphology-editor').open;u.activatePane('score');const score=!document.getElementById('motion-language').hidden,b=document.getElementById('workspace-tab-score');b.focus();b.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));const arrow=document.activeElement.id;document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));const keyboard=u.getState().activePane;u.activatePane('activity');return {open,score,arrow,keyboard,unchanged:s.selected.id===source&&s.time===t};})()");
@@ -57,6 +60,9 @@ try{
   await value("document.getElementById('studio').scrollIntoView({behavior:'instant',block:'start'})");
   await shot(name+'-motion');
   if(mode==='expanded'){
+   const contrast=await value("(()=>{const node=document.getElementById('tool-column'),style=getComputedStyle(node),parse=c=>[...c.matchAll(/[0-9]+(?:\\.[0-9]+)?/g)].slice(0,3).map(x=>Number(x[0])/255),lum=c=>{const p=parse(c).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*p[0]+.7152*p[1]+.0722*p[2]},a=lum(style.color),b=lum(style.backgroundColor);return {foreground:style.color,background:style.backgroundColor,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};})()");
+   assert(contrast.ratio>=4.5,'Inspector color contrast must be readable: '+JSON.stringify(contrast));
+   checks.at(-1).contrast=contrast;
    const focused=await value("(()=>{const ui=oneirifactWorkspace,before=document.getElementById('viewer-column').getBoundingClientRect().width;ui.setFocus(true);const after=document.getElementById('viewer-column').getBoundingClientRect().width,hidden=getComputedStyle(document.getElementById('tool-column')).display==='none';ui.setFocus(false);return {before,after,hidden,restored:!ui.getState().focusViewer};})()");
    assert(focused.after>focused.before&&focused.hidden&&focused.restored,'Focus mode must enlarge stage and restore tools');
    checks.at(-1).focus=focused;

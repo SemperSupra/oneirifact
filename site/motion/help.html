@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;font:16px/1.55 system-ui,sans-serif;--line:color-mix(in srgb,CanvasText 28%,Canvas);--soft:color-mix(in srgb,CanvasText 6%,Canvas);--focus:#b57b34}
 *{box-sizing:border-box}
 body{margin:0;background:Canvas;color:CanvasText}
+.skip-guide{position:absolute;left:-999px;top:.5rem;padding:.4rem .7rem;background:Canvas;color:CanvasText}.skip-guide:focus{left:.75rem;z-index:10}
 header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem clamp(.8rem,3vw,2.2rem);border-bottom:1px solid var(--line);background:Canvas}
 header a{font-weight:700}
 a{color:LinkText;text-underline-offset:.2em}
@@ -39,7 +40,7 @@ footer{border-top:1px solid var(--line);padding:1rem 0;margin-top:2rem}
 </style>
 </head>
 <body>
-<a href="#start" style="position:absolute;left:-999px" onfocus="this.style.left='1rem'" onblur="this.style.left='-999px'">Skip to guide</a>
+<a class="skip-guide" href="#start">Skip to guide</a>
 <header><a href="./">Motion Studio</a><span>Guide · Research preview</span><a href="../">Oneirifact</a></header>
 <main id="start">
 <h1>Motion Studio user guide</h1>

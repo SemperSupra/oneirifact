@@ -39,6 +39,8 @@ try{
     assert.equal(state?.loaded,"true",JSON.stringify(state));
     assert.equal(state.rows,15);
     assert(state.scrollWidth <= width+3,"horizontal document overflow "+JSON.stringify(state));
+    const control=await val("(()=>{const input=document.getElementById('search').getBoundingClientRect();const panel=document.querySelector('.tools').closest('.panel').getBoundingClientRect();return {left:input.left,right:input.right,panelRight:panel.right}})()");
+    assert(control.right <= Math.min(width,control.panelRight-4),"search input escapes panel: "+JSON.stringify(control));
     let shot=await call("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
     const buffer=Buffer.from(shot.data,"base64"),sha256=createHash("sha256").update(buffer).digest("hex");
     await writeFile(join(out,"anatomy-coverage-"+name+".png"),buffer);

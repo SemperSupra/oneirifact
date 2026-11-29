@@ -139,6 +139,63 @@ function actorSample(model,rig,def,u,role,partner){
    const breathe=def.id==='swim-front-crawl'?pulse(phase,.55,.73,.94)*35:def.id==='swim-breaststroke'?pulse(phase,.24,.46,.65)*-15:def.id==='swim-butterfly'?pulse(phase,.35,.56,.72)*-12:0;
    b.localOffset('head',def.id==='swim-front-crawl'?[0,1,0]:[1,0,0],breathe);
    limits.push('Water surface is a reference only; buoyancy, forces, breathing clearance and stroke efficiency are not simulated.');
+ }else if(def.group==='Locomotion'){
+   // Kinematically coupled treadmill gait. Global path travel, COM/force and
+   // planted-foot contact remain separate unresolved constraints.
+   const run=def.id==='gait-run',jog=def.id==='gait-jog',pace=run?1:jog?.68:.40;
+   const stride=(run?.095:jog?.069:.046)*h,armSwing=(run?.15:jog?.11:.070)*h;
+   const rise=(run?.013:jog?.009:.005)*h;
+   root=[rig.root[0]+.004*h*Math.sin(cycle),rig.root[1]+rise*(1-Math.cos(2*cycle)),rig.root[2]+.006*h*Math.sin(cycle)];
+   bodyQ=ry(.016*Math.sin(cycle));b.root(root,bodyQ);
+   // Counter-rotating torso and head compensate pelvis yaw. Breathing is only
+   // a small skeletal respiratory proxy, not diaphragm or organ inflation.
+   const breath=Math.sin(cycle),counter=Math.sin(cycle+.45);
+   for(const [bone,worldAxis,degree] of [['spine02',[0,0,1],.7*pace*counter],['spine04',[0,1,0],-1.7*pace*counter],['spine05',[1,0,0],.65*breath],['neck02',[0,1,0],.5*pace*counter],['head',[0,1,0],-1.1*pace*counter],['head',[1,0,0],.45*breath]])if(rig.byName.has(bone))b.localOffset(bone,worldAxis,degree);
+   for(const [side,sign,phaseOffset] of [['L',1,0],['R',-1,Math.PI]]){
+     const step=Math.sin(cycle+phaseOffset),swing=Math.max(0,step),rest=transform(rig.feet[side].ankle);
+     const intended=[rest[0]+sign*.006*h,rig.feet[side].ankle[1]+swing*(run?.038:jog?.029:.018)*h,rest[2]+stride*Math.cos(cycle+phaseOffset)];
+     const hip=b.position('upperleg01.'+side),knee=b.position('lowerleg01.'+side),ankle=b.position('foot.'+side);
+     const lengthLimit=.985*(length(sub(hip,knee))+length(sub(knee,ankle)));
+     const delta=sub(intended,hip),distance=length(delta),target=distance>lengthLimit?add(hip,mul(delta,lengthLimit/distance)):intended;
+     leg(side,target,add(hip,rotate(bodyQ,[sign*.10*h,-.16*h,.17*h])));
+     b.setWorld('foot.'+side,qm(bodyQ,rig.q('foot.'+side)));
+     if(swing<.025)contacts.push({actorIndex:rig.index,side,region:'foot',target,kind:'FOOT_PLANT_INTENT',reaction_force:'NOT_SIMULATED'});
+     const shoulder=b.position('upperarm01.'+side),handTarget=add(shoulder,rotate(bodyQ,[sign*.063*h,-Math.min(.78*rig.armLengths[side],.34*h),-sign*armSwing*step]));
+     const elbowPole=add(shoulder,rotate(bodyQ,[sign*.21*h,-.13*h,.16*h]));
+     // Lateral target places thumbs outside the pelvis/thigh envelope;
+     // independent actual-surface crossing must still qualify the result.
+     arm(side,handTarget,elbowPole,rotate(bodyQ,[0,-1,0]),rotate(bodyQ,[sign,0,0]),'relaxed');
+   }
+   limits.push('Authored whole-body gait is in place. No force-ground reaction, flight dynamics, path travel or continuously qualified thumb/pelvis separation.');
+ }else if(def.group==='Hygiene'){
+   // No posterior approach: +Z is the source body's anterior/chest side.
+   // Each stage returns to a neutral arm target at its boundaries. The
+   // composite reuses the same scalp/face/upper/lower primitives.
+   const stages=['scalp','face','upper','lower'],sequence=def.id==='shower-sequence';
+   const section=sequence?Math.min(3,Math.floor(phase*4)):0;
+   const stage=sequence?stages[section]:def.id.slice('shower-'.length);
+   const within=sequence?phase*4-section:phase;
+   const reach=Math.sin(Math.PI*within)**2,sweep=Math.sin(4*Math.PI*within)*reach;
+   root=rig.root.slice();root[0]+=.003*h*Math.sin(cycle);bodyQ=ry(.01*Math.sin(cycle));b.root(root,bodyQ);
+   const breathing=Math.sin(cycle);
+   for(const [bone,worldAxis,angle] of [['spine03',[1,0,0],stage==='lower'?9*reach:.8*breathing],['spine05',[1,0,0],.55*breathing],['neck02',[0,1,0],.45*Math.sin(cycle)],['head',[1,0,0],stage==='face'?-1.5*reach:.4*breathing]])if(rig.byName.has(bone))b.localOffset(bone,worldAxis,angle);
+   const head=b.position('head'),upper=b.position('spine04'),pelvis=b.position('pelvis.L'),front=[0,0,1];
+   for(const [side,sign] of [['L',1],['R',-1]]){
+     const shoulder=b.position('upperarm01.'+side);
+     const neutral=add(shoulder,rotate(bodyQ,[sign*.060*h,-Math.min(.77*rig.armLengths[side],.33*h),.085*h]));
+     let mark;
+     if(stage==='face')mark=[sign*(.070+.010*sweep)*h,head[1]+(.020+.016*sweep)*h,head[2]+.16*h];
+     else if(stage==='scalp')mark=[sign*(.080+.016*sweep)*h,head[1]+(.128+.012*sweep)*h,head[2]+.135*h];
+     else if(stage==='upper')mark=[sign*(.090+.020*sweep)*h,upper[1]-.055*h,upper[2]+.17*h];
+     else mark=[sign*(.112+.013*sweep)*h,pelvis[1]-.16*h,pelvis[2]+.18*h];
+     // Keep the approach anterior and reserve a nonzero authored skin gap.
+     mark[2]=Math.max(mark[2],shoulder[2]+.10*h);
+     const target=mix(neutral,mark,reach),pole=add(shoulder,rotate(bodyQ,[sign*.19*h,-.07*h,.23*h]));
+     const normal=rotate(bodyQ,[sign*(1-reach),0,-reach]),forward=rotate(bodyQ,[0,stage==='lower'?-1:1,0]);
+     arm(side,target,pole,forward,normal,'wash');
+     if(reach>.7)contacts.push({actorIndex:rig.index,side,region:stage==='scalp'?'scalp':stage==='face'?'face':stage==='upper'?'upper torso':'anterior lower torso',target,normal:front,kind:'WASH_PROXIMITY_INTENT',physical_contact:'NOT_ESTABLISHED'});
+   }
+   limits.push('Washing uses anterior reach and separate named head/body targets; scalp/face/torso skin contact, pressure, hair and water are not physically simulated.');
  }else{
    check(partner,'This activity needs two independently bound source actors');const minH=Math.min(h,partner.height),distance=(def.id==='partner-counterbalance'?.46:.52)*Math.max(h,partner.height),yaw=role===0?0:Math.PI,sign=role===0?-1:1;bodyQ=ry(yaw);root=[0,rig.root[1],sign*distance/2];let meet=window(u,.03,.25)*(1-window(u,.65,.90)),squat=0;
    if(def.id==='partner-mirror-dance'){root[0]=(role===0?1:-1)*.10*minH*Math.sin(2*cycle);root[2]+=sign*.10*minH;squat=.025*h*(1-Math.cos(2*cycle));meet=0}

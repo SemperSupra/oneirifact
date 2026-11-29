@@ -1,0 +1,16 @@
+/* R264 shared viewer controls: native buttons and disclosures, honest state.
+ * Includes no model/scene/recipe or simulation changes.
+ */
+.panel-workspace-bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:.4rem .6rem;flex-wrap:wrap;padding:.45rem .65rem;margin:.4rem 0 .7rem;background:var(--surface,Canvas);color:var(--ink,CanvasText);border:1px solid var(--line,#7777);border-radius:.65rem}
+.panel-workspace-bar button,.panel-workspace-bar a{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:44px;padding:.4rem .65rem;font-size:.85rem;font-weight:600;border:1px solid var(--line,#7777);border-radius:.45rem;white-space:nowrap;color:inherit;background:var(--surface,Canvas);text-decoration:none}
+.panel-workspace-bar a{color:LinkText}
+.panel-workspace-bar button[aria-expanded=true],.panel-workspace-bar button[aria-pressed=true]{outline:2px solid var(--accent,CanvasText);outline-offset:-3px}
+.panel-workspace-bar button[aria-expanded=false]{border-style:dashed}
+.panel-workspace-bar button:hover,.panel-workspace-bar a:hover{filter:brightness(.95)}
+.panel-workspace-bar .panel-help-label{margin-left:auto;font-size:.8rem;font-weight:650;opacity:.8}
+.panel-workspace-bar :focus-visible,.help-explain>summary:focus-visible{outline:3px solid var(--focus,Highlight);outline-offset:2px}
+details.help-explain{border:1px solid var(--line,#7777);border-radius:.5rem;padding:0 .55rem;margin:.45rem 0;background:var(--surface,Canvas);color:var(--ink,CanvasText)}
+details.help-explain>summary{cursor:pointer;min-height:42px;display:flex;align-items:center;font-size:.86rem;font-weight:600;padding:.3rem .2rem}
+details.help-explain p{font-size:.86rem;line-height:1.5;margin:.3rem 0 .7rem;max-width:80ch}
+@media(max-width:520px){.panel-workspace-bar{gap:.35rem;padding:.4rem}.panel-workspace-bar .panel-help-label{flex-basis:100%;margin:0}.panel-workspace-bar button,.panel-workspace-bar a{font-size:.76rem;padding:.4rem .5rem}}
+@media(prefers-reduced-motion:reduce){.panel-workspace-bar{scroll-behavior:auto}}

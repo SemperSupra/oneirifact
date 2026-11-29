@@ -1,0 +1,107 @@
+{
+  "schema": "oneirifact.public-audience-capabilities/v1",
+  "scope": "PUBLIC_RESEARCH_PREVIEW",
+  "audiences": [
+    "human",
+    "automation",
+    "agent"
+  ],
+  "product_tiers": [
+    {
+      "id": "browser-pwa-spa",
+      "status": "AVAILABLE_RESEARCH_PREVIEW",
+      "surfaces": [
+        "motion/",
+        "morph/",
+        "anatomy/",
+        "construction/"
+      ],
+      "backend": "STATIC_ASSETS_AND_BROWSER_ONLY"
+    },
+    {
+      "id": "native-mobile",
+      "status": "NOT_RELEASED",
+      "surfaces": []
+    },
+    {
+      "id": "native-desktop",
+      "status": "NOT_RELEASED",
+      "surfaces": []
+    },
+    {
+      "id": "optional-backend",
+      "status": "NOT_RELEASED_AS_PRODUCT",
+      "note": "No backend subscription or cloud execution is implied by this site"
+    }
+  ],
+  "browser_interfaces": [
+    {
+      "id": "construction",
+      "url": "construction/",
+      "human": "AVAILABLE",
+      "automation": "EXPERIMENTAL_BROWSER_ONLY",
+      "agent": "SCHEMA_REVIEW_AVAILABLE",
+      "js_object": "window.constructionWorkbench",
+      "machine_contract": "construction/request.schema.json",
+      "revision": "LOCAL_PREVIEW_REVISION"
+    },
+    {
+      "id": "body-shape",
+      "url": "morph/",
+      "human": "AVAILABLE",
+      "automation": "EXPERIMENTAL_BROWSER_ONLY",
+      "agent": "NO_MCP",
+      "js_object": "window.bodyShapeStudio",
+      "machine_contract": null,
+      "revision": "NO_SHARED_REVISION"
+    },
+    {
+      "id": "motion",
+      "url": "motion/",
+      "human": "AVAILABLE",
+      "automation": "EXPERIMENTAL_BROWSER_ONLY",
+      "agent": "NO_MCP",
+      "js_object": "window.motionStudio",
+      "machine_contract": null,
+      "revision": "NO_SHARED_REVISION"
+    },
+    {
+      "id": "motion-language",
+      "url": "motion/#motion-language",
+      "human": "SEMANTIC_SCORE_ONLY",
+      "automation": "EXPERIMENTAL_BROWSER_ONLY",
+      "agent": "TYPED_MODULE_ONLY",
+      "js_object": "window.oneirifactMotionLanguage",
+      "machine_contract": null,
+      "revision": "NO_SHARED_REVISION"
+    },
+    {
+      "id": "anatomy",
+      "url": "anatomy/",
+      "human": "AVAILABLE",
+      "automation": "DOM_BASED_ONLY",
+      "agent": "NO_MCP",
+      "js_object": null,
+      "machine_contract": null,
+      "revision": "NO_SHARED_REVISION"
+    }
+  ],
+  "operation_semantics": {
+    "browser_local": "PAGE_STATE_ONLY",
+    "multi_actor_concurrency": "NOT_IMPLEMENTED",
+    "idempotent_shared_core": "NOT_IMPLEMENTED_FOR_ALL_PAGES",
+    "cli": "NOT_PROVIDED_BY_PUBLIC_SITE",
+    "api": "NOT_PROVIDED_BY_PUBLIC_SITE",
+    "mcp": "NOT_PROVIDED_BY_PUBLIC_SITE",
+    "privileged_filesystem": "UNAVAILABLE_FROM_BROWSER",
+    "long_running_tasks": "NOT_PROVIDED_BY_PUBLIC_SITE"
+  },
+  "scientific_gates": {
+    "anatomical_completeness": "HELD",
+    "continuous_surface_contact": "NOT_ACCEPTED",
+    "tissue_organ_physics": "NOT_SIMULATED",
+    "motion_technique": "NOT_ACCEPTED"
+  },
+  "capability_detection": "Feature and viewport probes are client-side; public research browser support must not be confused with native platform availability.",
+  "source": "SemperSupra/oneirifact public source and pinned released data"
+}

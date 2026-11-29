@@ -46,7 +46,7 @@ export function createViewerExperience({doc,win,storage,studio,activePane,setFoc
  const guards=new WeakMap();
  let panels=parsePanelState(read(storage,PANEL_STATE_KEY));
  let explanation=parseExplanationState(read(storage,HELP_STATE_KEY),keys);
- let journey='watch';
+ let journey='overview';
  const expose=()=>{
   const focus=isFocused();
   studio.classList.toggle('library-collapsed',!panels.library);
@@ -78,6 +78,7 @@ export function createViewerExperience({doc,win,storage,studio,activePane,setFoc
  }
  function updateExplanationButtons(){
   for(const [mode,button]of Object.entries(explanationButtons))button.setAttribute('aria-pressed',String(explanation.mode===mode));
+  const count=doc.getElementById('help-state-count');if(count){const n=explanations.filter(d=>d.open).length;count.textContent=n+' of '+explanations.length+' shown'+(explanation.mode==='custom'?' · Selected':'');}
  }
  function applyOpen(detail,opened){
   if(detail.open===opened)return;

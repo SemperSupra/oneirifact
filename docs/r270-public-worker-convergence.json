@@ -1,0 +1,22 @@
+{
+  "schema": "oneirifact.r270.public-worker-convergence/v1",
+  "base_main": "074e7c74c41b17ce268b1bad8868b551f75866a5",
+  "donor_head": "fc3722c52bd0a5bc568ba712d7385ee3d8d1c3cd",
+  "donor_source_file": "experiments/tier-matrix/cmd/tierworker/main.go",
+  "donor_source_blob": "86d3e2a518201339fb5bb3185aece534a022f6fb",
+  "donor_workflow_blob": "765bb4e961c9cf1dc49dac4eacc63d8461cfe5b3",
+  "source_admission": "ORIGINAL_PUBLIC_SAFE_ONLY",
+  "current_workflow_overrides": [
+    "pull_request exact-head independent qualification",
+    "same-repo source boundary",
+    "head-specific checkout/receipt"
+  ],
+  "gates": {
+    "actual_public_job": "NOT_RUN_ON_INTEGRATED_HEAD",
+    "independent_provenance": "PENDING",
+    "protected_foundry": "NOT_INCLUDED",
+    "remote_daemon": "NOT_INCLUDED",
+    "physical_simulation": "NOT_IMPLEMENTED"
+  },
+  "donor_evidence": "https://github.com/SemperSupra/oneirifact-private/issues/236#issuecomment-7255843937"
+}

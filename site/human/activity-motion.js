@@ -67,7 +67,29 @@ function poseBuilder(model,rig){
  const root=(p,q)=>{const node=rig.n('root');values[node].translation=p;values[node].rotation=qm(q,rig.q('root'));fk()};
  const aim=(name,end,target)=>{const delta=between(sub(position(end),position(name)),sub(target,position(name)));setWorld(name,qm(delta,rotation(name)))};
  function limb(part,side,target,pole){const a=(part==='arm'?'upperarm01.':'upperleg01.')+side,b=(part==='arm'?'lowerarm01.':'lowerleg01.')+side,c=(part==='arm'?'wrist.':'foot.')+side,A=position(a),B=position(b),C=position(c),l1=length(sub(B,A)),l2=length(sub(C,B)),delta=sub(target,A),distance=length(delta),d=clamp(distance,Math.abs(l1-l2)+1e-5,l1+l2-1e-5),axis=unit(delta),poleAxis=sub(sub(pole,A),mul(axis,dot(sub(pole,A),axis))),perp=length(poleAxis)>1e-8?unit(poleAxis):unit(cross(axis,Math.abs(axis[0])<.9?[1,0,0]:[0,1,0])),along=(l1*l1-l2*l2+d*d)/(2*d),elbow=add(add(A,mul(axis,along)),mul(perp,Math.sqrt(Math.max(0,l1*l1-along*along))));const endpoint=add(A,mul(axis,d)),sourceUpper=sub(rig.p(b),rig.p(a)),sourceLower=sub(rig.p(c),rig.p(b)),rawSourceNormal=cross(sourceUpper,sourceLower),sourceNormal=length(rawSourceNormal)>1e-7?unit(rawSourceNormal):unit(cross(sourceUpper,[1,0,0])),targetNormal=unit(cross(sub(elbow,A),sub(endpoint,elbow)));setWorld(a,qm(frameRotation(sourceUpper,sourceNormal,sub(elbow,A),targetNormal),rig.q(a)));setWorld(b,qm(frameRotation(sourceLower,sourceNormal,sub(endpoint,elbow),targetNormal),rig.q(b)));return {target,actual:position(c),unreachable:Math.abs(distance-d)>1e-4,residual:length(sub(position(c),target)),joint:b,pole};}
- function hand(side,forward,normal){const h=rig.hands[side],delta=frameRotation(h.forward,h.normal,forward,normal),desired=qm(delta,rig.q('wrist.'+side));setWorld('wrist.'+side,desired);return {normal:rotate(delta,h.normal),forward:rotate(delta,h.forward),sourceNormal:h.normal,sourceForward:h.forward}}
+ function hand(side,forward,normal,{redistributeForearmTwist=false}={}){
+  const h=rig.hands[side],delta=frameRotation(h.forward,h.normal,forward,normal),desired=qm(delta,rig.q('wrist.'+side));
+  if(redistributeForearmTwist){
+   // Wrist twist is not a single-point hinge. Split axial rotation into the
+   // distal forearm while preserving the exact requested world palm frame.
+   // This is a kinematic skinning improvement, NOT soft-tissue mechanics.
+   const forearm='lowerarm01.'+side,wrist='wrist.'+side;
+   const axisWorld=unit(sub(position(wrist),position(forearm)));
+   let difference=qn(qm(desired,qi(rotation(wrist))));
+   if(difference[3]<0)difference=mul(difference,-1);
+   const axial=dot(difference.slice(0,3),axisWorld),projected=[...mul(axisWorld,axial),difference[3]];
+   if(length(projected)>1e-6){
+    const half=slerp(identity,qn(projected),.50);
+    const before=position(wrist);
+    setWorld(forearm,qm(half,rotation(forearm)));
+    // An axial rotation should not translate the wrist endpoint; refuse a
+    // geometry-dependent proxy rather than silently changing support contact.
+    check(length(sub(before,position(wrist)))<.0001,'Forearm twist displaced wrist support target');
+   }
+  }
+  setWorld('wrist.'+side,desired);
+  return {normal:rotate(delta,h.normal),forward:rotate(delta,h.forward),sourceNormal:h.normal,sourceForward:h.forward};
+ }
  const localOffset=(name,worldAxis,degrees)=>{const j=rig.n(name),rest=rig.restWorld.get(j),a=[0,1,2].map(c=>dot(Array.from(rest.subarray(c*4,c*4+3)),worldAxis));values[j].rotation=qm(model.rest[j].rotation,axis(a,degrees*Math.PI/180));refresh(j)};
  function fingers(side,kind){
    if(kind==='open'){for(let f=1;f<=5;f++)for(let s=1;s<=3;s++){const node=rig.n(`finger${f}-${s}.${side}`);values[node].rotation=Array.from(model.rest[node].rotation)}fk();return}
@@ -90,7 +112,7 @@ function flattenFingers(rig,b,side,forward,normal){const sign=side==='L'?1:-1;fo
 function actorSample(model,rig,def,u,role,partner){
  const b=poseBuilder(model,rig),h=rig.height,phase=((u%1)+1)%1,cycle=2*Math.PI*phase,contacts=[],limits=[],hands={},limbs=[];let bodyQ=identity,root=rig.root.slice(),water=null;
  const transform=p=>add(root,rotate(bodyQ,sub(p,rig.root))),wp=(x,y,z)=>add(root,rotate(bodyQ,[x*h,y*h,z*h]));
- const arm=(side,target,pole,forward,normal,kind='open')=>{limbs.push({part:'arm',side,...b.limb('arm',side,target,pole)});if(def.group==='Swimming'){const delta=qm(b.rotation('lowerarm01.'+side),qi(rig.q('lowerarm01.'+side))),neutralForward=rotate(delta,rig.hands[side].forward),neutralNormal=rotate(delta,rig.hands[side].normal);forward=unit(mix(neutralForward,unit(forward),.20));normal=unit(mix(neutralNormal,unit(normal),.25))}else if(def.group==='Partners'){const forearm=unit(sub(b.position('wrist.'+side),b.position('lowerarm01.'+side))),requested=unit(forward),cos=clamp(dot(forearm,requested),-1,1),maximum=.95;if(cos<Math.cos(maximum)){const perpendicular=sub(requested,mul(forearm,cos)),fallback=rotate(bodyQ,[side==='L'?1:-1,0,0]),bounded=add(mul(forearm,Math.cos(maximum)),mul(unit(length(perpendicular)>1e-8?perpendicular:cross(forearm,fallback)),Math.sin(maximum))),adjust=between(requested,bounded);forward=bounded;normal=rotate(adjust,normal)}}hands[side]=b.hand(side,forward,normal);b.fingers(side,kind)};
+ const arm=(side,target,pole,forward,normal,kind='open')=>{limbs.push({part:'arm',side,...b.limb('arm',side,target,pole)});if(def.group==='Swimming'){const delta=qm(b.rotation('lowerarm01.'+side),qi(rig.q('lowerarm01.'+side))),neutralForward=rotate(delta,rig.hands[side].forward),neutralNormal=rotate(delta,rig.hands[side].normal);forward=unit(mix(neutralForward,unit(forward),.20));normal=unit(mix(neutralNormal,unit(normal),.25))}else if(def.group==='Partners'){const forearm=unit(sub(b.position('wrist.'+side),b.position('lowerarm01.'+side))),requested=unit(forward),cos=clamp(dot(forearm,requested),-1,1),maximum=.95;if(cos<Math.cos(maximum)){const perpendicular=sub(requested,mul(forearm,cos)),fallback=rotate(bodyQ,[side==='L'?1:-1,0,0]),bounded=add(mul(forearm,Math.cos(maximum)),mul(unit(length(perpendicular)>1e-8?perpendicular:cross(forearm,fallback)),Math.sin(maximum))),adjust=between(requested,bounded);forward=bounded;normal=rotate(adjust,normal)}}hands[side]=b.hand(side,forward,normal,{redistributeForearmTwist:def.group==='Support'});b.fingers(side,kind)};
  const leg=(side,target,pole)=>limbs.push({part:'leg',side,...b.limb('leg',side,target,pole)});
  if(def.group==='Support'){
    const incline=(2+11*(.5+.5*Math.cos(cycle)))*Math.PI/180;bodyQ=rx(Math.PI/2-incline);
@@ -99,7 +121,7 @@ function actorSample(model,rig,def,u,role,partner){
    for(const [side,sign]of [['L',1],['R',-1]]){
      const normal=grip==='fist'?[-sign,0,0]:grip==='tips'?[0,-.848,-.53]:[0,-1,0],forward=grip==='fist'?[0,-1,0]:grip==='tips'?[0,-.53,.848]:[0,0,1];const palmTarget=[sign*.125*h,.010*h,.25*h],handQ=frameRotation(rig.hands[side].forward,rig.hands[side].normal,forward,normal),offset=rotate(handQ,rig.hands[side].palmOffset);let wristTarget=sub(palmTarget,offset);
      if(grip==='fist')wristTarget=[palmTarget[0],.070*h,palmTarget[2]-.015*h];if(grip==='tips')wristTarget=[palmTarget[0],.058*h,palmTarget[2]-.018*h];
-     const pole=[sign*.16*h,.45*h,.23*h];arm(side,wristTarget,pole,forward,normal,grip);if(grip==='open')flattenFingers(rig,b,side,forward,normal);for(let fit=0;fit<2;fit++){const dy=.002*h-regionFloor(rig,b,side);wristTarget[1]+=dy;limbs.push({part:'arm',side,...b.limb('arm',side,wristTarget,pole)});b.hand(side,forward,normal);b.fingers(side,grip);if(grip==='open')flattenFingers(rig,b,side,forward,normal)}
+     const pole=[sign*.16*h,.45*h,.23*h];arm(side,wristTarget,pole,forward,normal,grip);if(grip==='open')flattenFingers(rig,b,side,forward,normal);for(let fit=0;fit<2;fit++){const dy=.002*h-regionFloor(rig,b,side);wristTarget[1]+=dy;limbs.push({part:'arm',side,...b.limb('arm',side,wristTarget,pole)});b.hand(side,forward,normal,{redistributeForearmTwist:true});b.fingers(side,grip);if(grip==='open')flattenFingers(rig,b,side,forward,normal)}
      b.setWorld('foot.'+side,qm(footQ,rig.q('foot.'+side)));
      for(let t=1;t<=5;t++)b.setWorld(`toe${t}-1.${side}`,rig.q(`toe${t}-1.${side}`));
      contacts.push({actorIndex:rig.index,region:grip==='fist'?'knuckles':grip==='tips'?'fingertips':'palm',side,target:palmTarget,normal:[0,-1,0],palmNormal:normal,kind:'SUPPORT_INTENT'},{actorIndex:rig.index,region:'toe-pad',side,target:b.position('toe2-1.'+side),normal:[0,-1,0],kind:'SUPPORT_INTENT'});

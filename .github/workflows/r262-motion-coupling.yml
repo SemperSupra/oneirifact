@@ -40,3 +40,29 @@ jobs:
           path: ${{ runner.temp }}/r262-*.json
           if-no-files-found: warn
           retention-days: 30
+  visual-review:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          persist-credentials: false
+      - name: Restore original public motion GLBs
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          python3 gallery/restore_motion_release.py
+      - name: Export actual full-weight current source clips and render visual frames
+        run: |
+          set -euo pipefail
+          node --check tests/r262_render_review.mjs
+          node tests/r262_render_review.mjs site "$RUNNER_TEMP/r262-rendered"
+      - name: Retain actual editable GLB and screenshots, even if tests fail
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r262-fullweight-rendered-review
+          path: ${{ runner.temp }}/r262-rendered/**
+          retention-days: 30
+          if-no-files-found: warn

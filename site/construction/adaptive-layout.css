@@ -23,3 +23,13 @@
 @media (hover:none) and (pointer:coarse){
  .workbench button,.workbench select,.workbench input{min-height:44px}
 }
+
+/* The legacy mobile rule hid Motion and Anatomy links entirely. Keep cross-tool
+ * navigation available in a second header row instead of removing features. */
+@media(max-width:760px){
+ .topbar{display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem;align-items:center;padding-block:.65rem}
+ .topbar nav{display:flex;grid-row:2;gap:.5rem;justify-content:flex-start;flex-wrap:wrap;width:100%}
+ .topbar nav>a{display:inline-flex;align-items:center;min-height:44px;padding:.35rem .5rem}
+ .topbar nav .theme{margin-left:auto}
+ .topbar nav .theme select{min-height:44px}
+}

@@ -219,7 +219,10 @@ function actorSample(model,rig,def,u,role,partner,settings={}){
      // Keep the approach anterior and reserve a nonzero authored skin gap.
      mark[2]=Math.max(mark[2],shoulder[2]+.10*h);
      const intended=mix(neutral,mark,reach),elbow=b.position('lowerarm01.'+side),wrist=b.position('wrist.'+side),extension=sub(intended,shoulder),distance=length(extension),shortest=Math.abs(length(sub(elbow,shoulder))-length(sub(wrist,elbow)))+.002,longest=length(sub(elbow,shoulder))+length(sub(wrist,elbow))-.002,target=add(shoulder,mul(unit(extension),clamp(distance,shortest,longest))),pole=add(shoulder,rotate(bodyQ,[sign*.19*h,-.07*h,.23*h]));
-     const normal=rotate(bodyQ,[sign*(1-reach),0,-reach]),forward=rotate(bodyQ,[0,stage==='lower'?-1:1,0]);
+     // All wash stages have the same neutral hand frame when reach=0.
+     // Avoid a 180-degree wrist flip at the composed upper->lower boundary;
+     // for lower wash rotate the hand forward smoothly through anterior as reach grows.
+     const normal=rotate(bodyQ,[sign*(1-reach),0,-reach]),forward=rotate(bodyQ,stage==='lower'?[0,Math.cos(Math.PI*reach),Math.sin(Math.PI*reach)]:[0,1,0]);
      arm(side,target,pole,forward,normal,'wash');
      if(reach>.7)contacts.push({actorIndex:rig.index,side,region:stage==='scalp'?'scalp':stage==='face'?'face':stage==='upper'?'upper torso':'anterior lower torso',target,normal:front,kind:'WASH_PROXIMITY_INTENT',physical_contact:'NOT_ESTABLISHED'});
    }

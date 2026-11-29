@@ -28,7 +28,7 @@ for(const fixture of ['r245-male185flat','r245-female155flat']){
  for(const entry of ACTIVITY_CATALOG.filter(a=>a.participants===1)){
    const result=appendActivityClip(m,entry.id,{fps:12}),clip=result.animation;let minY=Infinity,maxHandNormalError=0,geometrySamples=0;
    assert(result.receipt.target_evaluation.max_target_residual_m<1e-6,'Actual two-segment endpoint must reach the current-morphology target');
-   assert(result.receipt.target_evaluation.max_adjacent_quaternion_step_rad<1.4,'Reject reproduced near-antipodal arm/forearm flips; this numerical screen is not a physiological limit');
+   assert(result.receipt.target_evaluation.max_adjacent_quaternion_step_rad<1.4,`Reject near-antipodal arm/forearm flip: ${fixture}/${entry.id}/${result.receipt.target_evaluation.max_adjacent_quaternion_step_rad} rad; this numerical screen is not a physiological limit`);
    for(const track of clip.tracks){assert(track.values.every(Number.isFinite));if(track.path==='rotation')for(let i=0;i<track.values.length;i+=4)assert(Math.abs(Math.hypot(...track.values.subarray(i,i+4))-1)<1e-6);const first=Array.from(track.values.subarray(0,track.width)),last=Array.from(track.values.subarray(-track.width));if(track.path==='rotation')assert(Math.abs(dot(first,last))>1-1e-6,'Quaternion antipodes represent the same loop pose');else assert.deepEqual(first,last,'Generated cycle must return to the same first position');}
    const samples=entry.group==='Support'?17:9;
    for(let j=0;j<samples;j++){

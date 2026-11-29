@@ -136,3 +136,22 @@ html[data-human-route=motion] .tool-column :is(select,input,button){color:var(--
 @media(max-width:1049px),(max-height:639px){
  html[data-human-route=motion] main{padding-inline:clamp(.7rem,3vw,1.4rem)}
 }
+
+/* Current-first review uses one-line shortcuts, not a second full page before
+ * the viewer. Long explanation remains keyboard/screen-reader discoverable. */
+.current-review .review-explainer{margin:.4rem 0}
+.current-review .review-explainer>summary{cursor:pointer;font-size:.85rem;font-weight:600;min-height:36px;display:flex;align-items:center}
+.current-review .review-explainer p{max-width:80ch;margin:.45rem 0}
+@media(max-width:1049px),(max-height:639px){
+ html[data-human-route=motion] .intro{padding:.65rem 0 .4rem;gap:.5rem}
+ html[data-human-route=motion] .intro h1{font-size:clamp(1.8rem,6vw,2.8rem);line-height:1.12;margin:.1rem 0}
+ html[data-human-route=motion] .intro .lede{font-size:.88rem;line-height:1.35;margin:.25rem 0}
+ html[data-human-route=motion] .intro-note{font-size:.8rem;max-width:none}
+ html[data-human-route=motion] .intro-note .quiet{margin:.15rem 0}
+ html[data-human-route=motion] .current-review{margin-bottom:.5rem;padding:.45rem .65rem}
+ html[data-human-route=motion] .current-review h2{font-size:1rem;line-height:1.25;margin:.2rem 0}
+ html[data-human-route=motion] .current-review .eyebrow{margin:.1rem 0;font-size:.65rem}
+ html[data-human-route=motion] .current-review .quiet.small{font-size:.75rem;line-height:1.4;margin:.3rem 0}
+ html[data-human-route=motion] .review-actions{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scroll-snap-type:x proximity;margin:.3rem 0;gap:.4rem;padding-bottom:.25rem}
+ html[data-human-route=motion] .review-actions a{flex:none;white-space:nowrap;min-height:40px;padding:.45rem .65rem;scroll-snap-align:start}
+}

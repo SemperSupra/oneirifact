@@ -35,3 +35,22 @@
 @media(max-width:700px){.score-controls{grid-template-columns:1fr 1fr}.current-review{padding:1rem}.score-scroll{max-height:13rem}}
 
 .surface-review{margin:1.5rem 0;padding:1.2rem;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.surface-table-wrap{max-width:100%;overflow:auto}.surface-review table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.surface-review th,.surface-review td{padding:.45rem .65rem;text-align:left;border-bottom:1px solid var(--line)}.surface-review th{font-size:.8rem}.surface-seek{padding:.35rem .6rem;white-space:nowrap}
+
+/* R260 review workspace: widescreen stage, collapsible clip drawer, compact introduction. */
+@media (min-width: 1500px) {
+  .topbar, main {max-width: min(96vw, 2200px);}
+  .intro {padding: 1.25rem 0 1rem;gap: 1.5rem;}
+  .intro h1 {font-size: clamp(2rem, 3vw, 3.4rem);margin-bottom: .4rem;}
+  .intro-note {max-width: 50rem;}
+  .studio {grid-template-columns: minmax(0,1fr) minmax(250px, 19%);}
+  .stage {aspect-ratio: 16 / 9;max-height: min(78vh, 980px);}
+  .clip-list {max-height: min(68vh, 850px);}
+  .current-review {max-width: none;padding: .85rem 1.1rem;}
+}
+.panel-toggle {width:100%;text-align:left;margin-bottom:.7rem;min-height:40px;background:transparent;border:1px solid var(--line);}
+.panel-toggle:hover {border-color:var(--accent);}
+.studio[data-clips-collapsed="true"] {grid-template-columns: minmax(0,1fr) 12rem;}
+.studio[data-clips-collapsed="true"] .clip-panel {padding:.7rem;}
+.studio[data-clips-collapsed="true"] #motion-clip-content {display:none;}
+.studio[data-clips-collapsed="true"] .stage {max-height:min(82vh,1050px);}
+@media (max-width: 1000px) {.studio[data-clips-collapsed="true"] {grid-template-columns:1fr;}.studio[data-clips-collapsed="true"] .clip-panel {border-left:0;border-top:1px solid var(--line);}}

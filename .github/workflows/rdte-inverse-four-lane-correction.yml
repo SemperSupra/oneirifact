@@ -1,0 +1,70 @@
+name: Qualify viewer and video corrective workcells
+on:
+  pull_request:
+    branches: [rdte/inverse-four-lane-20261129]
+    paths: ['experiments/inverse-four-lane/**','.github/workflows/rdte-inverse-four-lane-correction.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bounded:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        lane: [viewer, video]
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Acquire previously admitted public artifacts only
+        if: matrix.lane == 'viewer' || matrix.lane == 'geometry'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/inputs"
+          cd "$RUNNER_TEMP/inputs"
+          if [ "$LANE" = viewer ]; then
+            ids="15229628907 15255097477 15302009823 15304310849 15304858339 15305846098 15230145946 15229781019 15228548803 15228334677"
+          else
+            ids="15229781019"
+          fi
+          for id in $ids; do
+            gh api "repos/SemperSupra/oneirifact/actions/artifacts/$id/zip" > "$id.zip"
+          done
+      - name: Run independent bounded lane
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/result" "$RUNNER_TEMP/inputs"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install numpy==2.2.6 scipy==1.15.3 scikit-image==0.25.2 Pillow==11.2.1 trimesh==4.6.8
+          if [ "$LANE" = viewer ]; then
+            pip install playwright==1.51.0
+            python experiments/inverse-four-lane/viewer.py "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/result"
+            python experiments/inverse-four-lane/browser_test.py "$RUNNER_TEMP/result"
+          else
+            if [ "$LANE" = video ]; then
+              pip install imageio-ffmpeg==0.6.0
+              ln -s "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/venv/bin/ffmpeg"
+              ffmpeg -version | head -n 1
+            fi
+            python experiments/inverse-four-lane/recover.py "$LANE" "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/result"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: inverse-four-lane-${{ matrix.lane }}
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error

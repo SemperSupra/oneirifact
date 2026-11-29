@@ -53,3 +53,28 @@ test('style is distinct from real mass and physically simulated force',()=>{
  assert.equal(graceful.coverage.constraints,'NOT_SOLVED');
  assert(PRIMITIVES.anatomy.includes('tissue-solve'));
 });
+
+test('static preflight rejects exponential empty repeats before allocating work',()=>{
+ const tiny=phrase('empty',.001);
+ const explosive=repeat(16,repeat(16,repeat(16,repeat(16,tiny))));
+ assert.throws(()=>compileMotion({...MOTION_STUDIES[0],score:explosive}),/expanded score budget exceeded/);
+ // Empty phrases are intentionally legal; a bounded 512-leaf score must survive.
+ const boundary=repeat(16,repeat(16,repeat(2,phrase('empty',.002))));
+ const plan=compileMotion({...MOTION_STUDIES[0],score:boundary});
+ assert(Math.abs(plan.duration_s-1.024)<1e-9);
+ assert.equal(plan.lanes.length,0);
+ assert.equal(plan.events.length,0);
+ assert.equal(plan.coverage.rendered_animation,'NOT_PRODUCED');
+});
+test('static preflight accounts for all expanded lanes, event records and source fanout',()=>{
+ const lotsOfActions=repeat(16,repeat(16,repeat(3,phrase('step',.002,[action('lead','body','hold')]))));
+ assert.throws(()=>compileMotion({...MOTION_STUDIES[0],score:lotsOfActions}),/expanded score budget exceeded/);
+ const event={type:'CONTACT_BEGIN',at_s:0,roles:['lead','follow']};
+ assert.throws(()=>compileMotion({...MOTION_STUDIES[0],score:phrase('events',1,[],Array(513).fill(event))}),/expanded score budget exceeded/);
+ assert.throws(()=>compileMotion({...MOTION_STUDIES[0],score:sequence(...Array.from({length:513},()=>phrase('noop',.002)))}),/invalid composite children/);
+ // Exact grammar regression remains deterministic after the bounded preflight.
+ for(const study of MOTION_STUDIES){
+  const first=compileMotion(study),second=compileMotion(study);
+  assert.equal(scoreToJSON(first),scoreToJSON(second));
+ }
+});

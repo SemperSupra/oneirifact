@@ -23,6 +23,8 @@ jobs:
       - name: Source-only whole-body and wrist pose observations
         run: |
           set -euo pipefail
+          node --check site/human/activity-motion.js
+          node --test tests/test_secondary_motion.mjs
           node --check tests/r262_source_pose_probe.mjs
           node tests/r262_source_pose_probe.mjs site/motion/data "$RUNNER_TEMP/r262-source-pose.json"
       - name: Source-bound motion correction qualification

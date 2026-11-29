@@ -1,0 +1,119 @@
+name: Qualify specialist wave 3 offline runtime, fusion and irregular motion
+on:
+  pull_request:
+    branches: [rdte/inverse-wave2-20261129]
+    paths: ['experiments/inverse-wave3/**','.github/workflows/rdte-inverse-wave3.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline-kit:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Stage exact prior source-safe environment and depth cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/result" "$RUNNER_TEMP/model" "$RUNNER_TEMP/wheels"
+          python3 -m venv "$RUNNER_TEMP/staging"
+          python3 -m venv "$RUNNER_TEMP/offline"
+          source "$RUNNER_TEMP/staging/bin/activate"
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15312134085/zip > "$RUNNER_TEMP/depth.zip"
+          python - "$RUNNER_TEMP/depth.zip" "$RUNNER_TEMP/result/expected.txt" <<'PY'
+          import hashlib,sys,zipfile
+          from pathlib import Path
+          p=Path(sys.argv[1]);assert hashlib.sha256(p.read_bytes()).hexdigest()=="cbde6aaf71cbb3b931260aeb13e226677e75d6cf4138e7551fdc2c1aa463b41a"
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              Path(sys.argv[2]).write_bytes(z.read("environment.txt"))
+          PY
+          grep -E '^(torch|torchvision)==' "$RUNNER_TEMP/result/expected.txt" > "$RUNNER_TEMP/torch.txt"
+          grep -Ev '^(torch|torchvision)==' "$RUNNER_TEMP/result/expected.txt" > "$RUNNER_TEMP/pypi.txt"
+          pip download --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu -d "$RUNNER_TEMP/wheels" -r "$RUNNER_TEMP/torch.txt"
+          pip download --no-deps --only-binary=:all: --index-url https://pypi.org/simple -d "$RUNNER_TEMP/wheels" -r "$RUNNER_TEMP/pypi.txt"
+          for f in model.safetensors config.json preprocessor_config.json README.md; do
+            curl -fL --retry 2 --max-time 120 "https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf/resolve/5426e4f0f36572d16453bbda7a8389317b1bef99/$f" -o "$RUNNER_TEMP/model/$f"
+          done
+      - name: Verify cache, install offline and execute bounded depth smoke
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/staging/bin/activate"
+          python experiments/inverse-wave3/offline_kit.py qualify "$RUNNER_TEMP/model" "$RUNNER_TEMP/depth.zip" "$RUNNER_TEMP/result" --wheels "$RUNNER_TEMP/wheels" --expected "$RUNNER_TEMP/result/expected.txt" --offline-python "$RUNNER_TEMP/offline/bin/python"
+          cp experiments/inverse-wave3/offline_kit.py "$RUNNER_TEMP/result/"
+          cp experiments/inverse-wave3/README.md "$RUNNER_TEMP/result/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-wave3-offline-kit
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error
+  fusion:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 2
+      HF_HUB_OFFLINE: 1
+      TRANSFORMERS_OFFLINE: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Acquire exact public model and execute multiview fusion
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/result" "$RUNNER_TEMP/model"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy==2.2.6 scipy==1.15.3 Pillow==11.2.1 trimesh==4.6.8 transformers==4.53.3 safetensors==0.5.3 opencv-python-headless==4.12.0.88 scikit-image==0.25.2
+          for f in model.safetensors config.json preprocessor_config.json README.md; do
+            curl -fL --retry 2 --max-time 120 "https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf/resolve/5426e4f0f36572d16453bbda7a8389317b1bef99/$f" -o "$RUNNER_TEMP/model/$f"
+          done
+          pip freeze > "$RUNNER_TEMP/result/environment.txt"
+          python experiments/inverse-wave3/fusion.py "$RUNNER_TEMP/model" "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-wave3-fusion
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error
+  irregular:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Nonperiodic recovery and terminal uncertainty controls
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/result"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install numpy==2.2.6 scipy==1.15.3 Pillow==11.2.1 opencv-python-headless==4.12.0.88 trimesh==4.6.8 imageio-ffmpeg==0.6.0
+          pip freeze > "$RUNNER_TEMP/result/environment.txt"
+          python experiments/inverse-wave3/irregular.py "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-wave3-irregular
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error

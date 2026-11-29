@@ -22,6 +22,7 @@ PINS={
 15228334677:"7d8a844afe99bea0ff217b5047c827be8aab809672df0c0808fd34e359c2a114"}
 NAMES={15229628907:"R203 / CSG sequencing",15255097477:"R226 / spatial holdout",15302009823:"PR143 / spatial CV",15304310849:"PR147 / containment",15304858339:"PR148 / components",15305846098:"PR149 / event graph",15230145946:"R201 / external mesh fit"}
 GRID=48
+OCC_CACHE={}
 def openzip(root,i):
     p=root/f"{i}.zip"
     assert hashlib.sha256(p.read_bytes()).hexdigest()==PINS[i],f"archive digest {i}"
@@ -94,7 +95,11 @@ def compare(store,original,inferred,center,span):
     base={"surfaceP95":float(np.percentile(np.r_[da,db],95))}
     try:
         if not a.is_watertight or not b.is_watertight:raise ValueError("open/non-manifold mesh")
-        av=occ((a.vertices,a.faces),lo,step,GRID);bv=occ((b.vertices,b.faces),lo,step,GRID)
+        def cached(m):
+            key=hashlib.sha256(np.asarray(m.vertices,dtype="<f8").tobytes()+np.asarray(m.faces,dtype="<i8").tobytes()+np.asarray(np.r_[lo,step],dtype="<f8").tobytes()).hexdigest()
+            if key not in OCC_CACHE:OCC_CACHE[key]=occ((m.vertices,m.faces),lo,step,GRID)
+            return OCC_CACHE[key]
+        av=cached(a);bv=cached(b)
         missing=av&~bv;extra=bv&~av;overlap=av&bv;union=av|bv
         if not union.any():raise ValueError("empty occupancy")
         assert int(missing.sum()+extra.sum()+overlap.sum())==int(union.sum())
@@ -150,6 +155,13 @@ def build(root,out,subset=False):
                 if subset:break
         if subset:break
     if not subset:
+        # Explicitly retained rejected model from PR147, paired with its PR143 original.
+        with openzip(root,15302009823) as z, openzip(root,15304310849) as w:
+            rn="offset-bore-reference-64.obj";cn="immutable-offset-bore-rejected-64.obj"
+            a=obj(z.read(rn));b=obj(w.read(cn));center=(a[0].max(0)+a[0].min(0))/2
+            span=max(float(np.abs(m[0]-center).max())*2 for m in (a,b))*1.12
+            add(15304310849,"offset-bore regression","rejected-domain",64,a,b,center,span,{"qualification":{"rejected-domain":False}},f"15302009823:{rn}",cn)
+            rows[-1]["source"]["original_archive_sha256"]=PINS[15302009823]
         with openzip(root,15230145946) as z:
             diag=json.loads(z.read("diagnostics.json"))
             for name,aid in [("Avocado",15229781019),("Lantern",15228548803),("WaterBottle",15228334677)]:

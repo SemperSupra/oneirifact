@@ -77,6 +77,7 @@ jobs:
           node tests/check_browser_expressions.cjs tests/smoke_human_face.mjs > "$RUNNER_TEMP/human-face-browser-syntax.json"
           node tests/smoke_human_face.mjs site "$RUNNER_TEMP/human-face-browser"
           node tests/smoke_body_shape_studio.mjs site
+          node tests/smoke_native_motion.mjs site "$RUNNER_TEMP/human-native-motion-browser"
       - name: Retain actual witnesses including failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
@@ -93,6 +94,7 @@ jobs:
             ${{ runner.temp }}/human-lifespan/**
             ${{ runner.temp }}/human-activity-browser/**
             ${{ runner.temp }}/human-body-stage-browser/**
+            ${{ runner.temp }}/human-native-motion-browser/**
             ${{ runner.temp }}/body-shape-studio-browser.*
             site/human/data/life-stage-basis.json
             site/anatomy/data/canonical-report.json

@@ -6,6 +6,8 @@ import {serializeMotionGLB} from '../site/human/parametric-human.js';
 import {ACTIVITY_CATALOG,compileActivityClip,appendActivityClip,sampleActivityIntent,activityHandFrames} from '../site/human/activity-motion.js';
 import {readMotionFixture} from './motion_fixture.mjs';
 const directory=process.argv[2]||'site/motion/data',output=process.argv[3],hash=x=>createHash('sha256').update(x).digest('hex'),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),rows=[];
+const sub=(a,b)=>a.map((x,i)=>x-b[i]),length=a=>Math.hypot(...a),joint=(m,skin,name)=>{const node=m.skins[skin].joints.find(n=>m.doc.nodes[n].name.split('__').at(-1)===name);assert(node!==undefined);return Array.from(m.worlds[node].subarray(12,15))};
+function handPlaneExtent(m,skin,side,plane){const names=new Set(m.skins[skin].joints.map((n,j)=>({name:m.doc.nodes[n].name.split('__').at(-1),j})).filter(x=>(x.name==='wrist.'+side||/^(finger|metacarpal)/.test(x.name))&&x.name.endsWith('.'+side)).map(x=>x.j));let maximum=-Infinity;for(let mi=0;mi<m.meshes.length;mi++){const mesh=m.meshes[mi];if(mesh.skin!==skin)continue;const v=m.vertices(mi);for(let i=0;i<mesh.count;i++){let weight=0;for(let set=0;set<mesh.weightSets;set++)for(let k=0;k<4;k++)if(names.has(mesh.joints[set][i*4+k]))weight+=mesh.weights[set][i*4+k];if(weight>.5)maximum=Math.max(maximum,dot(sub(Array.from(v.subarray(3*i,3*i+3)),plane.point),plane.normal))}}return maximum}
 const sourceTracks=m=>m.animations.map(a=>({name:a.name,duration:a.duration,tracks:a.tracks.map(t=>({node:t.node,path:t.path,times:hash(t.times),values:hash(t.values)}))}));
 assert.equal(new Set(ACTIVITY_CATALOG.map(a=>a.id)).size,13);
 const failedRaw=await readMotionFixture(directory,'r255-push-up-v2'),failed=new MotionModel(failedRaw),baseline=[];for(const time of [0,1,2,3,4]){failed.pose('push_up',time);const frames=activityHandFrames(failed);assert(frames.L.palmNormal[1]>.99&&frames.R.palmNormal[1]>.99,'The immutable original demonstrates the palm-up failure');baseline.push({time_s:time,left_normal:frames.L.palmNormal,right_normal:frames.R.palmNormal})}rows.push({fixture:'r255-push-up-v2',sha256:hash(new Uint8Array(failedRaw)),status:'EXPECTED_FAIL_PALM_ORIENTATION',samples:baseline});
@@ -30,6 +32,10 @@ for(const fixture of ['r245-male185flat','r245-female155flat']){
    }
    if(entry.group==='Support'){assert(minY>=-.0001,`Negative evaluated skin-ground height: ${fixture}/${entry.id}/${minY}`);assert(minY<.01,'Support does not solve penetration by floating the actor far above ground');}
    if(entry.id==='pushup-palms')assert(maxHandNormalError<1e-6);
+   if(entry.group==='Support'){m.pose(clip.name,2);for(const side of ['L','R']){const forearm=sub(joint(m,0,'lowerarm01.'+side),joint(m,0,'wrist.'+side));assert(forearm[1]/length(forearm)>.70,'Correct palm normal alone does not establish a credible wrist/elbow support chain');}}
+   if(entry.id==='pushup-fists'){m.pose(clip.name,2);const hands=activityHandFrames(m);for(const side of ['L','R'])for(let digit=2;digit<=5;digit++){const folded=sub(joint(m,0,`finger${digit}-3.${side}`),joint(m,0,`finger${digit}-1.${side}`));assert(dot(folded,hands[side].fingerDirection)<-.002,'Closed fingers return toward the palm, rather than hook outwards');assert(dot(folded,hands[side].palmNormal)>.015,'Finger closure follows the source palmar side');}}
+   if(['swim-backstroke','swim-butterfly'].includes(entry.id)){for(const side of ['L','R']){m.pose(clip.name,(entry.id==='swim-backstroke'&&side==='R'?.3:.8)*clip.duration);const a=joint(m,0,'upperarm01.'+side),b=joint(m,0,'lowerarm01.'+side),c=joint(m,0,'wrist.'+side);assert(length(sub(c,a))/(length(sub(b,a))+length(sub(c,b)))>.985,'Straight recovery is measured from actual evaluated source joints at the correct arm phase');}}
+   if(entry.id==='swim-breaststroke'){m.pose(clip.name,.4*clip.duration);assert(joint(m,0,'foot.L')[0]-joint(m,0,'foot.R')[0]>.2,'Whip-kick preparation must separate the feet, not cross the legs');m.pose(clip.name,.6*clip.duration);for(const side of ['L','R'])assert(handPlaneExtent(m,0,side,{point:[0,0,0],normal:[side==='L'?-1:1,0,0]})<.0002,'Forward-recovery hand skin remains on its own side of the midline');}
    m.pose(clip.name,clip.duration*.375);const first=hash(m.vertices(0));m.pose(clip.name,clip.duration*.375);assert.equal(hash(m.vertices(0)),first,'Generated clips seek deterministically');
    rows.push({fixture,activity:entry.id,vertices_sampled:geometrySamples,min_skin_y_m:minY,max_palm_normal_error:maxHandNormalError,...result.receipt.target_evaluation});
  }
@@ -43,9 +49,11 @@ const paired=new MotionModel(await readMotionFixture(directory,'r255-wrestling-p
 for(const entry of ACTIVITY_CATALOG.filter(a=>a.participants===2)){
  const result=appendActivityClip(paired,entry.id,{fps:12}),clip=result.animation;
  assert(result.receipt.target_evaluation.max_target_residual_m<1e-6);
+ assert(result.receipt.target_evaluation.max_adjacent_quaternion_step_rad<1.4,'Partner entry/exit hand orientation must remain temporally bounded');
  const roots=clip.tracks.filter(t=>t.path==='translation');assert.equal(roots.length,2);assert.notDeepEqual(roots[0].values,roots[1].values,'Independent partner roles need distinct roots');
  for(const t of [0,1,2.5,clip.duration]){paired.pose(clip.name,t);for(let mi=0;mi<paired.meshes.length;mi++)if(paired.meshes[mi].skin!==undefined)assert(paired.vertices(mi).every(Number.isFinite));}
  const intent=sampleActivityIntent(paired,entry.id,clip.duration*.5);assert.equal(intent.actors.length,2);assert.equal(intent.physics,'NOT_SIMULATED');rows.push({fixture:'paired',activity:entry.id,participants:2,...result.receipt.target_evaluation});
+ if(['partner-handshake','partner-high-five','partner-counterbalance'].includes(entry.id)){paired.pose(clip.name,.4*clip.duration);const contact=sampleActivityIntent(paired,entry.id,.4*clip.duration);for(const a of contact.actors)for(const c of a.contacts){assert(c.plane);assert(handPlaneExtent(paired,a.actorIndex,c.side,c.plane)<.0002,'Actual weighted contact-hand skin must remain on its own side of the shared plane');}}
 }
 assert.deepEqual(sourceTracks(paired).slice(0,count),source);
 const existing=paired.animations.length;appendActivityClip(paired,'partner-high-five',{fps:12});assert.equal(paired.animations.length,existing,'Repeated selection replaces its own generated clip');

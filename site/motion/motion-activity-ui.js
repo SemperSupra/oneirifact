@@ -89,7 +89,16 @@ export function createActivityUI({state,load3d,selectPackage,selectClip,stop,sho
     revoke();download('Revised activity (.glb)',bytes,'model/gltf-binary','oneirifact-revised-activity.glb');download('Activity, design and contact receipts',JSON.stringify(receipt,null,2)+'\n','application/json','oneirifact-revised-activity.json');note('activity-status','Revised GLB and receipts are ready. All original and generated clips are included; clothing is '+($('wardrobe-visible').checked?'included.':'omitted for morphology inspection.'));return {bytes,receipt};
   }
   $('activity-choice').addEventListener('change',describe);$('activity-apply').addEventListener('click',()=>safe(()=>buildActivity()));$('activity-source').addEventListener('click',()=>safe(returnToSource));
-  $('wardrobe-visible').addEventListener('change',()=>{revoke();state.renderer?.setWardrobeVisible($('wardrobe-visible').checked);try{localStorage.setItem('oneirifact-clothing-visible',String($('wardrobe-visible').checked))}catch{};document.dispatchEvent(new CustomEvent('oneirifact-wardrobe-changed'));note('wardrobe-status',$('wardrobe-visible').checked?'Clothing layer visible. Body geometry and pose are unchanged.':'Clothing layer hidden for morphology and contact inspection. Body geometry, pose and camera are unchanged.')});
+  $('wardrobe-visible').addEventListener('change',async()=>{
+    revoke();try{localStorage.setItem('oneirifact-clothing-visible',String($('wardrobe-visible').checked))}catch{}
+    try{
+      const selected=state.selected,loading=(!state.renderer||state.mode!=='3d')?load3d():null,loadToken=state.loadToken;
+      if(loading){note('wardrobe-status','Opening the interactive clothing layer…');await loading;}
+      if(selected!==state.selected||loadToken!==state.loadToken||!state.renderer)return;
+      state.renderer.setWardrobeVisible($('wardrobe-visible').checked);document.dispatchEvent(new CustomEvent('oneirifact-wardrobe-changed'));
+      note('wardrobe-status',$('wardrobe-visible').checked?'Clothing layer visible. Body geometry and pose are unchanged.':'Clothing layer hidden for morphology and contact inspection. Body geometry, pose and camera are unchanged.');
+    }catch(error){note('wardrobe-status',error.message,true);}
+  });
   try{$('wardrobe-visible').checked=localStorage.getItem('oneirifact-clothing-visible')!=='false'}catch{}
   $('wardrobe-apply').addEventListener('click',()=>safe(async()=>{await load3d();applyWardrobe()}));$('contact-check').addEventListener('click',()=>checkPose().catch(e=>note('contact-status',e.message,true)));$('contact-scan').addEventListener('click',()=>scanActivity().catch(e=>note('contact-status',e.message,true)));$('contact-cancel').addEventListener('click',()=>{cancelled=true;note('contact-status','Cancelling after the current bounded frame check…')});$('activity-export').addEventListener('click',()=>safe(exportActivity));
   document.addEventListener('oneirifact-model-changed',()=>{invalidate();try{applyWardrobe()}catch(e){note('wardrobe-status',e.message,true)}});

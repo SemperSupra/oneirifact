@@ -60,6 +60,12 @@ try{
   // Initial unloaded operations used to confuse the load3d token increment with
   // an intervening user selection, silently cancelling legitimate work.
   await navigate('package=r245-male185flat&clip=walking');
+  assert(await value('!motionStudio.state.renderer'));
+  await value("(()=>{const c=document.getElementById('wardrobe-visible');c.checked=false;c.dispatchEvent(new Event('change'));})()");
+  await until("Boolean(motionStudio.state.renderer)&&motionStudio.state.mode==='3d'&&motionStudio.state.renderer.wardrobeVisible===false");
+  await check('initial_unloaded_clothing_toggle',"(()=>{const r=motionStudio.state.renderer;return {mode:motionStudio.state.mode,visible:r.wardrobeVisible,body_vertices:r.model.meshes.find(m=>m.skin===0).count};})()",r=>{assert.equal(r.mode,'3d');assert.equal(r.visible,false);assert.equal(r.body_vertices,13380)});
+  await value("(()=>{const c=document.getElementById('wardrobe-visible');c.checked=true;c.dispatchEvent(new Event('change'));})()");
+  await navigate('package=r245-male185flat&clip=walking');
   await check('initial_unloaded_build',`(async()=>{const unloaded=!motionStudio.state.renderer;const r=await motionStudio.buildActivity('pushup-palms');return {unloaded,built:!!r,active:motionStudio.state.activeActivity?.id,clip:motionStudio.state.clip?.animation_name,has_renderer:!!motionStudio.state.renderer};})()`,r=>{assert(r.unloaded&&r.built&&r.has_renderer);assert.equal(r.active,'pushup-palms');assert.equal(r.clip,'r260:pushup-palms')});
   await navigate('package=r245-male185flat&clip=walking');
   await check('initial_unloaded_pose_check',`(async()=>{const unloaded=!motionStudio.state.renderer;const r=await motionStudio.checkContacts();return {unloaded,returned_report:!!r,kind:motionStudio.state.contactReport?.kind,time:r?.frame?.time_s};})()`,r=>{assert(r.unloaded&&r.returned_report);assert.equal(r.kind,'CURRENT_FRAME');assert.equal(r.time,0)});

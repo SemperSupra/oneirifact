@@ -29,8 +29,8 @@ export const ACTIVITY_CATALOG=Object.freeze([
  activity('partner-handshake','Partners · handshake','Partners',2,5,'Approach, right-hand meet, small shared shake, release; independent source bodies.','HAND_TO_HAND'),
  activity('partner-high-five','Partners · high five','Partners',2,5,'Raised right palms meet face-to-face and withdraw.','PALM_TO_PALM'),
  activity('partner-counterbalance','Partners · counterbalance squat','Partners',2,5,'Both hands meet through a synchronized shallow squat with independent limb lengths.','TWO_HAND_SUPPORT_INTENT'),
- activity('partner-mirror-dance','Partners · mirror dance','Partners',2,6,'Separated partners mirror steps and arm arcs; tests close approach without intended body contact.','NO_BODY_CONTACT'),
- activity('partner-passing','Partners · passing in a corridor','Partners',2,6,'Opposing paths with lateral clearance, then return; tests sweeping-body proximity.','NO_BODY_CONTACT')
+ activity('partner-mirror-dance','Partners · mirrored arm study','Partners',2,6,'Separated partners mirror arm arcs, shallow bends and lateral translations; footfalls are not modeled.','NO_BODY_CONTACT'),
+ activity('partner-passing','Partners · corridor translation study','Partners',2,6,'Opposing root translations with lateral clearance, then return; walking footfalls are not modeled.','NO_BODY_CONTACT')
 ]);
 export const ACTIVITY_SOURCES=Object.freeze([
  {url:'https://www.usms.org/fitness-and-training/articles-and-videos/articles/how-to-swim-freestyle',scope:'Freestyle catch, recovery, roll and breath timing; qualitative reference, no copied trajectories.'},
@@ -59,34 +59,46 @@ function poseBuilder(model,rig){
  const root=(p,q)=>{const node=rig.n('root');values[node].translation=p;values[node].rotation=qm(q,rig.q('root'));fk()};
  const aim=(name,end,target)=>{const delta=between(sub(position(end),position(name)),sub(target,position(name)));setWorld(name,qm(delta,rotation(name)))};
  function limb(part,side,target,pole){const a=(part==='arm'?'upperarm01.':'upperleg01.')+side,b=(part==='arm'?'lowerarm01.':'lowerleg01.')+side,c=(part==='arm'?'wrist.':'foot.')+side,A=position(a),B=position(b),C=position(c),l1=length(sub(B,A)),l2=length(sub(C,B)),delta=sub(target,A),distance=length(delta),d=clamp(distance,Math.abs(l1-l2)+1e-5,l1+l2-1e-5),axis=unit(delta),poleAxis=sub(sub(pole,A),mul(axis,dot(sub(pole,A),axis))),perp=length(poleAxis)>1e-8?unit(poleAxis):unit(cross(axis,Math.abs(axis[0])<.9?[1,0,0]:[0,1,0])),along=(l1*l1-l2*l2+d*d)/(2*d),elbow=add(add(A,mul(axis,along)),mul(perp,Math.sqrt(Math.max(0,l1*l1-along*along))));const endpoint=add(A,mul(axis,d)),sourceUpper=sub(rig.p(b),rig.p(a)),sourceLower=sub(rig.p(c),rig.p(b)),rawSourceNormal=cross(sourceUpper,sourceLower),sourceNormal=length(rawSourceNormal)>1e-7?unit(rawSourceNormal):unit(cross(sourceUpper,[1,0,0])),targetNormal=unit(cross(sub(elbow,A),sub(endpoint,elbow)));setWorld(a,qm(frameRotation(sourceUpper,sourceNormal,sub(elbow,A),targetNormal),rig.q(a)));setWorld(b,qm(frameRotation(sourceLower,sourceNormal,sub(endpoint,elbow),targetNormal),rig.q(b)));return {target,actual:position(c),unreachable:Math.abs(distance-d)>1e-4,residual:length(sub(position(c),target)),joint:b,pole};}
- function hand(side,forward,normal){const h=rig.hands[side],desired=qm(frameRotation(h.forward,h.normal,forward,normal),rig.q('wrist.'+side));setWorld('wrist.'+side,desired);return {normal:unit(normal),forward:unit(forward),sourceNormal:h.normal,sourceForward:h.forward}}
+ function hand(side,forward,normal){const h=rig.hands[side],delta=frameRotation(h.forward,h.normal,forward,normal),desired=qm(delta,rig.q('wrist.'+side));setWorld('wrist.'+side,desired);return {normal:rotate(delta,h.normal),forward:rotate(delta,h.forward),sourceNormal:h.normal,sourceForward:h.forward}}
  const localOffset=(name,worldAxis,degrees)=>{const j=rig.n(name),rest=rig.restWorld.get(j),a=[0,1,2].map(c=>dot(Array.from(rest.subarray(c*4,c*4+3)),worldAxis));values[j].rotation=qm(model.rest[j].rotation,axis(a,degrees*Math.PI/180));refresh(j)};
- function fingers(side,kind){for(let f=1;f<=5;f++)for(let s=1;s<=3;s++){const name=`finger${f}-${s}.${side}`,node=rig.n(name),degrees=kind==='fist'?[50,65,40][s-1]:kind==='tips'?[12,30,-15][s-1]:0;values[node].rotation=qm(model.rest[node].rotation,axis([1,0,0],degrees*Math.PI/180))}fk()}
+ function fingers(side,kind){
+   if(kind==='open'){for(let f=1;f<=5;f++)for(let s=1;s<=3;s++){const node=rig.n(`finger${f}-${s}.${side}`);values[node].rotation=Array.from(model.rest[node].rotation)}fk();return}
+   // Source local X is not a reliable flexion axis. Construct each phalanx
+   // in the anatomical palmar frame; the thumb opposes across the fingers.
+   const delta=qm(rotation('wrist.'+side),qi(rig.q('wrist.'+side))),F=rotate(delta,rig.hands[side].forward),N=rotate(delta,rig.hands[side].normal),R=mul(cross(N,F),side==='L'?1:-1);
+   for(let f=1;f<=5;f++)for(let s=1;s<=3;s++){
+     const name=`finger${f}-${s}.${side}`,rest=rig.restWorld.get(rig.n(name)),from=s<3?sub(rig.p(`finger${f}-${s+1}.${side}`),rig.p(name)):Array.from(rest.subarray(4,7));let to,normal;
+     if(f===1&&kind==='fist'){const coefficients=[[1,1.6,-.05],[.8,1.3,-.10],[.3,.3,-.9]][s-1];to=unit(add(add(mul(F,coefficients[0]),mul(N,coefficients[1])),mul(R,coefficients[2])));normal=N}
+     else {const theta=(kind==='fist'?[70,145,205]:[20,35,20])[s-1]*Math.PI/180,spread=f===1?.5:(3-f)*.045,base=unit(add(F,mul(R,spread)));to=add(mul(base,Math.cos(theta)),mul(N,Math.sin(theta)));normal=sub(mul(N,Math.cos(theta)),mul(base,Math.sin(theta)))}
+     setWorld(name,qm(frameRotation(from,rig.hands[side].normal,to,normal),rig.q(name)));
+   }
+ }
  fk();return {values,fk,position,rotation,setWorld,root,limb,hand,localOffset,fingers,get worlds(){return worlds}};
 }
 
 function regionFloor(rig,b,side){const matrices=rig.skin.joints.map((node,j)=>multiply(b.worlds[node],rig.skin.inverseBind.subarray(j*16,j*16+16)));let minimum=Infinity;for(const {mesh,ids}of rig.regions[side])for(const i of ids){const x=mesh.position[3*i],y=mesh.position[3*i+1],z=mesh.position[3*i+2];let value=0;for(let set=0;set<mesh.weightSets;set++)for(let k=0;k<4;k++){const at=4*i+k,w=mesh.weights[set][at],m=matrices[mesh.joints[set][at]];if(w)value+=w*(m[1]*x+m[5]*y+m[9]*z+m[13])}minimum=Math.min(minimum,value)}return minimum}
+function handExtent(rig,b,side,direction){const matrices=rig.skin.joints.map((node,j)=>multiply(b.worlds[node],rig.skin.inverseBind.subarray(j*16,j*16+16)));let maximum=-Infinity;for(const {mesh,ids}of rig.regions[side])for(const i of ids){const p=Array.from(mesh.position.subarray(3*i,3*i+3)),value=[0,0,0];for(let set=0;set<mesh.weightSets;set++)for(let k=0;k<4;k++){const at=4*i+k,w=mesh.weights[set][at],m=matrices[mesh.joints[set][at]];if(w)for(let r=0;r<3;r++)value[r]+=w*(m[r]*p[0]+m[r+4]*p[1]+m[r+8]*p[2]+m[r+12])}maximum=Math.max(maximum,dot(value,direction))}return maximum}
 function flattenFingers(rig,b,side,forward,normal){const sign=side==='L'?1:-1;for(let f=1;f<=5;f++)for(let seg=1;seg<=3;seg++){const name=`finger${f}-${seg}.${side}`,rest=rig.restWorld.get(rig.n(name)),from=seg<3?sub(rig.p(`finger${f}-${seg+1}.${side}`),rig.p(name)):Array.from(rest.subarray(4,7)),spread=f===1?-.6*sign:(f-3)*.05*sign,to=unit(add(forward,[spread,0,0]));b.setWorld(name,qm(frameRotation(from,rig.hands[side].normal,to,normal),rig.q(name)))}}
 function actorSample(model,rig,def,u,role,partner){
  const b=poseBuilder(model,rig),h=rig.height,phase=((u%1)+1)%1,cycle=2*Math.PI*phase,contacts=[],limits=[],hands={},limbs=[];let bodyQ=identity,root=rig.root.slice(),water=null;
  const transform=p=>add(root,rotate(bodyQ,sub(p,rig.root))),wp=(x,y,z)=>add(root,rotate(bodyQ,[x*h,y*h,z*h]));
- const arm=(side,target,pole,forward,normal,kind='open')=>{limbs.push({part:'arm',side,...b.limb('arm',side,target,pole)});hands[side]=b.hand(side,forward,normal);b.fingers(side,kind)};
+ const arm=(side,target,pole,forward,normal,kind='open')=>{limbs.push({part:'arm',side,...b.limb('arm',side,target,pole)});if(def.group==='Swimming'){const delta=qm(b.rotation('lowerarm01.'+side),qi(rig.q('lowerarm01.'+side))),neutralForward=rotate(delta,rig.hands[side].forward),neutralNormal=rotate(delta,rig.hands[side].normal);forward=unit(mix(neutralForward,unit(forward),.20));normal=unit(mix(neutralNormal,unit(normal),.25))}else if(def.group==='Partners'){const forearm=unit(sub(b.position('wrist.'+side),b.position('lowerarm01.'+side))),requested=unit(forward),cos=clamp(dot(forearm,requested),-1,1),maximum=.95;if(cos<Math.cos(maximum)){const perpendicular=sub(requested,mul(forearm,cos)),fallback=rotate(bodyQ,[side==='L'?1:-1,0,0]),bounded=add(mul(forearm,Math.cos(maximum)),mul(unit(length(perpendicular)>1e-8?perpendicular:cross(forearm,fallback)),Math.sin(maximum))),adjust=between(requested,bounded);forward=bounded;normal=rotate(adjust,normal)}}hands[side]=b.hand(side,forward,normal);b.fingers(side,kind)};
  const leg=(side,target,pole)=>limbs.push({part:'leg',side,...b.limb('leg',side,target,pole)});
  if(def.group==='Support'){
    const incline=(2+11*(.5+.5*Math.cos(cycle)))*Math.PI/180;bodyQ=rx(Math.PI/2-incline);
    const footQ=rx(68*Math.PI/180),meanAnkle=mul(add(rig.feet.L.ankle,rig.feet.R.ankle),.5),toeOffset=rotate(footQ,sub(rig.feet.L.toe,rig.feet.L.ankle)),ankleHeight=.018*h-toeOffset[1];root=sub([0,ankleHeight,-.46*h],rotate(bodyQ,sub(meanAnkle,rig.root)));b.root(root,bodyQ);
    const grip=def.id==='pushup-fists'?'fist':def.id==='pushup-fingertips'?'tips':'open';
    for(const [side,sign]of [['L',1],['R',-1]]){
-     const normal=grip==='fist'?[-sign,0,0]:grip==='tips'?[0,-.94,-.342]:[0,-1,0],forward=grip==='fist'?[0,-1,0]:grip==='tips'?[0,-.342,.94]:[0,0,1];const palmTarget=[sign*.125*h,.010*h,.36*h],handQ=frameRotation(rig.hands[side].forward,rig.hands[side].normal,forward,normal),offset=rotate(handQ,rig.hands[side].palmOffset);let wristTarget=sub(palmTarget,offset);
+     const normal=grip==='fist'?[-sign,0,0]:grip==='tips'?[0,-.848,-.53]:[0,-1,0],forward=grip==='fist'?[0,-1,0]:grip==='tips'?[0,-.53,.848]:[0,0,1];const palmTarget=[sign*.125*h,.010*h,.25*h],handQ=frameRotation(rig.hands[side].forward,rig.hands[side].normal,forward,normal),offset=rotate(handQ,rig.hands[side].palmOffset);let wristTarget=sub(palmTarget,offset);
      if(grip==='fist')wristTarget=[palmTarget[0],.070*h,palmTarget[2]-.015*h];if(grip==='tips')wristTarget=[palmTarget[0],.058*h,palmTarget[2]-.018*h];
-     const pole=[sign*.28*h,.16*h,.12*h];arm(side,wristTarget,pole,forward,normal,grip);if(grip==='open')flattenFingers(rig,b,side,forward,normal);for(let fit=0;fit<2;fit++){const dy=.002*h-regionFloor(rig,b,side);wristTarget[1]+=dy;b.limb('arm',side,wristTarget,pole);b.hand(side,forward,normal);b.fingers(side,grip);if(grip==='open')flattenFingers(rig,b,side,forward,normal)}
+     const pole=[sign*.16*h,.45*h,.23*h];arm(side,wristTarget,pole,forward,normal,grip);if(grip==='open')flattenFingers(rig,b,side,forward,normal);for(let fit=0;fit<2;fit++){const dy=.002*h-regionFloor(rig,b,side);wristTarget[1]+=dy;limbs.push({part:'arm',side,...b.limb('arm',side,wristTarget,pole)});b.hand(side,forward,normal);b.fingers(side,grip);if(grip==='open')flattenFingers(rig,b,side,forward,normal)}
      b.setWorld('foot.'+side,qm(footQ,rig.q('foot.'+side)));
      for(let t=1;t<=5;t++)b.setWorld(`toe${t}-1.${side}`,rig.q(`toe${t}-1.${side}`));
      contacts.push({actorIndex:rig.index,region:grip==='fist'?'knuckles':grip==='tips'?'fingertips':'palm',side,target:palmTarget,normal:[0,-1,0],palmNormal:normal,kind:'SUPPORT_INTENT'},{actorIndex:rig.index,region:'toe-pad',side,target:b.position('toe2-1.'+side),normal:[0,-1,0],kind:'SUPPORT_INTENT'});
    }
    limits.push('Support is kinematic intent; source-skin penetration, fingertip load and wrist limits require independent evaluation.');
  }else if(def.group==='Swimming'){
-   const back=def.id==='swim-backstroke',sideways=def.id==='swim-sidestroke',roll=(back?-1:1)*.22*Math.sin(cycle),pitch=Math.PI/2;
+   const back=def.id==='swim-backstroke',sideways=def.id==='swim-sidestroke',roll=(def.id==='swim-front-crawl'||back)?(back?-1:1)*.22*Math.sin(cycle):0,pitch=Math.PI/2+(def.id==='swim-butterfly'?.025*Math.sin(2*cycle):0);
    bodyQ=qm(rx(pitch),ry(sideways?Math.PI/2:back?Math.PI+roll:roll));root=[0,.65*h,0];water=.65*h;b.root(root,bodyQ);
    for(const [side,sign]of [['L',1],['R',-1]]){
      const alternating=def.id==='swim-front-crawl'||back,p=(phase+(alternating&&side==='R'?.5:0))%1;let path,polePath;
@@ -98,40 +110,42 @@ function actorSample(model,rig,def,u,role,partner){
        path=[[0,[.13,.53,-.02]],[.17,[.20,.49,-.11]],[.37,[.20,.25,-.18]],[.58,[.15,-.005,-.02]],[.76,[.13,.24,.33]],[.89,[.13,.45,.26]],[1,[.13,.53,-.02]]];
        polePath=[[0,[.23,.38,.03]],[.37,[.31,.25,-.08]],[.58,[.27,.03,-.03]],[.76,[.15,.26,.37]],[1,[.23,.38,.03]]];
      }else if(def.id==='swim-breaststroke'){
-       path=[[0,[.065,.53,.02]],[.15,[.18,.51,.05]],[.31,[.27,.38,.11]],[.46,[.13,.23,.17]],[.58,[.035,.32,.10]],[.75,[.065,.53,.02]],[1,[.065,.53,.02]]];
+       path=[[0,[.075,.56,.02]],[.15,[.18,.51,.05]],[.31,[.27,.38,.11]],[.46,[.13,.23,.23]],[.58,[.075,.33,.23]],[.65,[.075,.45,.20]],[.80,[.075,.56,.02]],[1,[.075,.56,.02]]];
        polePath=[[0,[.22,.41,.04]],[.31,[.31,.38,.02]],[.58,[.23,.24,.01]],[1,[.22,.41,.04]]];
      }else if(def.id==='swim-butterfly'){
        path=[[0,[.13,.53,.04]],[.16,[.20,.48,.12]],[.34,[.18,.25,.25]],[.55,[.15,-.005,.08]],[.70,[.30,.15,-.10]],[.87,[.26,.42,-.10]],[1,[.13,.53,.04]]];
        polePath=[[0,[.28,.41,.01]],[.34,[.32,.30,.05]],[.55,[.27,.03,.00]],[.75,[.35,.26,-.10]],[1,[.28,.41,.01]]];
      }else{
-       path=side==='L'?[[0,[.07,.53,.01]],[.24,[.14,.41,.17]],[.48,[.08,.25,.17]],[.7,[.07,.53,.01]],[1,[.07,.53,.01]]]:[[0,[.10,-.005,.03]],[.28,[.12,.24,.09]],[.48,[.08,.31,.15]],[.7,[.10,-.005,.03]],[1,[.10,-.005,.03]]];
+       path=side==='L'?[[0,[.13,.56,.02]],[.22,[.22,.40,.22]],[.45,[.20,.20,.23]],[.60,[.18,.35,.25]],[.75,[.13,.56,.02]],[1,[.13,.56,.02]]]:[[0,[.18,-.005,.08]],[.28,[.14,.24,.20]],[.48,[.11,.25,.22]],[.7,[.18,-.005,.08]],[1,[.18,-.005,.08]]];
        polePath=[[0,[.27,.25,.02]],[.5,[.29,.31,.05]],[1,[.27,.25,.02]]];
      }
-     const local=periodic(path,p);local[0]*=sign;const localPole=periodic(polePath,p);localPole[0]=Math.max(.50,localPole[0])*sign;const shoulder=b.position('upperarm01.'+side),reference=[.11*sign,.27,.04],reach=rig.armLengths[side]/.30,target=add(shoulder,rotate(bodyQ,mul(sub(local,reference),reach))),pole=add(shoulder,rotate(bodyQ,mul(sub(localPole,reference),reach))),recovery=alternating?p>.64:def.id==='swim-butterfly'?p>.58&&p<.95:false;
-     const power=window(p,.12,.27)*(1-window(p,def.id==='swim-breaststroke'?.43:.55,def.id==='swim-breaststroke'?.66:.76)),direction=rotate(bodyQ,mix([0,1,0],[0,-.4,.9],power)),normal=rotate(bodyQ,mix(back?[sign,0,0]:[0,0,1],[0,-1,0],power));arm(side,target,pole,direction,normal);
+     const local=periodic(path,p);local[0]*=sign;const localPole=periodic(polePath,p);localPole[0]=(def.id==='swim-breaststroke'?.20+.30*(1-window(p,.40,.58)*(1-window(p,.65,.80))):Math.max(.50,localPole[0]))*sign;const shoulder=b.position('upperarm01.'+side),reference=[.11*sign,.27,.04],reach=rig.armLengths[side]/.30,offset=mul(sub(local,reference),reach),straight=(back?1-window(p,.05,.18)+window(p,.58,.70):def.id==='swim-butterfly'?1-window(p,.04,.18)+window(p,.55,.69):0),desired=mix(offset,mul(unit(offset),.99*rig.armLengths[side]),clamp(straight,0,1)),target=add(shoulder,rotate(bodyQ,desired)),pole=add(shoulder,rotate(bodyQ,mul(sub(localPole,reference),reach)));
+     const power=window(p,.12,.27)*(1-window(p,def.id==='swim-breaststroke'?.43:.55,def.id==='swim-breaststroke'?.66:.76)),powerQ=rx(1.99*power),recoveryQ=frameRotation([0,1,0],[0,0,1],unit(desired),back?[sign,0,0]:[0,0,1]),handQ=qm(bodyQ,slerp(powerQ,recoveryQ,clamp(straight,0,1))),direction=rotate(handQ,[0,1,0]),normal=rotate(handQ,[0,0,1]);arm(side,target,pole,direction,normal);
+     if(def.id==='swim-breaststroke'){let fitted=target;const inward=[-sign,0,0];for(let fit=0;fit<2;fit++){const excess=handExtent(rig,b,side,inward)+.0008*h;if(excess<=0)break;fitted=sub(fitted,mul(inward,excess));arm(side,fitted,pole,direction,normal)}}
      let hip=0,knee=0,abduct=0;
      if(def.id==='swim-breaststroke'){const k=pulse(phase,.28,.46,.72);hip=18*k;knee=72*k;abduct=22*k}
      else if(sideways){const k=Math.sin(cycle);hip=sign*23*k;knee=side==='R'?36*Math.max(0,k):14*Math.max(0,-k)}
      else{hip=(def.id==='swim-butterfly'?8*Math.sin(2*cycle):sign*7*Math.sin(3*cycle));knee=Math.max(0,-hip)*1.4}
-     b.localOffset('upperleg01.'+side,[1,0,0],hip);if(abduct){const name='upperleg01.'+side;b.setWorld(name,qm(axis(rotate(bodyQ,[0,0,1]),-sign*abduct*Math.PI/180),b.rotation(name)))}b.localOffset('lowerleg01.'+side,[1,0,0],knee);b.localOffset('foot.'+side,[1,0,0],15);
+     b.localOffset('upperleg01.'+side,[1,0,0],hip);if(abduct){const name='upperleg01.'+side;b.setWorld(name,qm(axis(rotate(bodyQ,[0,0,1]),sign*abduct*Math.PI/180),b.rotation(name)))}b.localOffset('lowerleg01.'+side,[1,0,0],knee);b.localOffset('foot.'+side,[1,0,0],def.id==='swim-breaststroke'?15-35*pulse(phase,.28,.46,.72):15);if(abduct)b.setWorld('foot.'+side,qm(axis(rotate(bodyQ,[0,1,0]),sign*abduct*Math.PI/180),b.rotation('foot.'+side)));
    }
    const breathe=def.id==='swim-front-crawl'?pulse(phase,.55,.73,.94)*35:def.id==='swim-breaststroke'?pulse(phase,.24,.46,.65)*-15:def.id==='swim-butterfly'?pulse(phase,.35,.56,.72)*-12:0;
    b.localOffset('head',def.id==='swim-front-crawl'?[0,1,0]:[1,0,0],breathe);
    limits.push('Water surface is a reference only; buoyancy, forces, breathing clearance and stroke efficiency are not simulated.');
  }else{
-   check(partner,'This activity needs two independently bound source actors');const minH=Math.min(h,partner.height),distance=.52*Math.max(h,partner.height),yaw=role===0?0:Math.PI,sign=role===0?-1:1;bodyQ=ry(yaw);root=[0,rig.root[1],sign*distance/2];let meet=pulse(u,.02,.35,.90),squat=0;
+   check(partner,'This activity needs two independently bound source actors');const minH=Math.min(h,partner.height),distance=(def.id==='partner-counterbalance'?.46:.52)*Math.max(h,partner.height),yaw=role===0?0:Math.PI,sign=role===0?-1:1;bodyQ=ry(yaw);root=[0,rig.root[1],sign*distance/2];let meet=window(u,.03,.25)*(1-window(u,.65,.90)),squat=0;
    if(def.id==='partner-mirror-dance'){root[0]=(role===0?1:-1)*.10*minH*Math.sin(2*cycle);root[2]+=sign*.10*minH;squat=.025*h*(1-Math.cos(2*cycle));meet=0}
    if(def.id==='partner-passing'){root[0]=(role===0?1:-1)*.25*Math.max(h,partner.height);root[2]=sign*.65*minH*Math.cos(cycle);meet=0}
    if(def.id==='partner-counterbalance')squat=.10*h*pulse(u,.14,.5,.86);root[1]-=squat;b.root(root,bodyQ);
    for(const [side,sideSign]of [['L',1],['R',-1]]){
      const restFoot=transform(rig.feet[side].ankle);restFoot[1]=rig.feet[side].ankle[1];leg(side,restFoot,add(restFoot,rotate(bodyQ,[0,.25*h,.35*h])));b.setWorld('foot.'+side,qm(bodyQ,rig.q('foot.'+side)));
-     const shoulder=b.position('upperarm01.'+side),restTarget=add(shoulder,rotate(bodyQ,[sideSign*.025*h,-.85*rig.armLengths[side],.015*h]));let target=restTarget,forward=rotate(bodyQ,[0,-1,0]),normal=rotate(bodyQ,[0,0,1]),active=false;
-     if(def.id==='partner-handshake'&&side==='R'){const shared=[0,.66*minH+.012*minH*Math.sin(3*cycle)*meet,0];forward=rotate(bodyQ,[0,-.8,.2]);normal=rotate(bodyQ,[1,0,0]);const orientation=frameRotation(rig.hands[side].forward,rig.hands[side].normal,forward,normal),wrist=sub(add(shared,mul(normal,-.004*h)),rotate(orientation,rig.hands[side].palmOffset));target=mix(restTarget,wrist,meet);active=true}
-     if(def.id==='partner-high-five'&&side==='R'){const shared=[0,.88*minH,0];forward=[0,1,0];normal=rotate(bodyQ,[0,0,1]);const orientation=frameRotation(rig.hands[side].forward,rig.hands[side].normal,forward,normal),wrist=sub(add(shared,mul(normal,-.004*h)),rotate(orientation,rig.hands[side].palmOffset));target=mix(restTarget,wrist,meet);active=true}
-     if(def.id==='partner-counterbalance'){const shared=[sideSign*(role===0?1:-1)*.115*minH,.62*minH-squat*.5,0];target=mix(restTarget,add(shared,rotate(bodyQ,[0,0,-.02*h])),meet);forward=rotate(bodyQ,[0,-.4,1]);normal=[0,-1,0];active=true}
+     const shoulder=b.position('upperarm01.'+side),restTarget=add(shoulder,rotate(bodyQ,[sideSign*.065*h,-.90*rig.armLengths[side],.035*h])),restForward=rotate(bodyQ,[0,-1,0]),restNormal=rotate(bodyQ,[-sideSign,0,0]);let target=restTarget,forward=restForward,normal=restNormal,active=false,contactPlane=null;
+     if(def.id==='partner-handshake'&&side==='R'){const shared=[0,.66*minH+.012*minH*Math.sin(3*cycle)*meet,0];forward=rotate(bodyQ,[0,-.8,.2]);normal=rotate(bodyQ,[1,0,0]);const orientation=frameRotation(rig.hands[side].forward,rig.hands[side].normal,forward,normal),wrist=sub(add(shared,mul(normal,-.004*h)),rotate(orientation,rig.hands[side].palmOffset));target=mix(restTarget,wrist,meet);active=true;contactPlane={point:shared,normal}}
+     if(def.id==='partner-high-five'&&side==='R'){const shared=[0,.88*minH,0];forward=[0,1,0];normal=rotate(bodyQ,[0,0,1]);const orientation=frameRotation(rig.hands[side].forward,rig.hands[side].normal,forward,normal),wrist=sub(add(shared,mul(normal,-.004*h)),rotate(orientation,rig.hands[side].palmOffset));target=mix(restTarget,wrist,meet);active=true;contactPlane={point:shared,normal}}
+     if(def.id==='partner-counterbalance'){const shared=[sideSign*(role===0?1:-1)*.115*minH,.70*minH-squat*.5,0];forward=[0,1,0];normal=rotate(bodyQ,[0,0,1]);const orientation=frameRotation(rig.hands[side].forward,rig.hands[side].normal,forward,normal);target=mix(restTarget,sub(shared,rotate(orientation,rig.hands[side].palmOffset)),meet);active=true;contactPlane={point:shared,normal}}
      if(def.id==='partner-mirror-dance'){target=add(shoulder,rotate(bodyQ,[sideSign*(.12+.08*Math.sin(cycle))*h,(-.08+.12*Math.sin(cycle))*h,.17*h]));forward=rotate(bodyQ,[sideSign*.2,1,0]);normal=rotate(bodyQ,[0,0,1])}
-     if(def.id==='partner-passing')target=add(restTarget,rotate(bodyQ,[0,.02*h*Math.sin(2*cycle),sideSign*.06*h*Math.sin(2*cycle)]));
-     arm(side,target,add(shoulder,rotate(bodyQ,[sideSign*.25*h,-.10*h,.10*h])),forward,normal,def.id==='partner-handshake'&&side==='R'?'tips':'open');if(active&&meet>.95)contacts.push({actorIndex:rig.index,partnerIndex:partner.index,region:'hand',side,target,normal,kind:'PARTNER_CONTACT_INTENT'});
+     if(def.id==='partner-passing')target=add(restTarget,rotate(bodyQ,[0,0,sideSign*.04*h*Math.sin(2*cycle)]));
+     if(active){const transition=slerp(identity,frameRotation(restForward,restNormal,forward,normal),meet);forward=rotate(transition,restForward);normal=rotate(transition,restNormal)}
+     const pole=add(shoulder,rotate(bodyQ,[sideSign*.25*h,-.10*h,.10*h])),grip=def.id==='partner-handshake'&&side==='R'?'tips':'open';arm(side,target,pole,forward,normal,grip);if(contactPlane)for(let fit=0;fit<2;fit++){const excess=handExtent(rig,b,side,contactPlane.normal)-dot(contactPlane.point,contactPlane.normal)+.0008*h;if(excess<=0)break;target=sub(target,mul(contactPlane.normal,excess));arm(side,target,pole,forward,normal,grip)}if(active&&meet>.95)contacts.push({actorIndex:rig.index,partnerIndex:partner.index,region:'hand',side,target,normal,plane:contactPlane,kind:'PARTNER_CONTACT_INTENT'});
    }
    limits.push('Partner targets are explicit intent; no constraint forces, grip or collision response is implied.');
  }

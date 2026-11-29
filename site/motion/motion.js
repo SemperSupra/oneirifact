@@ -11,7 +11,7 @@ const detailControls=createDetailUI({state,load3d});
 const morphologyControls=createMorphologyUI({state,load3d,anatomyControls,detailControls});
 const activityControls=createActivityUI({state,load3d,selectPackage,selectClip,stop,showMode,updatePose,timing});
 const contactReview=createContactReviewUI({state,seekTo:async(time,packageId,clipId)=>{if(state.selected?.id!==packageId||state.clip?.id!==clipId)return;if(!state.renderer)await load3d();if(!state.renderer||state.selected?.id!==packageId||state.clip?.id!==clipId)return;showMode('3d');stop();state.time=time;updatePose();$('studio').scrollIntoView({block:'start',behavior:'instant'});}});
-initializeAdaptiveWorkspace();
+if(typeof window!=='undefined'&&window.document===document)initializeAdaptiveWorkspace();
 const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
 const label=s=>String(s).toLowerCase().replaceAll('_',' ').replace(/^./,x=>x.toUpperCase());
 const clean=s=>String(s).replaceAll('_',' ').replaceAll(/\b\w/g,x=>x.toUpperCase());

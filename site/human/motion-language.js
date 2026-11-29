@@ -92,11 +92,11 @@ export const MOTION_STUDIES=Object.freeze([
   ),['ledge-height','gravity','impact-absorption','fall-risk']),
  study('stairs-up','Stairs · ascend',['walker'],['stairs'],
   S(repeat(4,S(P('lift',.45,[A('walker','foot.L','lift'),A('walker','body','weight-shift')]),
-    P('plant-rise',.55,[A('walker','foot.L','stair-tread','stairs'),A('walker','body','rise')],[{type:'FOOT_PLANT',at_s:.42,roles:['walker','stairs']}]))),
+    P('plant-rise',.55,[A('walker','foot.L','stair-tread','stairs'),A('walker','body','rise')],[{type:'FOOT_PLANT',at_s:.42,roles:['walker','stairs']}])))),
   ['step-rise','tread-depth','alternating-foot-contact','balance']),
  study('stairs-down','Stairs · descend',['walker'],['stairs'],
   S(repeat(4,S(P('step-over',.55,[A('walker','foot.R','lift'),A('walker','body','weight-shift')]),
-    P('controlled-lower',.45,[A('walker','foot.R','stair-tread','stairs'),A('walker','body','lean')],[{type:'FOOT_PLANT',at_s:.4,roles:['walker','stairs']}]))),
+    P('controlled-lower',.45,[A('walker','foot.R','stair-tread','stairs'),A('walker','body','lean')],[{type:'FOOT_PLANT',at_s:.4,roles:['walker','stairs']}])))),
   ['step-drop','tread-depth','alternating-foot-contact','balance'])
 ]);
 function validateAction(x,actors,props){

@@ -1,0 +1,105 @@
+name: R277 actual construction source-mesh review images
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/construction-reference/**'
+      - '.github/workflows/construction-projection-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r277-construction-review-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      QT_QPA_PLATFORM: offscreen
+      EXPECTED_PUBLIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout exact publicly reviewed candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Checkout frozen originally admitted public construction donor
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/oneirifact
+          ref: 87c7efaed752f6d0492e71805df72c7f180b94f5
+          path: donor
+          persist-credentials: false
+
+      - name: Source bound, dependency preflight, exact built OpenSCAD engine
+        run: |
+          set -euo pipefail
+          test '${{ github.repository }}' = 'SemperSupra/oneirifact'
+          test '${{ github.event.repository.private }}' = 'false'
+          test "$(git rev-parse HEAD)" = "$EXPECTED_PUBLIC_SHA"
+          test "$(git -C donor rev-parse HEAD)" = '87c7efaed752f6d0492e71805df72c7f180b94f5'
+          python3 -m py_compile experiments/construction-reference/project_mesh_review.py
+          python3 experiments/construction-reference/project_mesh_review.py --self-test
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends openscad
+          openscad --version
+
+      - name: Produce real public-source component STL and 3 independent SVG review views
+        run: |
+          set -euo pipefail
+          python3 experiments/construction-reference/replay.py \
+            --donor-root donor/experiments/construction-recipes \
+            --current-fixtures gallery/construction-sources/fixtures/rod_hub_frame \
+            --public-source-commit "$EXPECTED_PUBLIC_SHA" \
+            --output "$RUNNER_TEMP/r277-replay" \
+            2>&1 | tee "$RUNNER_TEMP/r277-replay-driver.log"
+          python3 experiments/construction-reference/project_mesh_review.py \
+            --scene gallery/construction-sources/fixtures/rod_hub_frame/spec.json \
+            --report "$RUNNER_TEMP/r277-replay/reference-report.json" \
+            --parts-dir "$RUNNER_TEMP/r277-replay/replay/rod_hub_frame/parts" \
+            --source-sha "$EXPECTED_PUBLIC_SHA" \
+            --output "$RUNNER_TEMP/r277-views"
+
+      - name: Independently check actual SVG inventory, source and image integrity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'r277-views'
+          r=json.loads((p/'r277-receipt.json').read_bytes())
+          assert r['status']=='PASS' and r['source_commit']==os.environ['EXPECTED_PUBLIC_SHA']
+          assert len(r['images'])==3 and len(r['actual_meshes'])==5 and r['scene_instances']==10
+          assert sum(x['actual_triangle_count'] for x in r['actual_meshes'].values()) > 1000
+          assert {i['file'] for i in r['images']}=={
+              'projection-isometric.svg','projection-front.svg','projection-top.svg'}
+          for view in r['images']:
+              raw=(p/view['file']).read_bytes()
+              assert b'<polygon ' in raw and b'NOT physical fit' in raw
+              assert hashlib.sha256(raw).hexdigest()==view['sha256'] and len(raw)==view['bytes']
+              assert view['drawn_faces'] >= 300
+          print('SOURCE_PINNED_REAL_STL_THREE_IMAGE_READBACK_PASS')
+          PY
+
+      - name: Preserve source, real mesh and review image evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r277-public-construction-mesh-review
+          path: |
+            ${{ runner.temp }}/r277-views/
+            ${{ runner.temp }}/r277-replay/reference-report.json
+            ${{ runner.temp }}/r277-replay/replay/replay-receipt.json
+            ${{ runner.temp }}/r277-replay-driver.log
+          retention-days: 30
+          if-no-files-found: warn

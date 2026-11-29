@@ -76,7 +76,7 @@ def specs(name):
             a("switch-toggle",(22+(i%4)*30,30+(i//4)*34),4,(16,23,8),.24+.02*(i%2),i%4,i%3)
         for i in range(4):
             a("switch-rocker",(22+i*30,100),4,(16,23,8),.22,i%4,4)
-        a("block",(124,100),4,(8,9,16),.96,0,5)
+        a("block",(68,120),4,(8,9,16),.96,0,5)
     elif name=="foliage":
         for i in range(16):
             kind="leaf-oval" if i%3 else "leaf-lance"

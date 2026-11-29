@@ -9,6 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="motion.css">
   <link rel="stylesheet" href="../human/human.css">
+  <link rel="stylesheet" href="adaptive-workspace.css">
   <script defer src="../human/human.js"></script>
   <script type="module" src="motion.js"></script>
   <script type="module" src="motion-language-ui.js"></script>
@@ -41,7 +42,8 @@
     </section>
     <section class="studio" id="studio" aria-labelledby="package-title">
       <div class="stage-panel">
-        <p class="source-notice quiet small">The source model and recorded clip remain available for comparison. The Activity Lab creates revised motion on the selected body.</p>
+        <div class="viewer-column" id="viewer-column">
+        <div class="workspace-chrome"><p class="source-notice quiet small">The source model and recorded clip remain available for comparison. The Activity Lab creates revised motion on the selected body.</p><button type="button" id="workspace-focus" class="workspace-focus" aria-pressed="false" aria-label="Maximize motion viewer">Focus viewer</button></div>
         <div class="stage-heading"><div><p class="eyebrow" id="package-group">MOTION LIBRARY</p><h2 id="package-title">Loading source products…</h2></div><span class="badge" id="kind-label">Research</span></div>
         <div class="stage" id="stage" data-mode="poster">
           <img id="poster" alt="Selected actual motion render" fetchpriority="high">
@@ -56,6 +58,9 @@
           <div class="play-options"><label>Speed<select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label class="check"><input type="checkbox" id="loop"> Loop clip</label><label class="check"><input type="checkbox" id="follow" checked> Follow subject</label><button id="reframe">Frame actors</button><button id="frame-scene">Frame scene</button><button id="front">Front</button><button id="side">Side</button></div>
           <p class="quiet small" id="camera-help">Drag to orbit. Keyboard: arrows to orbit, + / − to zoom, R to frame the actors. Frame scene includes the wider support geometry. Camera following tracks the body, or the selected head after Inspect face. Playback starts only when you choose Play.</p>
         </div>
+        </div>
+        <div class="tool-column" id="tool-column" role="region" aria-label="Motion editing inspector">
+        <div class="tool-tabs" id="workspace-tabs" role="tablist" aria-label="Motion editing tools"></div>
         <section class="human-editor activity-lab" aria-labelledby="activity-lab-title">
           <h3 id="activity-lab-title">Activity and contact lab</h3>
           <p class="quiet small">Try new swimming strokes, hand-support variants and coordinated activities on the selected bodies. Inspect a paused pose for surface crossings and ground clearance.</p>
@@ -139,6 +144,7 @@
           <fieldset><legend>Eye components and appearance</legend><div class="human-control-grid"><label>Left iris<select id="detail-iris-L"><option value="source">Source color</option><option value="brown">Brown</option><option value="blue">Blue</option><option value="green">Green</option><option value="gray">Gray</option><option value="hazel">Hazel</option></select></label><label>Right iris<select id="detail-iris-R"><option value="source">Source color</option><option value="brown">Brown</option><option value="blue">Blue</option><option value="green">Green</option><option value="gray">Gray</option><option value="hazel">Hazel</option></select></label></div><label class="check"><input id="detail-eye-shells" type="checkbox"> Use transparent cornea, lens and vitreous for inspection</label><p id="detail-eye-coverage" class="quiet small">Eye components are checked against each loaded source.</p><p class="quiet small">Use the structure search above to isolate an iris or another eye component. Display transparency is not an optical simulation.</p></fieldset>
           <p id="detail-status" class="quiet small" role="status" aria-live="polite"></p>
         </details>
+        </div>
       </div>
       <aside class="clip-panel" aria-labelledby="clip-heading"><div class="panel-title"><h2 id="clip-heading">Choose a movement</h2><span id="clip-count" class="quiet"></span></div><div id="clip-list" class="clip-list" role="group" aria-label="Named animation clips"></div><div class="clip-info"><h3 id="clip-title">Source animation</h3><p id="clip-description"></p><p id="preview-note" class="quiet"></p></div></aside>
     </section>

@@ -20,7 +20,7 @@ PARTS = ("frame_rod", "socket_hub_0", "socket_hub_1", "socket_hub_2", "socket_hu
 VIEWS = (("isometric", -42.0, 32.0), ("front", 0.0, 0.0), ("top", 0.0, 90.0))
 MAX_FILE_BYTES = 32_000_000
 MAX_TRIANGLES = 400_000
-FACES_PER_INSTANCE = 1700
+FACES_PER_INSTANCE = 6000
 COLORS = ("#6ab5cf", "#c4b56a", "#ab91d1", "#8fbf91", "#db9b77")
 
 
@@ -163,7 +163,7 @@ def render_svg(view, instances, meshes, source, root):
         '<rect width="100%" height="100%" fill="#101927"/>',
         '<text x="48" y="65" fill="#eff5ff" font-family="Arial, sans-serif" font-size="31">Oneirifact | Construction source-mesh review</text>',
         f'<text x="48" y="101" fill="#a9c1d7" font-family="Arial, sans-serif" font-size="21">{html.escape(title)} | 10 source-defined instances | metres to millimetres</text>',
-        '<g stroke="#0b1019" stroke-width=".30" stroke-linejoin="round">'
+        '<g stroke="#0b1019" stroke-width=".06" stroke-linejoin="round">'
     ]
     # Painter sorting is intentionally a visualization, not a mesh-intersection oracle.
     for _, tri, fill in sorted(faces, key=lambda f: f[0], reverse=True):
@@ -174,7 +174,7 @@ def render_svg(view, instances, meshes, source, root):
         x = 48 + 276 * index
         lines.append(f'<rect x="{x}" y="821" width="15" height="15" fill="{COLORS[index]}"/>')
         lines.append(f'<text x="{x+24}" y="835" fill="#d0dfeb" font-family="Arial, sans-serif" font-size="17">{html.escape(name)}</text>')
-    lines.append(f'<text x="48" y="869" fill="#8eabc3" font-family="Arial, sans-serif" font-size="13">source HEAD {html.escape(source)} | mesh-derived sampled faces; approximate occlusion; NOT physical fit</text>')
+    lines.append(f'<text x="48" y="869" fill="#8eabc3" font-family="Arial, sans-serif" font-size="13">source HEAD {html.escape(source)} | mesh-derived complete frozen-source faces; approximate occlusion; NOT physical fit</text>')
     lines.append("</svg>")
     svg = "\n".join(lines) + "\n"
     target = root / f"projection-{title}.svg"
@@ -239,7 +239,7 @@ def execute(args):
         "scene_instances": len(instances),
         "actual_meshes": paths,
         "images": images,
-        "claim_limits": "Actual public OpenSCAD mesh source; sampled faces with approximate painter occlusion. Not exact raster visibility, collision, insertion clearance, manufacturing, force, structural loads, private native mesh parity or product release."
+        "claim_limits": "Actual public OpenSCAD mesh source; all faces from frozen five-part reference with approximate painter occlusion. Not exact raster visibility, collision, insertion clearance, manufacturing, force, structural loads, private native mesh parity or product release."
     }
     (root / "r277-receipt.json").write_text(
         json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")

@@ -137,7 +137,7 @@ JOINTS/WEIGHTS sets and up to nine positive influences per vertex.
 
 ```sh
 python tests/diagnose_r260_published_technique.py site /evidence/published-diagnosis.json
-python tests/test_r260_motion_technique.py /exact/source-inputs
+python tests/r260_motion_technique_test.py /exact/source-inputs
 blender --background --python tests/native_r260_motion_technique.py -- /exact/source-inputs /evidence/native --case=female185flat --export
 blender --background --python tests/render_r260_motion_technique.py -- /exact/source-inputs /evidence/images
 ```

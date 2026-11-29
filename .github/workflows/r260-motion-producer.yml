@@ -69,6 +69,7 @@ jobs:
         if: matrix.group == 'technique-exercise'
         run: |
           set -euo pipefail
+          "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" -b --factory-startup --threads 2 --python-exit-code 1 --python tests/r260_motion_technique_test.py -- "$RUNNER_TEMP/inputs"
           for source_case in male155flat female155flat; do
             "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" -b --factory-startup --threads 2 --python-exit-code 1 --python tests/native_r260_motion_technique.py -- "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/product/source-case-$source_case" --case="$source_case" --export
           done

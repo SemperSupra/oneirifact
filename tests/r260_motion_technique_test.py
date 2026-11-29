@@ -1,6 +1,6 @@
 """Pure sampler checks use all three exact admitted source rigs, never stand-ins.
 
-Usage: python tests/test_r260_motion_technique.py /path/to/exact/r255/source-inputs
+Usage: python tests/r260_motion_technique_test.py /path/to/exact/r255/source-inputs
 Native evaluated-vertex qualification is a separate, required witness.
 """
 import copy,json,math,sys,unittest
@@ -13,7 +13,8 @@ sys.path.insert(0,str(ROOT/'experiments/r255/extensions/vendor/r246_native'))
 from gltf import parse,read,worlds,sha
 from motion_technique import ACTIVITIES,PUSHUPS,SWIMMING,PERIOD,DURATION,sample,hands,hand_frame,hand_rotation,rot
 
-INPUT=Path(sys.argv.pop(1)) if len(sys.argv)>1 and not sys.argv[1].startswith('-') else None
+cli_args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
+INPUT=Path(cli_args[0]) if __name__=='__main__' and cli_args else None
 
 def metadata(folder):
     meta=json.loads((folder/'case.json').read_text())['morphology']
@@ -109,4 +110,4 @@ class SourceTechniqueTests(unittest.TestCase):
         for f,n in [([0,0,0],[0,1,0]),([0,0,1],[0,0,1]),([float('nan'),0,1],[0,1,0])]:
             with self.assertRaises(ValueError):hand_rotation(meta,'L',f,n)
 
-if __name__=='__main__':unittest.main()
+if __name__=='__main__':unittest.main(argv=[__file__])

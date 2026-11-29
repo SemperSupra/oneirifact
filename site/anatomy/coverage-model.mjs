@@ -18,9 +18,13 @@ export function summarizeCoverage(t) {
     });
     references[name]={source_nodes:d.source_nodes,adult_nodes:d.adult_motion_source_nodes,excluded:d.excluded_from_adult_motion.length,sha256:d.inventory_sha256,counts,notes,status:d.coverage_status};
   }
+  // Corpus gap areas are more specific than the fifteen display-system labels.
+  // Map notes to their owning review filter without creating another geometry row.
+  const noteSystem={external_reproductive:"reproductive",mammary:"reproductive",pregnancy:"reproductive",
+    oral_dental:"digestive",soft_tissues:"connective"};
   const rows = t.systems.map(system=>({
     system, male:references.male.counts[system]??0, female:references.female.counts[system]??0,
-    notes:[...references.male.notes,...references.female.notes].filter(n=>n.area===system)
+    notes:[...references.male.notes,...references.female.notes].filter(n=>(noteSystem[n.area]??n.area)===system)
   }));
   return {revision:t.revision,scope:t.scope,systems:t.systems,references,rows,
     capabilities:t.capabilities||{},

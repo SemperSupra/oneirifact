@@ -47,6 +47,7 @@ jobs:
       - name: Independently replay released Oneirifact meshes
         run: |
           set -euo pipefail
+          python3 gallery/restore_adult_design_release.py
           python3 gallery/restore_motion_release.py
           node experiments/r285-reference-overlay/replay.mjs site "$RUNNER_TEMP/r285-replay"
           cp "$RUNNER_TEMP/r285-replay/models.json" "$RUNNER_TEMP/r285-output/model-replay-receipt.json"

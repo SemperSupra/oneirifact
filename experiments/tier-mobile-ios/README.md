@@ -1,0 +1,7 @@
+# R267 — Original source-free iOS simulator shell
+
+This is an original public-safe, native SwiftUI iOS test application; not the proprietary Oneirifact Foundry or released MOBILE_ENHANCED product. Its only function is explicit local import, sandbox retention on restart, exact-UTF8 byte digest, and manual export using iOS file dialogs. It intentionally treats every imported document as UNVERIFIED SOURCE, **not** as a valid procedural graph, and never parses it into a second authority. No account, network client, telemetry, remote upload, paid service, or CPE is present. EN/DE/TH localization resources are supplied, though the test UI copy remains English and is not complete localization.
+
+The Mac hosted free standard GitHub runner must have Xcode's iPhoneSimulator SDK. CI compiles a real arm64 iOS Simulator `.app` executable and ad-hoc signs it, independently compiles/runs the platform-neutral Swift byte-ownership tests on macOS, retains the source/SDK receipt and app ZIP. **No simulator installation, launch, tap, VoiceOver, actual iPhone, Apple store/signing or private Foundry source parity is claimed**. App packaging itself is an independent mobile readiness gate; it does not replace WEB_FREE v0.6 or Android PR140.
+
+`bash scripts/build-ios.sh <new-output-directory>` on an authorized Xcode/macOS host. `python3 scripts/verify-source.py` checks the source surface without Xcode. Actual qualification must name Xcode/Swift/SDK and uploaded artifact hashes. Initial integration is source-free and separate from the production source license/rights gates.

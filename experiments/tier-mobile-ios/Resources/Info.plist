@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>OneirifactTierProbe</string>
+  <key>CFBundleIdentifier</key><string>org.oneirifact.tierprobe</string>
+  <key>CFBundleName</key><string>Oneirifact Tier Probe</string>
+  <key>CFBundleDisplayName</key><string>Oneirifact Tier Probe</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.0.1</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>MinimumOSVersion</key><string>17.0</string>
+  <key>LSRequiresIPhoneOS</key><true/>
+  <key>UILaunchScreen</key><dict/>
+  <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+</dict></plist>

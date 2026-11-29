@@ -1,0 +1,61 @@
+name: Qualify original Android emulator system picker
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-mobile-android/**'
+      - '.github/workflows/qualify-tier-android-emulator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: original-android-emulator-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  emulator:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact original source and Android SDK preflight
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r274-hil"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          echo "head=$EXPECTED_HEAD" > "$RUNNER_TEMP/r274-hil/toolchain.txt"
+          test -n "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -r /dev/kvm && test -w /dev/kvm || { echo 'KVM_UNAVAILABLE_OR_NOT_PERMITTED' | tee "$RUNNER_TEMP/r274-hil/preflight-failure.txt"; exit 3; }
+          emulator -accel-check | tee -a "$RUNNER_TEMP/r274-hil/toolchain.txt"
+          emulator -version >> "$RUNNER_TEMP/r274-hil/toolchain.txt"
+          adb version >> "$RUNNER_TEMP/r274-hil/toolchain.txt"
+          python3 -m py_compile experiments/tier-mobile-android/scripts/emulator-hil.py
+      - name: Build actual APK and boot bounded emulator
+        run: |
+          set -euo pipefail
+          bash experiments/tier-mobile-android/scripts/build-android.sh "$RUNNER_TEMP/r274-apk"
+          timeout 600 sdkmanager --install "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd -n r274-original -k "system-images;android-35;google_apis;x86_64"
+          emulator -avd r274-original -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/r274-hil/emulator.log" 2>&1 &
+          timeout 180 adb -s emulator-5554 wait-for-device
+          timeout 240 bash -c 'until [ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb -s emulator-5554 shell input keyevent 82
+          timeout 360 python3 experiments/tier-mobile-android/scripts/emulator-hil.py "$RUNNER_TEMP/r274-apk/oneirifact-source-free-debug.apk" "$RUNNER_TEMP/r274-hil"
+      - name: Preserve actual result and negative evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607a02
+        with:
+          name: r274-android-emulator-hil
+          path: |
+            ${{ runner.temp }}/r274-hil
+            ${{ runner.temp }}/r274-apk/receipt.json
+          retention-days: 14
+          if-no-files-found: warn

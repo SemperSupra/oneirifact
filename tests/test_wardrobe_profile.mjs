@@ -35,6 +35,10 @@ assert.equal(wardrobeActivity('footwear_study'),'footwear_study');
 assert.equal(wardrobeActivity('cartwheel'),'floor');
 assert.equal(wardrobeActivity('squatting'),'fitness');
 assert.equal(wardrobeActivity('walking'),'casual');
+for(const id of ['r260:shower-face','r260:shower-scalp','r260:shower-upper','r260:shower-lower','r260:shower-sequence']){assert.equal(wardrobeActivity(id),'swim');assert.equal(resolveWardrobeProfile({design:male,activity:wardrobeActivity(id)}).footwear,'barefoot');}
+assert.equal(wardrobeActivity('r260:gait-jog'),'fitness');
+assert.equal(wardrobeActivity('r260:gait-run'),'fitness');
+assert.equal(wardrobeActivity('r260:gait-walk'),'casual');
 for(const request of [{activity:'invented'}, {outfit:'invented'}, {footwear:'stiletto'}, {outfit:null}, {design:design('man','masculine',0)}])assert.throws(()=>resolveWardrobeProfile({design:male,...request}));
 assert.ok(Object.isFrozen(WARDROBE_OUTFITS)&&Object.isFrozen(WARDROBE_FOOTWEAR));
 console.log('PASS wardrobe activity/profile defaults; explicit selections preserved; no automatic stilettos; source garment IDs only.');

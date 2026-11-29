@@ -33,9 +33,9 @@ export function wardrobeActivity(name=''){
   const id=name.toLowerCase();
   if(WARDROBE_ACTIVITIES.includes(id))return id;
   if(/heel.?break|stiletto/.test(id))return 'footwear_study';
-  if(/swim|freestyle|breaststroke|backstroke|butterfly/.test(id))return 'swim';
+  if(/swim|freestyle|breaststroke|backstroke|butterfly|shower|bath|wash/.test(id))return 'swim';
   if(/cartwheel|handstand|somersault|roll|wrestl|grappl|gymnastic|yoga|floor/.test(id))return 'floor';
-  if(/squat|push.?up|sit.?up|burpee|lunge|jump|run|exercise|dance|boxing|kick|fitness/.test(id))return 'fitness';
+  if(/squat|push.?up|sit.?up|burpee|lunge|jump|jog|run|exercise|dance|boxing|kick|fitness/.test(id))return 'fitness';
   return 'casual';
 }
 

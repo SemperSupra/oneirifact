@@ -35,16 +35,25 @@ try{
     await call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:dpr,mobile:name==="mobile"});
     await call("Page.navigate",{url:"http://127.0.0.1:"+srv.address().port+"/anatomy/coverage.html"});
     let state;
-    for(let i=0;i<160;i++){state=await val("({loaded:document.getElementById('status')?.dataset.loaded,rows:document.querySelectorAll('#coverage-rows tr').length,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth})");if(state?.loaded)break;await wait(125)}
+    for(let i=0;i<160;i++){state=await val("({loaded:document.getElementById('status')?.dataset.loaded,rows:document.querySelectorAll('#coverage-rows tr').length,stageRows:document.querySelectorAll('#stage-rows tr').length,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth})");if(state?.loaded)break;await wait(125)}
     assert.equal(state?.loaded,"true",JSON.stringify(state));
     assert.equal(state.rows,15);
+    assert.equal(state.stageRows,8,"All eight source life-stage rows must be present");
     assert(state.scrollWidth <= width+3,"horizontal document overflow "+JSON.stringify(state));
     const control=await val("(()=>{const input=document.getElementById('search').getBoundingClientRect();const panel=document.querySelector('.tools').closest('.panel').getBoundingClientRect();return {left:input.left,right:input.right,panelRight:panel.right}})()");
     assert(control.right <= Math.min(width,control.panelRight-4),"search input escapes panel: "+JSON.stringify(control));
+    if(name==="mobile"){const mobile=await val("({stageTop:document.querySelector('#stage-details').getBoundingClientRect().top,headerH:document.querySelector('header').getBoundingClientRect().height})");assert(mobile.stageTop<height,"No life-stage inspection control visible in first mobile viewport "+JSON.stringify(mobile));assert(mobile.headerH<105,"Long mobile header "+JSON.stringify(mobile));}
     let shot=await call("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
     const buffer=Buffer.from(shot.data,"base64"),sha256=createHash("sha256").update(buffer).digest("hex");
     await writeFile(join(out,"anatomy-coverage-"+name+".png"),buffer);
     receipts.push({viewport:name,width,height,dpr,systems:state.rows,sha256,bytes:buffer.length});
+    if(name==="desktop"){
+      await val("(()=>{const d=document.getElementById('stage-details');d.open=true;d.scrollIntoView({block:'start'});return d.querySelectorAll('tbody tr').length})()");
+      assert.equal(await val("document.querySelectorAll('#stage-rows tr').length"),8);
+      const stage=await call("Page.captureScreenshot",{format:"png",captureBeyondViewport:false});
+      const raw=Buffer.from(stage.data,"base64");await writeFile(join(out,"anatomy-life-stages-expanded-desktop.png"),raw);
+      receipts.push({viewport:"desktop-expanded-stage-matrix",width,height,dpr,systems:8,sha256:createHash("sha256").update(raw).digest("hex"),bytes:raw.length});
+    }
   }
   await writeFile(join(out,"receipt.json"),JSON.stringify({source:"public-oneirifact-main-or-pr",browser:"real Chromium CDP",state:"PASS_SCREENSHOT_INVENTORY_ONLY",screenshots:receipts},null,2)+"\n");
   console.log("R268_ACTUAL_COVERAGE_SCREENSHOTS_PASS",JSON.stringify(receipts));

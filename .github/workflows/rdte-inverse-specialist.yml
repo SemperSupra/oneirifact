@@ -1,0 +1,102 @@
+name: Qualify shared specialist recovery and mask donor portability
+on:
+  pull_request:
+    branches: [rdte/inverse-bootstrap-fixture-fix-20261129]
+    paths: ['experiments/inverse-specialist/**','.github/workflows/rdte-inverse-specialist.yml']
+permissions:
+  contents: read
+jobs:
+  mask-donor:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            device: cpu
+          - runner: macos-26
+            device: auto-mps
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 9
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 2
+      SAM2_BUILD_CUDA: 0
+      PYTORCH_ENABLE_MPS_FALLBACK: 0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Produce same original controls and OpenCV baseline
+        run: |
+          set -euo pipefail
+          py="$(command -v python3.12 || command -v python3)"
+          "$py" -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install numpy==2.2.6 Pillow==11.2.1 opencv-python-headless==4.12.0.88
+          python experiments/inverse-specialist/mask_probe.py baseline "$RUNNER_TEMP/result"
+      - name: Acquire exact public donor and verified weights
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/venv/bin/activate"
+          if [ "$(uname)" = Linux ]; then
+            pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+          else
+            pip install torch==2.7.1 torchvision==0.22.1
+          fi
+          pip install setuptools==80.9.0 wheel==0.45.1 hydra-core==1.3.2 iopath==0.1.10 tqdm==4.67.1
+          git init "$RUNNER_TEMP/sam2-source"
+          git -C "$RUNNER_TEMP/sam2-source" fetch --depth 1 https://github.com/facebookresearch/sam2.git 2b90b9f5ceec907a1c18123530e92e794ad901a4
+          git -C "$RUNNER_TEMP/sam2-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/sam2-source" rev-parse HEAD)" = 2b90b9f5ceec907a1c18123530e92e794ad901a4
+          cp "$RUNNER_TEMP/sam2-source/LICENSE" "$RUNNER_TEMP/result/SAM2-LICENSE.txt"
+          pip install --no-deps --no-build-isolation -e "$RUNNER_TEMP/sam2-source"
+          curl -fL --retry 2 --max-time 120 https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_tiny.pt -o "$RUNNER_TEMP/model.pt"
+          python - "$RUNNER_TEMP/model.pt" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          assert p.stat().st_size==156008466
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="7402e0d864fa82708a20fbd15bc84245c2f26dff0eb43a4b5b93452deb34be69"
+          PY
+          pip freeze > "$RUNNER_TEMP/result/environment.txt"
+      - name: Execute actual donor image and video inference
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python experiments/inverse-specialist/mask_probe.py model "$RUNNER_TEMP/result" --checkpoint "$RUNNER_TEMP/model.pt" --device "$DEVICE"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-mask-${{ matrix.runner }}
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error
+  kinematics:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run calibrated multiview shared-morphology probe
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install numpy==2.2.6 scipy==1.15.3 Pillow==11.2.1 opencv-python-headless==4.12.0.88 trimesh==4.6.8
+          python experiments/inverse-specialist/kinematic_probe.py "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-kinematics
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error

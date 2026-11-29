@@ -1,0 +1,232 @@
+{
+  "schema": "oneirifact.r273.public-human-convergence/v1",
+  "base_main": "550ca48280bb4d61f0709f2db4980f15a6ccedaa",
+  "source_base": "074e7c74c41b17ce268b1bad8868b551f75866a5",
+  "cells": [
+    {
+      "pr": 160,
+      "head": "af29e25e722be23e3eee439a39ca12c637290f73",
+      "files": [
+        {
+          "path": ".github/workflows/r262-motion-coupling.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f15dbecc819931f561b1ea8a2c5c85be67cbf7b4",
+          "status": "added"
+        },
+        {
+          "path": "docs/r271-contact-order-convergence.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "45654081dad3f37a202b21e19cf17f5facfb8ae0",
+          "status": "added"
+        },
+        {
+          "path": "site/human/activity-motion.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "853e110128782703b97200f99664811ed5272ed9",
+          "status": "modified"
+        },
+        {
+          "path": "site/human/secondary-motion.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fdc7487601b60aebf7209964ef1479555ccafe08",
+          "status": "added"
+        },
+        {
+          "path": "site/human/wardrobe-profile.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fbcc6a7999bf854397221101d3a3b5f1ad26df6f",
+          "status": "modified"
+        },
+        {
+          "path": "tests/fixtures/r262-render.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "321f4babf96843517e58c88d7d3034ac8bf3d1c0",
+          "status": "added"
+        },
+        {
+          "path": "tests/r262_elbow_pole_search.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d2035cb51446f8a82281c309054de29e7ec13a98",
+          "status": "added"
+        },
+        {
+          "path": "tests/r262_motion_quality.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2054819e754e1112593e9b6c4d0c4697f714f5d3",
+          "status": "added"
+        },
+        {
+          "path": "tests/r262_render_review.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f9803c13acebae51148cc09d243dadf0c830d985",
+          "status": "added"
+        },
+        {
+          "path": "tests/r262_source_pose_probe.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b4fcb12d0e417660bf5ba3bb124c57609df33ad",
+          "status": "added"
+        },
+        {
+          "path": "tests/r262_wrist_bakeoff.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a4a1a17ad9f8a3744fc520a8fd0d51a354aaee69",
+          "status": "added"
+        },
+        {
+          "path": "tests/r262_wrist_dqs_reference.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "675063b3114d6e78d97e409d2494c01944ad5eda",
+          "status": "added"
+        },
+        {
+          "path": "tests/smoke_motion_wardrobe.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3bf936bb2cf7f30c06a44f67b4814a800977ef0e",
+          "status": "modified"
+        },
+        {
+          "path": "tests/test_activity_motion.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6913ec26d2cc3aecba9fb396fae46c34cfaf11fe",
+          "status": "modified"
+        },
+        {
+          "path": "tests/test_secondary_motion.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "97681a09321423d2cb47eef1bb4f59fdc56453be",
+          "status": "added"
+        },
+        {
+          "path": "tests/test_wardrobe_profile.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "09edd58d5b6ac5dda780d5e55cb483af9cd4af6a",
+          "status": "modified"
+        }
+      ]
+    },
+    {
+      "pr": 161,
+      "head": "0ac3673ea3eeedd4002f37133c3c415e2b280d0c",
+      "files": [
+        {
+          "path": ".github/workflows/r268-anatomy-coverage.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "898e42614375b53d04d207b72e9c0c2b13e3a4d7",
+          "status": "modified"
+        },
+        {
+          "path": "site/anatomy/coverage.css",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "701cfe4d902b22c9e5a504020d637eda5d928bbd",
+          "status": "modified"
+        },
+        {
+          "path": "site/anatomy/coverage.html",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4191ff75b7edc7293d6469637a90a468f73b1d5e",
+          "status": "modified"
+        },
+        {
+          "path": "site/anatomy/coverage.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1fe588ab117c96aa0093af3f8e99bbaac3297588",
+          "status": "modified"
+        },
+        {
+          "path": "site/anatomy/life-stage-gap.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9514fb2c93806ef6adfd491b644becb862741cee",
+          "status": "added"
+        },
+        {
+          "path": "tests/smoke_anatomy_coverage.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "01f02e057677b8e6c020d626e774493040aeea2f",
+          "status": "modified"
+        },
+        {
+          "path": "tests/test_r272_age_organ_coverage.mjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "400cad17ed6e52309056a091c04473efe0cf24e0",
+          "status": "added"
+        }
+      ]
+    },
+    {
+      "pr": 162,
+      "head": "774a067e9443e7860eea36abd83f10cb26707bd1",
+      "files": [
+        {
+          "path": ".github/workflows/rdte-r236-coupling.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dc937d36f039215bfc21b50be43fc9eba4f0b680",
+          "status": "added"
+        },
+        {
+          "path": "docs/r272-synthetic-coupling-review.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "04e9638c3e4f61623caa842ce1b153b41b9d81dd",
+          "status": "added"
+        },
+        {
+          "path": "experiments/r236coupling/coupling.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5c0bac14672224c4c2853233c13a4e2b8b6eac18",
+          "status": "added"
+        },
+        {
+          "path": "experiments/r236coupling/coupling_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "294e468d5562e583833fc766447aeaba6a685f3f",
+          "status": "added"
+        },
+        {
+          "path": "experiments/r236coupling/render_receipt.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "17f9b80f2515ad00263807dfed758bde6068063d",
+          "status": "added"
+        }
+      ]
+    }
+  ],
+  "actual_source_blobs": 28,
+  "scope": "Combined owner-qualified public-safe human activity/body age coverage/synthetic coupling; original source and CI, no physical/medical acceptance",
+  "scientific_holds": [
+    "no complete internal anatomical structures or calibrated pediatric organs",
+    "no qualified skin/soft tissue or organ deformation mechanics",
+    "no full contact forces, fluid and friction or continuous collision response",
+    "no physical realism/clinical claims"
+  ],
+  "no_private_source": true,
+  "accepted_candidate": "NOT_YET_QUALIFIED",
+  "merge_requires": "All source-head original R253/R260/R261/R262/R263/R264/R268/R272 and whole-site GHA PASS on exact combined HEAD"
+}

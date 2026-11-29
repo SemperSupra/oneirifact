@@ -5,6 +5,8 @@ on:
     paths:
       - 'site/anatomy/coverage*'
       - 'site/human/anatomy-taxonomy.json'
+      - 'site/anatomy/life-stage-gap.mjs'
+      - 'tests/test_r272_age_organ_coverage.mjs'
       - 'tests/test_anatomy_coverage.mjs'
       - 'tests/smoke_anatomy_coverage.mjs'
       - '.github/workflows/r268-anatomy-coverage.yml'
@@ -13,6 +15,8 @@ on:
     paths:
       - 'site/anatomy/coverage*'
       - 'site/human/anatomy-taxonomy.json'
+      - 'site/anatomy/life-stage-gap.mjs'
+      - 'tests/test_r272_age_organ_coverage.mjs'
       - 'tests/test_anatomy_coverage.mjs'
       - 'tests/smoke_anatomy_coverage.mjs'
       - '.github/workflows/r268-anatomy-coverage.yml'
@@ -32,9 +36,10 @@ jobs:
           test "${{ github.event.repository.private }}" = "false"
           node --check site/anatomy/coverage-model.mjs
           node --check site/anatomy/coverage.mjs
+          node --check site/anatomy/life-stage-gap.mjs
           node --check tests/smoke_anatomy_coverage.mjs
       - name: Test real exact source taxonomy and negative controls
-        run: node --test tests/test_anatomy_coverage.mjs
+        run: node --test tests/test_anatomy_coverage.mjs tests/test_r272_age_organ_coverage.mjs
       - name: Render desktop and mobile coverage evidence with real Chromium
         run: node tests/smoke_anatomy_coverage.mjs "$RUNNER_TEMP/r268-anatomy-coverage"
       - name: Retain actual screenshots and source-bound receipt

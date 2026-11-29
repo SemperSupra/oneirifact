@@ -1,3 +1,4 @@
+import {buildStageCoverage} from "./life-stage-gap.mjs";
 import {summarizeCoverage,filterCoverage} from "./coverage-model.mjs";
 const $=id=>document.getElementById(id);
 let audit;
@@ -21,6 +22,17 @@ function renderNotes(){
     list.append(item);
   }
 }
+function renderStageRows(){
+  const list=$("stage-rows");list.replaceChildren();
+  const stages=buildStageCoverage();
+  for(const stage of stages){
+    const tr=el("tr");const name=el("th",stage.label);name.scope="row";tr.append(name);
+    tr.append(el("td",stage.exterior_state==="PARAMETRIC_AUTHORING_ONLY"?stage.exterior_overlap[0]+"–"+stage.exterior_overlap[1]+" years (authoring only)":"Not source-supported"),
+      el("td","0 qualified age-specific systems"),el("td",stage.adult_donor_reference==="PARTIAL_UNREGISTERED_ADULT_REFERENCE"?"Partial adult reference only":"Explicit adult comparison only"));
+    list.append(tr);
+  }
+  text("stage-status",stages.length+" source-defined life stages; 0 qualified age-specific internal atlases.");
+}
 async function main(){
   const response=await fetch("../human/anatomy-taxonomy.json",{cache:"no-store"});
   if(!response.ok)throw Error("Taxonomy download failed: "+response.status);
@@ -32,7 +44,7 @@ async function main(){
   text("source-male",audit.references.male.sha256);
   text("source-female",audit.references.female.sha256);
   for(const id of ["search","gaps-only"])$(id).addEventListener("input",renderRows);
-  renderRows();renderNotes();
+  renderRows();renderNotes();renderStageRows();
   text("status","Inventory loaded; 15 display systems. Coverage remains incomplete.");
   $("status").dataset.loaded="true";
 }

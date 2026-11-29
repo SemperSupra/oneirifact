@@ -2,3 +2,6 @@
 
 /* R268 screenshot review: never allow the mobile search control past its panel. */
 @media(max-width:650px){.tools{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem}.tools label{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:100%}.tools label:has(input[type=checkbox]){flex-direction:row;align-items:center}.tools input[type=search]{width:100%;min-width:0;max-width:100%}}
+
+/* R272 actual mobile review: progressive disclosure before age-stage inspection. */
+@media(max-width:650px){header{padding:.45rem .7rem;gap:.2rem}header strong{font-size:.87rem}header nav{gap:.5rem;font-size:.73rem;flex-wrap:nowrap;overflow-x:auto;max-width:100%;white-space:nowrap}main{padding:.5rem .7rem}h1{font-size:1.65rem;line-height:1.08;margin:.3rem 0}.summary{gap:.4rem;margin:.55rem 0}.metric{padding:.55rem}.metric strong{font-size:1.35rem}.metric span{font-size:.7rem}p#status{font-size:.77rem;min-height:0;margin:.3rem 0}.coverage-about{font-size:.75rem}.coverage-about summary{padding:.2rem 0}.panel{padding:.65rem}#stage-details{margin:.45rem 0}#stage-details summary{font-size:.86rem}.tools{margin:.5rem 0}}

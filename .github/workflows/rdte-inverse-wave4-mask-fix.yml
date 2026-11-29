@@ -1,0 +1,85 @@
+name: Qualify corrected specialist offline mask runtime
+on:
+  pull_request:
+    branches: [rdte/inverse-wave4-20261129]
+    paths: ['experiments/inverse-wave4/**','.github/workflows/rdte-inverse-wave4-mask-fix.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mask-kit:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 2
+      SAM2_BUILD_CUDA: 0
+      PYTORCH_ENABLE_MPS_FALLBACK: 0
+      SOURCE_DATE_EPOCH: 1727520000
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Stage pinned public inputs and wheel dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/result" "$RUNNER_TEMP/wheels" "$RUNNER_TEMP/sdist"
+          python3 -m venv "$RUNNER_TEMP/staging"
+          python3 -m venv "$RUNNER_TEMP/offline"
+          source "$RUNNER_TEMP/staging/bin/activate"
+          pip install setuptools==80.9.0 wheel==0.45.1
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15312158148/zip > "$RUNNER_TEMP/masks.zip"
+          python - "$RUNNER_TEMP/masks.zip" "$RUNNER_TEMP/result/expected.txt" "$RUNNER_TEMP/sdist" "$RUNNER_TEMP/result/source-build.json" <<'PY'
+          import hashlib,json,sys,zipfile,urllib.request
+          from pathlib import Path
+          p=Path(sys.argv[1]);assert hashlib.sha256(p.read_bytes()).hexdigest()=="45df4bf6f9f1bdedb94588e50b7ec197fd8ca90264bbf368b112c919994ca1df"
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              rows=z.read("environment.txt").decode().splitlines()
+          rows=[r for r in rows if r and not r.startswith(("#","-e "))]
+          assert all("==" in r for r in rows)
+          rows.append("SAM-2==1.0")
+          Path(sys.argv[2]).write_text("\n".join(rows)+"\n")
+          # Build both exact source-only dependencies; validate publisher metadata and bytes.
+          sources=[]
+          for name,version in [("antlr4-python3-runtime","4.9.3"),("iopath","0.1.10")]:
+              with urllib.request.urlopen(f"https://pypi.org/pypi/{name}/{version}/json",timeout=30) as r: d=json.load(r)
+              a=[x for x in d["urls"] if x["packagetype"]=="sdist"];assert len(a)==1
+              a=a[0];assert a["url"].startswith("https://files.pythonhosted.org/")
+              with urllib.request.urlopen(a["url"],timeout=60) as r: data=r.read(5_000_001)
+              assert len(data)<=5_000_000 and hashlib.sha256(data).hexdigest()==a["digests"]["sha256"]
+              Path(sys.argv[3],a["filename"]).write_bytes(data)
+              sources.append({"name":name,"version":version,"filename":a["filename"],"sha256":a["digests"]["sha256"]})
+          Path(sys.argv[4]).write_text(json.dumps({"source_distributions":sources,"sam2_source_commit":"2b90b9f5ceec907a1c18123530e92e794ad901a4","source_date_epoch":1727520000,"wheel_build":"no CUDA extension; observed wheel hashes, not guaranteed identical across builders"},indent=2))
+          PY
+          grep -E '^(torch|torchvision)==' "$RUNNER_TEMP/result/expected.txt" > "$RUNNER_TEMP/torch.txt"
+          grep -Ev '^(torch|torchvision|SAM-2|antlr4-python3-runtime|iopath)==' "$RUNNER_TEMP/result/expected.txt" > "$RUNNER_TEMP/pypi.txt"
+          pip download --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu -d "$RUNNER_TEMP/wheels" -r "$RUNNER_TEMP/torch.txt"
+          pip download --no-deps --only-binary=:all: --index-url https://pypi.org/simple -d "$RUNNER_TEMP/wheels" -r "$RUNNER_TEMP/pypi.txt"
+          pip wheel --no-deps --no-build-isolation --no-index -w "$RUNNER_TEMP/wheels" "$RUNNER_TEMP"/sdist/*.tar.gz
+          git init "$RUNNER_TEMP/sam2-source"
+          git -C "$RUNNER_TEMP/sam2-source" fetch --depth 1 https://github.com/facebookresearch/sam2.git 2b90b9f5ceec907a1c18123530e92e794ad901a4
+          git -C "$RUNNER_TEMP/sam2-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/sam2-source" rev-parse HEAD)" = 2b90b9f5ceec907a1c18123530e92e794ad901a4
+          cp "$RUNNER_TEMP/sam2-source/LICENSE" "$RUNNER_TEMP/result/SAM2-LICENSE.txt"
+          pip wheel --no-deps --no-build-isolation --no-index -w "$RUNNER_TEMP/wheels" "$RUNNER_TEMP/sam2-source"
+          curl -fL --retry 2 --max-time 120 https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_tiny.pt -o "$RUNNER_TEMP/model.pt"
+      - name: Exact cache verification and fresh offline inference
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/staging/bin/activate"
+          python experiments/inverse-wave4/sam_kit.py qualify "$RUNNER_TEMP/model.pt" "$RUNNER_TEMP/masks.zip" "$RUNNER_TEMP/result" --wheels "$RUNNER_TEMP/wheels" --expected "$RUNNER_TEMP/result/expected.txt" --offline-python "$RUNNER_TEMP/offline/bin/python"
+          mkdir -p "$RUNNER_TEMP/result/recipe/experiments/inverse-wave4" "$RUNNER_TEMP/result/recipe/experiments/inverse-wave3"
+          cp experiments/inverse-wave4/sam_kit.py "$RUNNER_TEMP/result/recipe/experiments/inverse-wave4/"
+          cp experiments/inverse-wave3/offline_kit.py "$RUNNER_TEMP/result/recipe/experiments/inverse-wave3/"
+          cp .github/workflows/rdte-inverse-wave4-mask-fix.yml "$RUNNER_TEMP/result/recipe/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-wave4-mask-kit
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error

@@ -49,20 +49,37 @@ type result struct {
 	Sum          int    `json:"sum"`
 }
 
-func summarize() {
-	data := checked(io.ReadAll(io.LimitReader(os.Stdin, maxSourceBytes+1)))
+const defaultSource = `{"name":"original public work sample","samples":[4,7,-2,13]}`
+
+func summarizeInput(data []byte) result {
 	require(len(data) <= maxSourceBytes, "source exceeds bound")
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
 	var input source
-	if err := json.Unmarshal(data, &input); err != nil {
+	if err := decoder.Decode(&input); err != nil {
 		panic(err)
 	}
-	require(input.Name != "" && len(input.Samples) > 0 && len(input.Samples) <= 64, "invalid source")
+	require(decoder.Decode(new(any)) == io.EOF, "trailing source content")
+	require(strings.TrimSpace(input.Name) != "" && len(input.Samples) > 0 && len(input.Samples) <= 64, "invalid source")
 	output := result{SourceSHA256: sha(data), Count: len(input.Samples)}
 	for _, sample := range input.Samples {
 		require(sample >= -1000 && sample <= 1000, "sample exceeds bound")
 		output.Sum += sample
 	}
-	fmt.Println(string(checked(json.Marshal(output))))
+	return output
+}
+
+func readSource(path string) []byte {
+	require(checked(os.Stat(path)).Mode().IsRegular(), "source must be a regular file")
+	file := checked(os.Open(path))
+	defer file.Close()
+	require(checked(file.Stat()).Mode().IsRegular(), "source must be a regular file")
+	return checked(io.ReadAll(io.LimitReader(file, maxSourceBytes+1)))
+}
+
+func summarize() {
+	data := checked(io.ReadAll(io.LimitReader(os.Stdin, maxSourceBytes+1)))
+	fmt.Println(string(checked(json.Marshal(summarizeInput(data)))))
 }
 
 func startWaitingWorker(executable string) *exec.Cmd {
@@ -95,11 +112,10 @@ func killWorker(command *exec.Cmd) {
 	require(command.Wait() != nil, "killed worker exited successfully")
 }
 
-func run(dir string) {
+func run(dir string, input []byte, expected result) {
 	executable := checked(os.Executable())
 	path := filepath.Join(dir, "journal")
 	ledger := checked(tm.OpenLocalLedger(path))
-	input := []byte(`{"name":"original public work sample","samples":[4,7,-2,13]}`)
 	request := tm.Request{ID: "summary", SourceSHA256: sha(input), Operation: "analyze", Units: 1, Entitled: true, Rights: true, LocalOnly: true}
 	candidates := []tm.Candidate{{ID: "local-worker", Tier: tm.StudioFull, Location: "local", Qualified: true, Probed: true, Operations: []string{"analyze"}, CapacityUnits: 1}}
 	checked(ledger.Submit(request, candidates, input))
@@ -121,7 +137,7 @@ func run(dir string) {
 	if err := json.Unmarshal(output, &decoded); err != nil {
 		panic(err)
 	}
-	require(decoded == (result{SourceSHA256: request.SourceSHA256, Count: 4, Sum: 22}), "wrong worker result")
+	require(decoded == expected, "wrong worker result")
 	_, err := ledger.Complete(request.ID, first.LeaseEpoch, 16, output)
 	require(err != nil && err.Error() == "STALE_OR_EXPIRED_LEASE", "stale worker was not fenced")
 	job := checked(ledger.Complete(request.ID, second.LeaseEpoch, 17, output))
@@ -168,13 +184,18 @@ func main() {
 		time.Sleep(30 * time.Second)
 	case len(os.Args) == 2 && os.Args[1] == "worker-summarize":
 		summarize()
-	case len(os.Args) == 3 && os.Args[1] == "run":
+	case (len(os.Args) == 3 || len(os.Args) == 4) && os.Args[1] == "run":
+		input := []byte(defaultSource)
+		if len(os.Args) == 4 {
+			input = readSource(os.Args[3])
+		}
+		expected := summarizeInput(input)
 		if err := os.Mkdir(os.Args[2], 0700); err != nil {
 			panic(err)
 		}
-		run(os.Args[2])
+		run(os.Args[2], input, expected)
 	default:
-		fmt.Fprintln(os.Stderr, "usage: tierworker run NEW_OUTPUT_DIRECTORY")
+		fmt.Fprintln(os.Stderr, "usage: tierworker run NEW_OUTPUT_DIRECTORY [SOURCE_JSON]")
 		os.Exit(2)
 	}
 }

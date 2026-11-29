@@ -19,6 +19,12 @@ for(const fixture of ['r245-male185flat','r245-female155flat']){
  assert.throws(()=>compileActivityClip(m,'pushup-palms',{duration:NaN}),/budget/);
  assert.throws(()=>compileActivityClip(m,'pushup-palms',{actorIndices:[0,0]}),/participant/);
  assert.throws(()=>compileActivityClip(m,'pushup-palms',{undocumented:true}),/Unknown activity option/);
+ assert.throws(()=>compileActivityClip(m,'pushup-palms',{forearmTwistShare:.95}),/Invalid forearm twist fraction/);
+ assert.throws(()=>compileActivityClip(m,'pushup-palms',{supportElbowPole:{lateral:-1,vertical:.45,anterior:.23}}),/Invalid support elbow pole/);
+ assert.throws(()=>compileActivityClip(m,'pushup-palms',{supportElbowPole:{lateral:.16,vertical:.45,anterior:.23,extra:1}}),/Invalid support elbow pole/);
+ const secondaryWitness=sampleActivityIntent(m,'gait-walk',1).actors[0].secondary;
+ assert.equal(secondaryWitness.schema,'oneirifact.secondary-motion-intent/v1');
+ assert.equal(secondaryWitness.physical_status,'NOT_SIMULATED');
  for(const entry of ACTIVITY_CATALOG.filter(a=>a.participants===1)){
    const result=appendActivityClip(m,entry.id,{fps:12}),clip=result.animation;let minY=Infinity,maxHandNormalError=0,geometrySamples=0;
    assert(result.receipt.target_evaluation.max_target_residual_m<1e-6,'Actual two-segment endpoint must reach the current-morphology target');

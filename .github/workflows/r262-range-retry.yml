@@ -1,0 +1,24 @@
+name: R262 pinned third-party source range qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - gallery/build_wardrobe_assets.py
+      - tests/test_wardrobe_range_retry.py
+      - .github/workflows/r262-range-retry.yml
+permissions:
+  contents: read
+jobs:
+  offline-range-contract:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          persist-credentials: false
+      - name: Verify strict pinned HTTP range and bounded 429 retries with fakes
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p test_wardrobe_range_retry.py -v
+          python3 -m py_compile gallery/build_wardrobe_assets.py

@@ -111,12 +111,13 @@ def draw(m,eye,reference_mask):
     rgb[reference_mask&~ma]=[69,200,245];rgb[ma&~reference_mask]=[255,137,80]
     return Image.fromarray(rgb)
 def write_json(p,x):p.write_text(json.dumps(x,indent=2,allow_nan=False))
-def main(out):
+def main(out,group):
     out.mkdir(parents=True,exist_ok=True);start=time.monotonic();rng=np.random.default_rng(286);rows=[]
+    cases=sources()[group*2:group*2+2]
     eyes=old.cams();tags=["Original held view","Fused depth","Old CSG","Inventory fit","Signed difference"]
-    board=Image.new("RGB",(5*(W+6),6*(W+40)+36),"#17232d");drw=ImageDraw.Draw(board)
+    board=Image.new("RGB",(5*(W+6),len(cases)*(W+40)+36),"#17232d");drw=ImageDraw.Draw(board)
     for j,s in enumerate(tags):drw.text((4+j*(W+6),10),s,fill="white")
-    for i,(name,tk,tp) in enumerate(sources()):
+    for i,(name,tk,tp) in enumerate(cases):
         dr=out/name;dr.mkdir();source=field_mesh(tk,tp,96);colors=np.tile([112,183,159],(len(source.faces),1))
         views=[observed_view(source,colors,eye,rng) for eye in eyes[:5]]
         for k,v in enumerate(views):
@@ -157,4 +158,4 @@ def main(out):
     board.save(out/"comparison.png")
     write_json(out/"receipt.json",{"scope":"original calibrated measured-depth render controls; analytic research stand-ins; no actual private graph or real-photo qualification","results":rows,"elapsed_s":time.monotonic()-start,"peak_rss_kib":int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss),"native_admission":False})
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("out",type=Path);a=p.parse_args();main(a.out)
+    p=argparse.ArgumentParser();p.add_argument("out",type=Path);p.add_argument("--group",type=int,choices=[0,1,2],required=True);a=p.parse_args();main(a.out,a.group)

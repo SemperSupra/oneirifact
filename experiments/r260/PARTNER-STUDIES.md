@@ -29,7 +29,8 @@ for actor, other in zip(actors, actors[::-1]):
 objects = partner.props(metas, activity, time_s)
 ```
 
-`ACTIVITIES`, `PAIRED`, `GROUPS`, `DURATION` and `NOTES` provide catalog fields.
+`ACTIVITIES`, `PAIRED`, `GROUPS`, `DURATION`, `LABELS` and `NOTES` provide catalog
+fields. Use `LABELS` for visible titles: all five are explicitly approach studies.
 `hands` returns `(wrist_targets, palm_targets, contact_intents)` for the native
 adapter. Frames retain the established R255 fields and add proper world
 rest-delta `hand_R`, per-hand `5 × 3` finger angle arrays, world elbow poles,
@@ -78,9 +79,28 @@ actual near-surface contact, wrist deformation and finger interlock still need
 refinement.
 
 Remaining arm/wrist self crossings, original source overlaps, coplanar/tolerance
-cases and between-sample contact are reported without exemptions. Rigid object
-intersections are not covered by the default body-only audit. The producer must
-state that scope unless it explicitly runs a rigid-object audit as well.
+cases and between-sample contact are reported without exemptions. The largest
+examined shared-carry witness (female source, triangles 15454 and 15917) is an
+upper-arm/axillary blend: its original weights include upper arm, spine, shoulder
+and breast joints. Its 16.18 mm intersection segment is not a penetration-depth
+measurement. A forearm orientation correction cannot be assumed to resolve it.
+
+Rigid object intersections are not covered by the default body-only audit.
+`contact_audit.py --include-rigid-props` adds actual animated GLB object triangles
+to that audit. The first seven-sample box audit found **1,898 body/object
+crossing triangle-pair observations during handoff and 2,069 during carry**.
+These failures remain held even where participant/participant crossings were
+zero. No hand target residual or authored ownership phase overrides them.
+
+The subsequent object approach places the original open-hand envelope outside
+the box face. Its receipts explicitly retain `object_surface_point_m` and the
+**34–37 mm palm-proxy offset** from that face. This is a visibly incomplete
+grip, not a hidden contact success. The shared box width now accommodates both
+actors' outer hand targets, and the handoff box stays near the pair's center to
+avoid pushing the dorsal hands back into either torso. The first corrected
+shared-carry audit had zero body/object crossing pairs at seven sampled times,
+while 2,204 self-crossing pair observations remained. The original box-crossing
+evidence and intermediate regressions are retained for comparison.
 
 ## Focused validation
 

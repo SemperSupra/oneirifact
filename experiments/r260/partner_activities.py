@@ -15,11 +15,18 @@ PAIRED = set(ACTIVITIES)
 GROUPS = {"partner-contact-studies": list(ACTIVITIES)}
 DURATION = {name: 6. for name in ACTIVITIES}
 DURATION["partner_high_five"] = 4.
+LABELS = {
+    "partner_handshake": "Handshake approach study",
+    "partner_high_five": "High-five approach study",
+    "partner_object_handoff": "Box handoff approach study",
+    "partner_shared_carry": "Shared-carry approach study",
+    "partner_side_step_dance": "Partner side-step approach study",
+}
 NOTES = {
     "partner_handshake": "Open right-hand approach, two modest pumps and explicit release. Both actors' measured shoulders, arm reach and source palm envelopes define the paired pose; finger interlock, grip and surface contact remain unqualified.",
     "partner_high_five": "Raised right palms with approach, short contact intent and release; shared height adapts to both source actors. No impact or contact-force simulation.",
-    "partner_object_handoff": "Visible box passes from sender-only intent through shared intent to receiver-only intent. Ownership phases are authored; grip, friction and object support are not simulated.",
-    "partner_shared_carry": "Two independently bound actors carry one visible box by authored hand intent during staggered short steps. Actual surface crossings are audited separately; load transfer and balance are unqualified.",
+    "partner_object_handoff": "Box handoff approach study with sender-only, shared and receiver-only intent. Source-hand envelopes leave visible palm gaps. Ownership is authored; completed grip, friction and object support remain unqualified.",
+    "partner_shared_carry": "Shared-carry approach study during staggered short steps. Source-hand envelopes leave visible palm gaps at the box. Actual surface crossings are audited separately; completed grip, load transfer and balance remain unqualified.",
     "partner_side_step_dance": "Facing partners make one side step and return with paired hand intent and alternating foot support. No named dance, captured motion or collision-response claim.",
 }
 
@@ -105,6 +112,7 @@ def _blank(meta, activity, t, index):
             "contacts": [], "hand_contacts": [],
             "technique": {"schema": "oneirifact.partner-frame/v1", "physics": "NOT_SIMULATED",
                           "contact_acceptance": "UNQUALIFIED", "morphology_source": meta.get("id"),
+                          "study_label": LABELS[activity],
                           "source_bind_sha256": meta.get("source_bind_sha256")}}
 
 
@@ -205,7 +213,10 @@ def props(metas, activity, t):
     _validate(metas, activity, t)
     layout=_layout(metas, activity); h=layout["minimum_stature_m"]
     if activity == "partner_object_handoff":
-        z=.035*h*(2.*window(t,.6,3.3)-1.)
+        # Keep the approach object between the actors; moving the surface too
+        # close to either torso while retaining a source-hand envelope pushes
+        # the corresponding dorsal hand back into that actor's chest.
+        z=.008*h*(2.*window(t,.6,3.3)-1.)
         position=np.array([0.,layout["handshake_height_m"]+.04*h,z])
         size=np.array([.18*h,.13*h,.14*h])
         phase="sender_only" if t<1.7 else "shared" if t<=2.8 else "receiver_only"
@@ -213,7 +224,10 @@ def props(metas, activity, t):
         travel,_,_=_stepping(t,h,.28*h)
         spacing=max(m["shoulder_width_m"] for m in metas)*1.15
         position=np.array([0.,layout["carry_height_m"],.24*h])+travel
-        size=np.array([2.*spacing+.23*h,.12*h,.15*h]);phase="shared_for_entire_clip"
+        # Both actors' outer hand targets must lie on the finite box face;
+        # using only the shorter actor's stature undersized that face.
+        half_width=spacing+.105*max(m["stature_m"] for m in metas)+.035*h
+        size=np.array([2.*half_width,.12*h,.15*h]);phase="shared_for_entire_clip"
     else:
         return []
     return [{"id":"shared-box", "shape":"box", "position_m":position.tolist(),
@@ -273,17 +287,25 @@ def sample_pair(metas, activity, t):
             obj=objects[0];center=np.asarray(obj["position_m"]);size=np.asarray(obj["size_m"])
             amount=(1.-window(t,2.8,4.0)) if index==0 else window(t,.6,1.7)
             for side,sign in SIDES:
-                point=center+np.array([facing*sign*size[0]*.35,0.,-facing*(size[2]*.5+.002)])
+                surface=center+np.array([facing*sign*size[0]*.35,0.,-facing*size[2]*.5])
+                clearance=meta["hand_frames"][side]["palmar_surface_extent_m"]+.001
+                point=surface-np.array([0.,0.,facing*clearance])
                 _hand(meta,frame,side,point,[0.,1.,0.],[0.,0.,facing],amount,
                       {"kind":"object_surface_intent","object_id":"shared-box","object_face":"rear" if index==0 else "front",
                        "role":"sender" if index==0 else "receiver","phase":obj["contact_phase"],
+                       "object_surface_point_m":surface.tolist(),"palm_proxy_offset_from_object_face_m":clearance,
+                       "contact_semantics":"Open-hand envelope approach; visible palm gap retained, not completed grip",
                        "ownership_semantics":"Authored ownership sequence, not verified support or grip"},curl=0.)
         elif activity=="partner_shared_carry":
             obj=objects[0];center=np.asarray(obj["position_m"]);size=np.asarray(obj["size_m"])
             for side,sign in SIDES:
-                point=np.array([hip[0]+sign*.105*meta["stature_m"],center[1],center[2]-size[2]*.5-.002])
+                surface=np.array([hip[0]+sign*.105*meta["stature_m"],center[1],center[2]-size[2]*.5])
+                clearance=meta["hand_frames"][side]["palmar_surface_extent_m"]+.001
+                point=surface-np.array([0.,0.,clearance])
                 _hand(meta,frame,side,point,[0.,1.,0.],[0.,0.,1.],1.,
                       {"kind":"object_surface_intent","object_id":"shared-box","object_face":"rear",
+                       "object_surface_point_m":surface.tolist(),"palm_proxy_offset_from_object_face_m":clearance,
+                       "contact_semantics":"Open-hand envelope approach; visible palm gap retained, not completed grip",
                        "role":"left_carrier" if index==0 else "right_carrier","phase":obj["contact_phase"]},curl=0.)
         elif activity=="partner_side_step_dance":
             amount=contact_envelope(t,0.,.5,5.8,6.)

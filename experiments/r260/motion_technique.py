@@ -94,7 +94,7 @@ def _blank(meta, activity, t, actor_index):
             "feet": {s: np.asarray(meta["ankles_m"][s], float).copy() for s, _ in SIDES},
             "foot_R": {s: np.eye(3) for s, _ in SIDES}, "stance": {s: False for s, _ in SIDES},
             "hand_mode": activity, "hand_overrides": {}, "knee_local": np.array([0., 0., .6*h]),
-            "hand_R": {}, "finger_angles_rad": {}, "toe_angles_rad": {}, "contacts": [],
+            "hand_R": {}, "finger_angles_rad": {}, "finger_spread_rad": {}, "toe_angles_rad": {}, "contacts": [],
             "technique": {"schema": "oneirifact.motion-technique-frame/v1", "activity": activity,
                           "units": "metres,seconds,radians", "physics": "NOT_SIMULATED"}}
 
@@ -112,14 +112,14 @@ def _pushup(meta, f):
             # Fingers curl around a transverse palm. The dorsal MCP region is
             # explicitly measured as knuckle support; palms are not relabelled.
             forward = np.array([0., -1., 0.]); normal = np.array([-sign, 0., 0.])
-        elif variant == "push_up_fingertips":
-            forward = np.array([0., -math.sin(math.radians(42)), math.cos(math.radians(42))])
         f["hand_R"][s] = hand_rotation(meta, s, forward, normal)
-        angles = np.zeros((5, 3))
+        flat=np.asarray(meta.get("finger_flat_angles_rad",{}).get(s,np.zeros((5,3))),float)
+        angles = np.asarray(meta.get("palm_support_angles_rad",{}).get(s,flat),float).copy()
         if variant == "push_up_fists":
-            angles[:] = np.radians([55., 70., 45.]); angles[0] = np.radians([25., 40., 25.])
+            angles = flat+np.radians([90., 80., 35.]); angles[0] = flat[0]+np.radians([25., 40., 25.])
+            f["finger_spread_rad"][s]=np.array([.85*meta["hand_frames"][s].get("thumb_adduction_rad",0.),0.,0.,0.,0.])
         elif variant == "push_up_fingertips":
-            angles[:] = np.radians([8., 16., 8.]); angles[0] = np.radians([4., 12., 6.])
+            angles = np.asarray(meta.get("fingertip_support_angles_rad",{}).get(s,flat+np.radians([45.,20.,10.])),float)
         f["finger_angles_rad"][s] = angles
         f["toe_angles_rad"][s] = np.array([-pitch, 0., 0.])
         f["foot_R"][s] = rot([1, 0, 0], pitch)

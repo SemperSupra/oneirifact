@@ -155,15 +155,16 @@ for activity in GROUPS[GROUP]:
             rig,skin,start=imported[a.id];frame_set(t,start);err=float(np.linalg.norm(evaluated(skin)-expected[a.id],axis=1).max())
             rawchecks.append({"actor":a.id,"time_s":t,"phase":"glb_reimported_all_source_vertices","max_error_m":err})
     worst=max(x["max_error_m"] for x in rawchecks)
+    interpolated_floor=min(float(points[:,2].min()) for actors_at_time in reference.values() for points in actors_at_time.values())
     observations={"schema":"oneirifact.motion-technique-observations/v1","activity":activity,"source_kind":"authored","native_sample_hz":24 if not QUICK else "SPARSE_LOCAL_PREFLIGHT",
         "actors":[{"id":a.id,"case":a.case,"source_anchor_vertex_ids":a.anchor_ids,"frames":a.rows} for a in actors],"limitations":NOTES[activity]}
     save(folder/"observations.json",observations)
     save(folder/"source-support-calibration.json",{a.id:a.meta.get("technique_support",{}) for a in actors})
-    audit=contact_audit(['--model',str(folder/'motion.glb'),'--output',str(folder/'surface-crossing.json'),'--dump-replay',str(folder/'replay-probe'),'--fractions','0','.125','.25','.375','.5','.625','.75','.875','1'])
+    audit=contact_audit(['--include-rigid-props','--model',str(folder/'motion.glb'),'--output',str(folder/'surface-crossing.json'),'--dump-replay',str(folder/'replay-probe'),'--fractions','0','.125','.25','.375','.5','.625','.75','.875','1'])
     maxreach=max(v for a in actors for r in a.rows for v in r["target_errors_m"].values())
     palmerrors=[c["distance_m"] for a in actors for r in a.rows for c in r["contacts"] if "distance_m" in c]
     floor=min(r["whole_skin_min_y_m"] for a in actors for r in a.rows)
-    metrics={"max_ik_target_error_m":maxreach,"max_declared_contact_intent_distance_m":max(palmerrors,default=None),"minimum_whole_skin_y_m":floor,
+    metrics={"max_ik_target_error_m":maxreach,"max_declared_contact_intent_distance_m":max(palmerrors,default=None),"minimum_whole_skin_y_m":floor,"minimum_interpolated_whole_skin_y_m":interpolated_floor,
         "max_limb_length_drift_m":max(v for a in actors for r in a.rows for v in r["limb_length_drift_m"].values()),
         "max_intermediate_relative_rotation_error_rad":max(r["intermediate_relative_rotation_error_rad"] for a in actors for r in a.rows)}
     metrics["max_root_speed_m_s"]=max(float(np.linalg.norm(np.array(b["actual_hip_center_m"])-a["actual_hip_center_m"])/(b["time_s"]-a["time_s"])) for actor in actors for a,b in zip(actor.rows[:-1],actor.rows[1:]))
@@ -176,12 +177,12 @@ for activity in GROUPS[GROUP]:
         technique_checks['standard_fingers_forward']=all(r['hands'][side]['forward'][2]>.999 for a in actors for r in a.rows for side in ('L','R'))
     save(folder/'technique-checks.json',technique_checks)
     episodes={a.id:contact_episodes(a.rows) for a in actors};save(folder/"contact-episodes.json",episodes)
-    receipt={"schema":"oneirifact.motion-extension-receipt/v1","id":activity,"group":GROUP,"source_head_commit":os.environ.get("SOURCE_HEAD_SHA"),"run_id":os.environ.get("GITHUB_RUN_ID"),
+    receipt={"schema":"oneirifact.motion-extension-receipt/v1","id":activity,"title":partners.LABELS.get(activity,activity.replace("_"," ").title()),"group":GROUP,"source_head_commit":os.environ.get("SOURCE_HEAD_SHA"),"run_id":os.environ.get("GITHUB_RUN_ID"),
         "source_parent":"5f5d805079789b771ab3ab99f5079b134f66b714","helper_source_sha256":PARENT_SHA,"reused_helpers":REUSED,"blender_version":bpy.app.version_string,"duration_s":duration,
         "native_fps":24,"video":video,"model_inventory":inventory,"actors":[{"id":a.id,"case_id":a.case["id"],"sex_variant":a.case["sex_variant"],"stature_m":a.meta["stature_m"],"source_bind_sha256":a.meta["source_bind_sha256"],"footwear":"barefoot","source_shape":a.case["source"]["source_spec"]} for a in actors],
         "transport":"PASS" if worst<5e-5 else "FAIL","worst_transport_error_m":worst,"transport_tolerance_m":5e-5,"time_map":"native frame=1+24t; GLB frame=observed imported action first frame+24t; fps_base=1",
         "probe_scope":("Sparse first/middle/last and quaternion-sign crossings; local preflight only" if QUICK else "All between-key midpoints plus first/middle/last keys")+"; all 13,380 corresponding skin vertices per actor; independent full-weight CPU LBS at three keys","checks":rawchecks,"interpolation":interpolation,
-        "metrics":metrics,"contact_episodes":episodes,"kinematic_fit":"Source-measured explicit hand/foot support envelopes, full hand orientation, forearm roll and per-side IK poles. Original source rig, topology and complete skin field retained; no collision response or force solver.","contact":"FAIL_DIAGNOSTIC" if audit['summary']['proper_crossing_pairs'] or maxreach>.03 or floor<-.025 else "HOLD_GEOMETRIC_PROXIMITY_ONLY",
+        "metrics":metrics,"contact_episodes":episodes,"kinematic_fit":"Source-measured explicit hand/foot support envelopes, full hand orientation, forearm roll and per-side IK poles. Original source rig, topology and complete skin field retained; no collision response or force solver.","contact":"FAIL_DIAGNOSTIC" if audit['summary']['proper_crossing_pairs'] or maxreach>.03 or floor<-.025 or interpolated_floor<-.001 else "HOLD_GEOMETRIC_PROXIMITY_ONLY",
         "realism":"HOLD_AUTHORED_KINEMATICS","physics":"NOT_SIMULATED","retarget":"NOT_APPLICABLE_ORIGINAL_AUTHORED_TARGETS","technique":"NOT_ACCEPTED",
         "scope":NOTES[activity],"included_layers":["original full-weight source skin","163-bone source armature per actor","visible support or water-level context","authored skeletal kinematics","explicit hands/fingers/feet/toes and source surface-crossing audit"],"omitted_layers":["internal anatomical meshes","soft tissue or organs","contact forces","collision response","breathing physiology"],"elapsed_s":time.time()-started}
     save(folder/"receipt.json",receipt);all_receipts.append(receipt)

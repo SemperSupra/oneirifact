@@ -16,6 +16,15 @@ toward the head. Fist and fingertip support are separate named activities.
 Their contact receipts retain their actual source regions rather than calling
 them standard palm support. Toes are articulated at the existing source joints.
 
+The admitted rest fingers are partly curled, so zero joint amounts are not
+equivalent to flat fingers. The adapter first measures source-rest digit
+extension. Small source-joint rotations then bring the thinner distal pads to
+the actual palm support plane for the standard variant. The fingertip variant
+keeps its palm raised and fits each of five existing distal source patches to a
+shared plane. The fist variant explicitly flexes the MCP joints and adducts the
+source thumb; actual knuckle and fingertip heights remain separately observable.
+These static pose fits do not deform the bind mesh or simulate tissue pressure.
+
 The published R246 crawl is also an actual motion defect, independent of its
 targets. Across 49 saved-GLB samples, the wrist moves laterally by only
 1.2–2.2 mm relative to its shoulder, and elbow flexion remains approximately
@@ -83,6 +92,7 @@ the original standing source. Time uses seconds; angles use radians.
 | `wrist_offsets_body_m[side]` | Aquatic wrist offsets resolved from the actual shoulder through `R` |
 | `elbow_pole_offsets_body_m[side]` | Pole offsets resolved from the actual shoulder through `R` |
 | `finger_angles_rad[side]` | 5×3 joint amounts, positive toward the anatomical palm using each source digit's rest-derived axis |
+| `finger_spread_rad[side]` | Optional five base-joint amounts about the source palmar axes; the fist study uses the measured thumb-to-finger direction for thumb adduction |
 | `toe_angles_rad[side]` | Three segment amounts, or a 5×3 matrix; positive plantar flexion; the big toe retains its two source segments |
 | `hand_forward_from_forearm[side]` | Optional recovery-phase alignment of the hand's finger direction with the actual solved forearm |
 | `head_R` | Optional explicit world rest-delta head orientation; its current source joint position is preserved |
@@ -94,7 +104,10 @@ forearm roll. The adapter minimally swings the desired anatomical hand frame
 onto the actual solved elbow–wrist axis, then poses both existing lower-arm
 subdivision bones with the same rigid delta. This preserves joint endpoints,
 segment lengths and source subdivision relations while avoiding an accidental
-roll discontinuity at the wrist. It does not model radius/ulna contact mechanics.
+roll discontinuity at the wrist. It does not model radius/ulna contact mechanics
+or establish a reduction in self-intersections. Independent partner surface
+audits retained crossing diagnostics after this change; the largest examined
+witness was an axillary/upper-arm source blend fold, not a wrist contact.
 
 ### Source-derived metadata and observations
 
@@ -108,6 +121,11 @@ tissue-clearance estimates.
 from the complete evaluated source hand/foot with the intended digit pose.
 It includes the selected source contact vertex and its offset. No proxy hand,
 capsule human, weight reduction, bind edit or mesh replacement is introduced.
+`finger_flat_angles_rad`, `palm_support_angles_rad` and
+`fingertip_support_angles_rad` retain the measured amounts per source morphology.
+`fingertip_support_fit` records the bounded search and resulting spread of the
+five distal source patches. Palmar region selection requires majority wrist
+weight, so a thumb tip cannot be counted as a raised palm touching the floor.
 
 Each observed row reports actual hand basis, elbow flexion, wrist/elbow/shoulder
 positions, whole-hand minimum height, per-region source counts and clearances,
@@ -131,6 +149,9 @@ input rejection. The native witness measures all 13,380 actual source vertices,
 checks full-weight CPU skinning against Blender, evaluates 16 cycle phases and
 exports without modifying original attributes or inverse binds. Native images
 provide separate visual evidence; source targets alone do not qualify a motion.
+Native negative gates additionally require the standard palm orientation,
+forward fingers, all five fingertip patches near the support plane, the raised
+palm in the fingertip variant and the actual knuckle patch in the fist variant.
 
 Local Blender 4.3.2 results are explicitly `LOCAL_PREFLIGHT_ONLY`. Canonical
 production remains the separately pinned Blender 5.2.4 workflow. Self/partner

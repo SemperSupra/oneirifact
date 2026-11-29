@@ -30,6 +30,7 @@ specs=[('push_up',0.,'whole'),('push_up',.5,'whole'),('push_up',0.,'hands'),('pu
        ('swimming_backstroke',.0,'whole'),('swimming_backstroke',.75,'whole'),
        ('swimming_breaststroke',.43,'whole'),('swimming_breaststroke',.70,'whole'),
        ('swimming_butterfly',.36,'whole'),('swimming_butterfly',.70,'whole')]
+if '--hands-only' in args:specs=[s for s in specs if s[2]=='hands']
 observations=[]
 for activity,phase,scope in specs:
     f=sample(actor.meta,activity,phase*PERIOD[activity]);actor.stage(f);row=actor.arms(record=False)

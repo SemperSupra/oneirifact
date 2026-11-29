@@ -87,5 +87,27 @@ class SurfaceCrossingTests(unittest.TestCase):
             with self.assertRaises(ValueError):AUDIT.triangle_relation(self.a,bad)
         with self.assertRaises(ValueError):AUDIT.triangle_relation(self.a,self.b,eps=-1.)
 
+    @unittest.skipIf(AUDIT.BVHTree is None,'Blender BVH is required for the actual broad-phase control')
+    def test_body_object_pair_uses_actual_triangle_test(self):
+        body={'skin':0,'node':0,'name':'actual source exterior','triangles':np.array([[0,1,2]]),'regions':['hand.R']}
+        prop={'skin':None,'node':1,'name':'actual prop','triangles':np.array([[0,1,2]]),'regions':['rigid_object:actual prop']}
+        tree=lambda points:AUDIT.BVHTree.FromPolygons(points.tolist(),[[0,1,2]],all_triangles=True,epsilon=AUDIT.EPSILON_M)
+        result=AUDIT.audit_pair(body,prop,self.a,self.b,tree(self.a),tree(self.b),False,AUDIT.EPSILON_M,12)
+        self.assertEqual(result['kind'],'BODY_OBJECT')
+        self.assertEqual(result['counts']['TRANSVERSE_INTERIOR_CROSSING'],1)
+        self.assert_witness(self.a,self.b,result['largest_crossing_witnesses'][0])
+        moved=self.b+[0.,0.,3.]
+        separated=AUDIT.audit_pair(body,prop,self.a,moved,tree(self.a),tree(moved),False,AUDIT.EPSILON_M,12)
+        self.assertEqual(separated['counts'].get('TRANSVERSE_INTERIOR_CROSSING',0),0)
 
-if __name__=='__main__':unittest.main()
+    @unittest.skipIf(AUDIT.BVHTree is None,'Blender BVH is required for the actual broad-phase control')
+    def test_participant_pair_is_not_relabelled_as_object_contact(self):
+        a={'skin':0,'node':0,'name':'actor-a','triangles':np.array([[0,1,2]]),'regions':['hand.R']}
+        b={'skin':1,'node':1,'name':'actor-b','triangles':np.array([[0,1,2]]),'regions':['hand.L']}
+        tree=lambda p:AUDIT.BVHTree.FromPolygons(p.tolist(),[[0,1,2]],all_triangles=True,epsilon=AUDIT.EPSILON_M)
+        result=AUDIT.audit_pair(a,b,self.a,self.b,tree(self.a),tree(self.b),False,AUDIT.EPSILON_M,12)
+        self.assertEqual(result['kind'],'INTER_PARTICIPANT')
+        self.assertEqual(result['counts']['TRANSVERSE_INTERIOR_CROSSING'],1)
+
+
+if __name__=='__main__':unittest.main(argv=[__file__])

@@ -84,6 +84,22 @@ class PartnerStudies(unittest.TestCase):
                                 np.testing.assert_allclose(before['feet'][side],after['feet'][side],atol=1e-12)
                 previous=frames
 
+    def test_object_approaches_expose_gap_and_target_finite_faces(self):
+        for activity in ('partner_object_handoff','partner_shared_carry'):
+            for t in (0.,2.,6.):
+                obj=P.props(SOURCE,activity,t)[0]
+                center=np.array(obj['position_m']);half=np.array(obj['size_m'])/2
+                for frame in P.sample_pair(SOURCE,activity,t):
+                    self.assertIn('approach',frame['technique']['study_label'].lower())
+                    for contact in frame['hand_contacts']:
+                        plane=np.array(contact['object_surface_point_m'])
+                        self.assertLessEqual(abs(plane[0]-center[0]),half[0])
+                        self.assertLessEqual(abs(plane[1]-center[1]),half[1])
+                        self.assertAlmostEqual(abs(plane[2]-center[2]),half[2],places=10)
+                        gap=np.linalg.norm(np.array(contact['point_m'])-plane)
+                        self.assertAlmostEqual(gap,contact['palm_proxy_offset_from_object_face_m'],places=10)
+                        self.assertGreater(gap,.02,'These are disclosed approaches, not a physical grip pass')
+
     def test_malformed_inputs_cannot_create_a_pose(self):
         for t in (-.01,7.,float('nan'),float('inf')):
             with self.assertRaises(ValueError):P.sample_pair(SOURCE,'partner_handshake',t)

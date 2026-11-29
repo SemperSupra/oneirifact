@@ -56,6 +56,16 @@ for case in cases:
                 for side in ('L','R'):
                     if row['hands'][side]['palmar_down_cosine']<.999:report['failures'].append([activity,t,side,'palm not down'])
                     if row['hands'][side]['forward'][2]<.999:report['failures'].append([activity,t,side,'fingers not forwards'])
+            if activity in ('push_up','push_up_fingertips'):
+                for side in ('L','R'):
+                    tips=list(row['hands'][side]['fingertip_min_y_m'].values())
+                    if min(tips)<-.001 or max(tips)>.008:report['failures'].append([activity,t,side,'five source fingertip pads do not share support plane',tips])
+                    if activity=='push_up_fingertips' and row['hands'][side]['regions']['palm']['min_y_m']<.015:
+                        report['failures'].append([activity,t,side,'fingertip variant did not lift the source palm'])
+            if activity=='push_up_fists':
+                for side in ('L','R'):
+                    if row['hands'][side]['regions']['knuckles']['min_y_m']>.008:
+                        report['failures'].append([activity,t,side,'fist did not support on actual knuckle region'])
             if activity in PUSHUPS and row['whole_skin_min_y_m']<-.003:
                 report['failures'].append([activity,t,'source skin below support plane',row['whole_skin_min_y_m']])
             rows.append(row)
@@ -83,3 +93,4 @@ for case in cases:
 report['status']='PASS_LOCAL_PREFLIGHT' if not report['failures'] else 'FAIL_OBSERVED_GEOMETRY'
 (out/'qualification.json').write_text(json.dumps(plain(report),indent=2)+'\n')
 print('R260_FINAL',json.dumps({'status':report['status'],'failures':report['failures']}),flush=True)
+if report['failures']:raise AssertionError('Actual technique geometry failed; negative evidence retained')

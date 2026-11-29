@@ -49,8 +49,8 @@ for folder in sorted(ROOT.iterdir()):
     save(folder/"media-verification.json",verification);media.append({"activity":activity,**verification})
     preview={**asset(movie),"fps":spec["fps"],"frames":len(frames),"duration_s":len(frames)/spec["fps"]}
     actors=[{"id":a["id"],"sex_variant":a["sex_variant"],"stature_m":a["stature_m"],"morphology_label":a["case_id"],"footwear":a["footwear"],"source_bind_sha256":a["source_bind_sha256"],"source_shape":a["source_shape"]} for a in receipt["actors"]]
-    packages.append({"id":"r260-"+activity.replace("_","-")+"-"+REVISION,"title":activity.replace("_"," ").title(),"group":GROUP,"source_kind":"authored","actors":actors,
-       "clips":[{"id":activity,"title":activity.replace("_"," ").title(),"animation_name":activity,"duration_s":receipt["duration_s"],"evaluation":"Authored kinematic study; "+receipt["contact"]+"; realism and technique held","preview":preview}],
+    packages.append({"id":"r260-"+activity.replace("_","-")+"-"+REVISION,"title":receipt.get("title",activity.replace("_"," ").title()),"group":GROUP,"source_kind":"authored","actors":actors,
+       "clips":[{"id":activity,"title":receipt.get("title",activity.replace("_"," ").title()),"animation_name":activity,"duration_s":receipt["duration_s"],"evaluation":"Authored kinematic study; "+receipt["contact"]+"; realism and technique held","preview":preview}],
        "assets":{"model":asset(folder/"motion.glb"),"native_scene":asset(folder/"motion.blend"),"poster":asset(poster),"contact_sheet":asset(folder/"contact-sheet.png"),"receipt":asset(folder/"receipt.json"),"rights":asset(rights)},
        "provenance":{"repository":"SemperSupra/oneirifact","producer_head":receipt["source_head_commit"],"producer_run_id":receipt["run_id"],"provider_artifact":"RESOLVED_BY_POST_UPLOAD_RELEASE_LOCK","source_revision":receipt["source_parent"],"source_input_archive_sha256":"e369da7f5e2f10de8b0117ea8e8cbc4b700a00dfad0a784f713afba5df496e4f","source_notices":asset(rights)},
        "qualification":{"transport":receipt["transport"],"realism":receipt["realism"],"contact":receipt["contact"],"physics":receipt["physics"],"retarget":receipt["retarget"]},

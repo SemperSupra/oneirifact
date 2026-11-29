@@ -70,6 +70,23 @@ node tests/r260_contact_replay_independent.mjs \
   path/to/motion.glb path/to/replay-probe path/to/independent-replay.json
 ```
 
+For handoff/carry or other visible rigid props, add `--include-rigid-props`.
+The audit then replays the actual unskinned GLB mesh through its animated node
+hierarchy and runs the same independent narrow phase for each body/object pair.
+Reports distinguish `SELF`, `INTER_PARTICIPANT` and `BODY_OBJECT` and include a
+separate `body_object_crossing_pairs` total. Body/object crossings receive no
+intentional-contact exemption. Object/object and rigid self intersections remain
+outside this option. The all-vertex independent replay probe also includes every
+rigid prop when the option is enabled.
+
+Two additional BVH controls run inside Blender and verify an actual body/object
+crossing, the same object moved clear, and distinct participant classification:
+
+```sh
+blender --background --factory-startup --python-exit-code 1 \
+  --python tests/r260_contact_audit_test.py
+```
+
 The focused falsification controls include AABB-overlapping but disjoint
 triangles, a known one-metre intersection, changed geometry with identical
 triangle identity, winding and rigid-coordinate invariance, shared-vertex
@@ -88,8 +105,8 @@ source equivalence, invalid inputs and degenerate triangles.
 - Intentional contact never exempts a confirmed transverse crossing.
 - The report does not establish tissue compression, penetration depth, forces,
   friction, stable grip, support, balance or biologically realistic deformation.
-- Rigid props, anatomy overlays, cloth and internal organs are outside this
-  exterior diagnostic. Visible objects have their own explicit contact intent.
+- Rigid props are excluded by default and require `--include-rigid-props`.
+  Anatomy overlays, cloth and internal organs remain outside the diagnostic.
 
 Zero transverse crossings at a sample therefore means exactly that bounded
 observation. It is not a contact, physics or realism pass.

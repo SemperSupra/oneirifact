@@ -27,7 +27,7 @@ class Actor(SourceActor):
             for a, b in (("upperarm01", "lowerarm01"), ("lowerarm01", "wrist"))) for s, _ in SIDES}
         self.meta["leg_lengths_m"] = {s: sum(float((self.rest[a+"."+s].translation-self.rest[b+"."+s].translation).length)
             for a, b in (("upperleg01", "lowerleg01"), ("lowerleg01", "foot"))) for s, _ in SIDES}
-        self.meta["hand_frames"] = {}; self.digit_axes = {}; self.hand_regions = {}
+        self.meta["hand_frames"] = {}; self.digit_axes = {}; self.spread_axes={}; self.hand_regions = {};self.fingertip_ids={}
         for s, sign in SIDES:
             P = lambda n: cv(self.rest[n+"."+s].translation)
             frame = hand_frame(P("wrist"), P("finger2-1"), P("finger3-1"), P("finger5-1"), s)
@@ -43,17 +43,22 @@ class Actor(SourceActor):
                          palmar_surface_extent_m=float(((self.verts[ids]-self.verts[vid])@normal).max()),
                          palmar_surface_interval_m=[float(((self.verts[ids]-self.verts[vid])@normal).min()),float(((self.verts[ids]-self.verts[vid])@normal).max())])
             self.meta["hand_frames"][s] = frame
+            thumb=unit(P("finger1-2")-P("finger1-1"));thumb=unit(thumb-normal*(thumb@normal))
+            frame["thumb_adduction_rad"]=math.atan2(float(normal@np.cross(thumb,forward)),float(thumb@forward))
             rel = self.verts[ids]-wrist; along = rel@forward; side = (self.verts[ids]-middle)@normal
-            palm = ids[(along>0) & (along<1.1*np.linalg.norm(middle-wrist)) & (side>-.004)]
+            wrist_weight=(self.weights*(self.joints==self.names.index("wrist."+s))).sum(axis=1)
+            palm = ids[(along>0) & (along<1.05*np.linalg.norm(middle-wrist)) & (side>-.004) & (wrist_weight[ids]>.5)]
+            if len(palm)<8:raise ValueError("Source has no sufficiently weighted palmar patch")
             knuckle = []
             for finger in (2, 3, 4, 5):
                 center = P(f"finger{finger}-1")-normal*.009
                 knuckle.extend(ids[np.argsort(np.linalg.norm(self.verts[ids]-center,axis=1))[:12]].tolist())
-            tips = []
+            tips = [];self.fingertip_ids[s]={}
             for finger in range(1,6):
                 j = self.names.index(f"finger{finger}-3.{s}")
                 weight = (self.weights*(self.joints==j)).sum(axis=1)
-                tips.extend(np.flatnonzero(weight>.35).tolist())
+                self.fingertip_ids[s][finger]=np.flatnonzero(weight>.35)
+                tips.extend(self.fingertip_ids[s][finger].tolist())
             self.hand_regions[s] = {"palm": np.asarray(palm, int), "knuckles": np.unique(knuckle), "fingertips": np.unique(tips)}
             for finger in range(1,6):
                 for segment in range(1,4):
@@ -64,12 +69,16 @@ class Actor(SourceActor):
                         tangent = cv(self.rest[name].to_3x3()@Vector((0,1,0)))
                     axis = unit(np.cross(unit(tangent), normal))
                     self.digit_axes[name] = self.rest[name].to_3x3().inverted()@bv(axis)
+                    self.spread_axes[name]=self.rest[name].to_3x3().inverted()@bv(normal)
             foot_forward = unit(P("toe3-1")-P("foot"))
             toe_axis = unit(np.cross([0.,1.,0.], foot_forward))
             for toe in range(1,6):
                 for segment in range(1,3 if toe==1 else 4):
                     name = f"toe{toe}-{segment}.{s}"
                     self.digit_axes[name] = self.rest[name].to_3x3().inverted()@bv(toe_axis)
+        self._calibrate_flat_fingers()
+        self._calibrate_palm_fingers()
+        self._calibrate_fingertips()
         self._calibrate_supports()
 
     def _clear(self):
@@ -78,7 +87,7 @@ class Actor(SourceActor):
             pb.matrix_basis = Matrix.Identity(4)
         update()
 
-    def _digits(self, field, side, angles):
+    def _digits(self, field, side, angles, spread=None):
         a = np.asarray(angles, float)
         if field=="finger":
             if a.shape!=(5,3): raise ValueError("finger_angles_rad must be a 5x3 matrix for each hand")
@@ -86,14 +95,106 @@ class Actor(SourceActor):
             raise ValueError("toe_angles_rad must have three segments or a 5x3 matrix")
         if not np.isfinite(a).all() or np.max(np.abs(a))>math.pi:
             raise ValueError("Non-finite or unbounded digit rotation")
+        if spread is not None and (np.asarray(spread).shape!=(5,) or not np.isfinite(spread).all() or np.max(np.abs(spread))>math.pi):
+            raise ValueError("Invalid finger spread")
         for digit in range(1,6):
             count = 2 if field=="toe" and digit==1 else 3
             for segment in range(1,count+1):
                 name = f"{field}{digit}-{segment}.{side}"
                 angle = a[digit-1,segment-1] if a.ndim==2 else a[segment-1]
                 pb = self.rig.pose.bones[name]; pb.rotation_mode = "QUATERNION"
-                pb.rotation_quaternion = Quaternion(self.digit_axes[name], float(angle))
+                q=Quaternion(self.digit_axes[name], float(angle))
+                if field=="finger" and segment==1 and spread is not None:q=Quaternion(self.spread_axes[name],float(spread[digit-1]))@q
+                pb.rotation_quaternion=q
         update()
+
+    def _calibrate_flat_fingers(self):
+        """Remove each admitted digit's actual rest curl, in joint space only."""
+        self.meta["finger_flat_angles_rad"]={}
+        for s,_ in SIDES:
+            self._clear();angles=np.zeros((5,3));normal=bv(self.palm_normals[s]).normalized()
+            for digit in range(1,6):
+                for segment in range(1,4):
+                    name=f"finger{digit}-{segment}.{s}";W=self.world(name)
+                    tangent=(self.point(f"finger{digit}-{segment+1}.{s}")-self.point(name)).normalized() if segment<3 else (W.to_3x3()@Vector((0,1,0))).normalized()
+                    axis=(W.to_3x3()@self.digit_axes[name]).normalized()
+                    constant=normal.dot(axis)*axis.dot(tangent)
+                    A=normal.dot(tangent)-constant;B=normal.dot(axis.cross(tangent));radius=math.hypot(A,B)
+                    if radius<1e-8:raise ValueError("Degenerate source finger extension axis")
+                    phi=math.atan2(B,A);angle=math.acos(float(np.clip(-constant/radius,-1,1)))
+                    choices=[(phi+sign*angle+math.pi)%(2*math.pi)-math.pi for sign in (-1,1)]
+                    angles[digit-1,segment-1]=min(choices,key=abs)
+                    self._digits("finger",s,angles)
+            self.meta["finger_flat_angles_rad"][s]=angles.tolist()
+        self._clear()
+
+    def _calibrate_fingertips(self):
+        """Equalize five actual distal source patches using bounded MCP amounts.
+
+        This is a static source-geometry pose fit, not compliance or contact
+        physics. Each admitted finger retains its original vertices and weights.
+        """
+        self.meta["fingertip_support_angles_rad"]={};self.meta["fingertip_support_fit"]={}
+        for s,_ in SIDES:
+            self._clear();flat=np.asarray(self.meta["finger_flat_angles_rad"][s]);angles=flat+np.radians([45.,20.,10.])
+            rotation=hand_rotation(self.meta,s,[0,0,1],[0,-1,0]);W=B(rotation)
+            wrist=self.rest["wrist."+s].translation;W.translation=wrist-W.to_3x3()@wrist
+            self.pose("wrist."+s,W@self.rest["wrist."+s]);update();origin=cv(self.point("wrist."+s))
+            probes={};grid=np.radians([0,15,30,45,60,75,90])
+            def height(digit,angle):
+                angles[digit-1,0]=flat[digit-1,0]+angle;self._digits("finger",s,angles)
+                skin=self.geometry()[:,[0,2,1]]*[1,1,-1]
+                return float((skin[self.fingertip_ids[s][digit]]-origin)[:,1].min())
+            for digit in range(1,6):probes[digit]=[height(digit,a) for a in grid]
+            lo=max(min(v) for v in probes.values());hi=min(max(v) for v in probes.values())
+            if lo>hi:raise ValueError("Source fingers have no shared bounded fingertip plane")
+            target=min(hi,lo+.002)
+            for digit in range(1,6):
+                candidates=[(abs((grid[i]+grid[i+1])/2-math.radians(35)),i) for i in range(len(grid)-1) if (probes[digit][i]-target)*(probes[digit][i+1]-target)<=0]
+                if not candidates:raise ValueError("Fingertip plane has no bracketed MCP pose")
+                _,i=min(candidates);a=float(grid[i]);b=float(grid[i+1]);fa=probes[digit][i]-target
+                for _ in range(16):
+                    mid=(a+b)/2;fm=height(digit,mid)-target
+                    if fa*fm<=0:b=mid
+                    else:a=mid;fa=fm
+                height(digit,(a+b)/2)
+            self._digits("finger",s,angles);skin=self.geometry()[:,[0,2,1]]*[1,1,-1]
+            actual=[float((skin[self.fingertip_ids[s][d]]-origin)[:,1].min()) for d in range(1,6)]
+            whole=float((skin[self.hand_ids[s]]-origin)[:,1].min())
+            if max(actual)-min(actual)>.0001 or whole<target-.002:raise ValueError("Fingertip fit produced another lower source contact")
+            self.meta["fingertip_support_angles_rad"][s]=angles.tolist()
+            self.meta["fingertip_support_fit"][s]={"status":"FIVE_SOURCE_DISTAL_PATCHES_COPLANAR", "maximum_patch_plane_spread_m":max(actual)-min(actual),"target_height_from_wrist_m":target,"MCP_search_range_rad":[0,math.pi/2],"physics":"NOT_SIMULATED"}
+        self._clear()
+
+    def _calibrate_palm_fingers(self):
+        """Place thinner distal pads on the same plane as the real palm pads.
+
+        A mathematically straight digit centreline leaves thin fingertip skin
+        above the thicker palm surface. Small existing PIP rotations fit those
+        actual distal source patches; the wrist/palm basis stays flat.
+        """
+        self.meta["palm_support_angles_rad"]={}
+        for s,_ in SIDES:
+            self._clear();flat=np.asarray(self.meta["finger_flat_angles_rad"][s]);angles=flat.copy()
+            rotation=hand_rotation(self.meta,s,[0,0,1],[0,-1,0]);W=B(rotation)
+            wrist=self.rest["wrist."+s].translation;W.translation=wrist-W.to_3x3()@wrist
+            self.pose("wrist."+s,W@self.rest["wrist."+s]);update();origin=cv(self.point("wrist."+s))
+            self._digits("finger",s,angles);skin=self.geometry()[:,[0,2,1]]*[1,1,-1]
+            target=float((skin[self.hand_ids[s]]-origin)[:,1].min())
+            for digit in range(1,6):
+                def height(angle):
+                    angles[digit-1,1]=flat[digit-1,1]+angle;self._digits("finger",s,angles)
+                    skin=self.geometry()[:,[0,2,1]]*[1,1,-1]
+                    return float((skin[self.fingertip_ids[s][digit]]-origin)[:,1].min())
+                lo=0.;hi=math.radians(60);start=height(lo)-target;end=height(hi)-target
+                if start*end>0:raise ValueError("Source distal pad cannot meet the palm plane within bounded PIP pose")
+                for _ in range(16):
+                    mid=(lo+hi)/2;value=height(mid)-target
+                    if start*value<=0:hi=mid
+                    else:lo=mid;start=value
+                height((lo+hi)/2)
+            self.meta["palm_support_angles_rad"][s]=angles.tolist()
+        self._clear()
 
     def _calibrate_supports(self):
         """Actual source vertices determine support offsets, never a capsule hand."""
@@ -106,7 +207,7 @@ class Actor(SourceActor):
                     rest = self.rest[part+"."+s]; delta = B(R)
                     delta.translation = rest.translation-delta.to_3x3()@rest.translation
                     self.pose(part+"."+s,delta@rest); update()
-                self._digits("finger",s,f["finger_angles_rad"][s]); self._digits("toe",s,f["toe_angles_rad"][s])
+                self._digits("finger",s,f["finger_angles_rad"][s],f.get("finger_spread_rad",{}).get(s)); self._digits("toe",s,f["toe_angles_rad"][s])
             skin = self.geometry()[:,[0,2,1]]*[1,1,-1]; out = {}
             for s, _ in SIDES:
                 wrist = cv(self.point("wrist."+s)); ankle = cv(self.point("foot."+s))
@@ -123,6 +224,8 @@ class Actor(SourceActor):
 
     def stage(self, f):
         # Reject malformed new fields before altering a previously usable rig.
+        for field in ("hand_R","foot_R","elbow_poles_m","knee_poles_m","wrist_targets_m","finger_angles_rad","toe_angles_rad","finger_spread_rad"):
+            if any(s not in ("L","R") for s in f.get(field,{})):raise ValueError("Unknown anatomical side")
         for field in ("R",):
             self._validate_rotation(f[field])
         for field in ("hand_R", "foot_R"):
@@ -136,6 +239,8 @@ class Actor(SourceActor):
                 a=np.asarray(value,float)
                 if (shape and a.shape!=shape) or (not shape and a.shape not in ((3,),(5,3))) or not np.isfinite(a).all() or np.max(np.abs(a))>math.pi:
                     raise ValueError("Invalid digit angles")
+        for value in f.get("finger_spread_rad",{}).values():
+            if np.asarray(value).shape!=(5,) or not np.isfinite(value).all() or np.max(np.abs(value))>math.pi:raise ValueError("Invalid finger spread")
         super().stage(f)
         if f.get("knee_poles_m"):
             R=B(f["R"]); hip=bv(f["hip"]); hip0=bv(self.meta["hip_center_m"])
@@ -203,7 +308,7 @@ class Actor(SourceActor):
                 self.pose("wrist."+s,hand@self.rest["wrist."+s])
             else:self.pose("wrist."+s,solved["distal"]@self.rest["wrist."+s])
             update();self.reach["wrist."+s]=float((self.point("wrist."+s)-target).length)
-            if s in f.get("finger_angles_rad",{}):self._digits("finger",s,f["finger_angles_rad"][s])
+            if s in f.get("finger_angles_rad",{}):self._digits("finger",s,f["finger_angles_rad"][s],f.get("finger_spread_rad",{}).get(s))
         return self._observe(record)
 
     def _observe(self, record):
@@ -217,6 +322,7 @@ class Actor(SourceActor):
                           "elbow_flexion_rad":math.pi-math.acos(float(np.clip(upper@lower,-1,1))),
                           "wrist_m":P("wrist").tolist(),"elbow_m":P("lowerarm01").tolist(),"shoulder_m":P("upperarm01").tolist(),
                           "whole_hand_min_y_m":float(skin[self.hand_ids[s],1].min()),
+                          "fingertip_min_y_m":{str(d):float(skin[ids,1].min()) for d,ids in self.fingertip_ids[s].items()},
                           "regions":{k:{"source_vertices":len(ids),"min_y_m":float(skin[ids,1].min()),"max_y_m":float(skin[ids,1].max()),"within_8mm_of_plane":int(np.sum(np.abs(skin[ids,1])<=.008))} for k,ids in self.hand_regions[s].items()}}
         for intent in self.contact_intents:
             r=copy.deepcopy(intent);part=r["actor_part"];s=part[-1]

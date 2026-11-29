@@ -42,7 +42,7 @@ await writeFile(join(out,'render.html'),await readFile(resolve('tests/fixtures/r
 const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.css':'text/css'};
 const errors=[];
 const server=createServer(async(req,res)=>{try{
- const path=new URL(req.url,'http://127.0.0.1').pathname,source=path.startsWith('/oneirifact/')?site:path.startsWith('/__r262__/')?out:null;
+ const path=new URL(req.url,'http://127.0.0.1').pathname;if(path==='/favicon.ico'){res.writeHead(204);res.end();return;}const source=path.startsWith('/oneirifact/')?site:path.startsWith('/__r262__/')?out:null;
  if(!source)throw Error('Invalid path prefix');
  const prefix=source===site?'/oneirifact/':'/__r262__/',file=resolve(source,path.slice(prefix.length));assert(file.startsWith(source+'/'));
  const bytes=await readFile(file);

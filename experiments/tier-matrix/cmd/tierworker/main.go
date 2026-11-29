@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -46,54 +47,111 @@ type result struct {
 
 const defaultSource = `{"name":"original public work sample","samples":[4,7,-2,13]}`
 
-func summarizeInput(data []byte) result {
-	require(len(data) <= maxSourceBytes, "source exceeds bound")
+func summarizeInput(data []byte) (result, error) {
+	if len(data) > maxSourceBytes {
+		return result{}, errors.New("source exceeds bound")
+	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	require(checked(decoder.Token()) == json.Delim('{'), "source must be an object")
+	opening, err := decoder.Token()
+	if err != nil || opening != json.Delim('{') {
+		return result{}, errors.New("source must be a JSON object")
+	}
 	fields := make(map[string]json.RawMessage, 2)
 	for decoder.More() {
-		key, ok := checked(decoder.Token()).(string)
-		require(ok && (key == "name" || key == "samples"), "unknown source field")
-		_, exists := fields[key]
-		require(!exists, "duplicate source field")
+		token, err := decoder.Token()
+		if err != nil {
+			return result{}, errors.New("malformed source object")
+		}
+		key, ok := token.(string)
+		if !ok || (key != "name" && key != "samples") {
+			return result{}, errors.New("unknown source field")
+		}
+		if _, exists := fields[key]; exists {
+			return result{}, errors.New("duplicate source field")
+		}
 		var raw json.RawMessage
 		if err := decoder.Decode(&raw); err != nil {
-			panic(err)
+			return result{}, errors.New("malformed source object")
 		}
 		fields[key] = raw
 	}
-	require(checked(decoder.Token()) == json.Delim('}'), "unterminated source object")
-	require(decoder.Decode(new(any)) == io.EOF, "trailing source content")
-	require(len(fields) == 2, "missing source field")
+	closing, err := decoder.Token()
+	if err != nil || closing != json.Delim('}') {
+		return result{}, errors.New("unterminated source object")
+	}
+	if decoder.Decode(new(any)) != io.EOF {
+		return result{}, errors.New("trailing source content")
+	}
+	if len(fields) != 2 {
+		return result{}, errors.New("missing source field")
+	}
 	var name string
-	if err := json.Unmarshal(fields["name"], &name); err != nil {
-		panic(err)
+	if err := json.Unmarshal(fields["name"], &name); err != nil || strings.TrimSpace(name) == "" {
+		return result{}, errors.New("name must be a non-empty string")
 	}
 	var samples []*int
 	if err := json.Unmarshal(fields["samples"], &samples); err != nil {
-		panic(err)
+		return result{}, errors.New("samples must be an array of integers")
 	}
-	require(strings.TrimSpace(name) != "" && len(samples) > 0 && len(samples) <= 64, "invalid source")
+	if len(samples) == 0 || len(samples) > 64 {
+		return result{}, errors.New("samples must contain 1 to 64 entries")
+	}
 	output := result{SourceSHA256: sha(data), Count: len(samples)}
 	for _, sample := range samples {
-		require(sample != nil, "sample must be an integer")
-		require(*sample >= -1000 && *sample <= 1000, "sample exceeds bound")
+		if sample == nil {
+			return result{}, errors.New("sample must be an integer")
+		}
+		if *sample < -1000 || *sample > 1000 {
+			return result{}, errors.New("sample exceeds bound")
+		}
 		output.Sum += *sample
 	}
-	return output
+	return output, nil
 }
 
-func readSource(path string) []byte {
-	require(checked(os.Stat(path)).Mode().IsRegular(), "source must be a regular file")
-	file := checked(os.Open(path))
+func readSource(path string) ([]byte, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, errors.New("cannot inspect source file")
+	}
+	if !info.Mode().IsRegular() {
+		return nil, errors.New("source must be a regular file")
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, errors.New("cannot open source file")
+	}
 	defer file.Close()
-	require(checked(file.Stat()).Mode().IsRegular(), "source must be a regular file")
-	return checked(io.ReadAll(io.LimitReader(file, maxSourceBytes+1)))
+	info, err = file.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, errors.New("source must be a regular file")
+	}
+	return readSourceBytes(file)
+}
+
+func readSourceBytes(reader io.Reader) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(reader, maxSourceBytes+1))
+	if err != nil {
+		return nil, errors.New("cannot read source")
+	}
+	return data, nil
+}
+
+func rejectSource(err error) {
+	fmt.Fprintln(os.Stderr, "invalid source:", err)
+	os.Exit(2)
 }
 
 func summarize() {
-	data := checked(io.ReadAll(io.LimitReader(os.Stdin, maxSourceBytes+1)))
-	fmt.Println(string(checked(json.Marshal(summarizeInput(data)))))
+	data, err := readSourceBytes(os.Stdin)
+	if err != nil {
+		rejectSource(err)
+	}
+	output, err := summarizeInput(data)
+	if err != nil {
+		rejectSource(err)
+	}
+	fmt.Println(string(checked(json.Marshal(output))))
 }
 
 func startWaitingWorker(executable string) *exec.Cmd {
@@ -175,7 +233,7 @@ func run(dir string, input []byte, expected result) {
 	oversized.Stdin = strings.NewReader(strings.Repeat("x", maxSourceBytes+1))
 	rejected, err := oversized.Output()
 	exitError, exited := err.(*exec.ExitError)
-	require(exited && bytes.Contains(exitError.Stderr, []byte("source exceeds bound")) && len(rejected) == 0, "oversize rejection was not observed")
+	require(exited && exitError.ExitCode() == 2 && string(exitError.Stderr) == "invalid source: source exceeds bound\n" && len(rejected) == 0, "oversize rejection was not observed")
 
 	if err := os.WriteFile(filepath.Join(dir, "result.json"), output, 0600); err != nil {
 		panic(err)
@@ -201,9 +259,16 @@ func main() {
 	case (len(os.Args) == 3 || len(os.Args) == 4) && os.Args[1] == "run":
 		input := []byte(defaultSource)
 		if len(os.Args) == 4 {
-			input = readSource(os.Args[3])
+			var err error
+			input, err = readSource(os.Args[3])
+			if err != nil {
+				rejectSource(err)
+			}
 		}
-		expected := summarizeInput(input)
+		expected, err := summarizeInput(input)
+		if err != nil {
+			rejectSource(err)
+		}
 		if err := os.Mkdir(os.Args[2], 0700); err != nil {
 			panic(err)
 		}

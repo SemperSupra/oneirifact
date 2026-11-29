@@ -8,7 +8,7 @@ on:
       - 'experiments/tier-matrix/worker-fixtures/**'
       - '.github/workflows/qualify-tier-worker-subprocess.yml'
   push:
-    branches: [main, rdte/r270-public-worker-subprocess, rdte/r278-tierworker-input, rdte/r282-tierworker-admission]
+    branches: [main, rdte/r270-public-worker-subprocess, rdte/r278-tierworker-input, rdte/r282-tierworker-admission, rdte/r286-tierworker-diagnostics]
     paths:
       - 'experiments/tier-matrix/cmd/tierworker/**'
       - 'experiments/tier-matrix/worker-fixtures/**'
@@ -75,18 +75,19 @@ jobs:
             local label="$1" document="$2" diagnostic="$3"
             local evidence="$RUNNER_TEMP/tier-evidence/rejected-$label.log"
             printf '%s\n' "$document" > "$RUNNER_TEMP/bad-source.json"
-            if "$RUNNER_TEMP/tier-evidence/tierworker" run "$RUNNER_TEMP/rejected-output" "$RUNNER_TEMP/bad-source.json" > "$evidence" 2>&1; then
-              echo "source unexpectedly accepted: $label" >&2
-              exit 1
-            fi
-            grep -F "$diagnostic" "$evidence"
+            local status=0
+            "$RUNNER_TEMP/tier-evidence/tierworker" run "$RUNNER_TEMP/rejected-output" "$RUNNER_TEMP/bad-source.json" > "$RUNNER_TEMP/rejected-stdout" 2> "$evidence" || status=$?
+            test "$status" = 2
+            test ! -s "$RUNNER_TEMP/rejected-stdout"
+            printf 'invalid source: %s\n' "$diagnostic" > "$RUNNER_TEMP/rejected-expected"
+            cmp "$RUNNER_TEMP/rejected-expected" "$evidence"
             test ! -e "$RUNNER_TEMP/rejected-output"
           }
           reject_source range '{"name":"bad","samples":[1001]}' 'sample exceeds bound'
           reject_source null '{"name":"bad","samples":[null,2]}' 'sample must be an integer'
           reject_source duplicate '{"name":"first","name":"second","samples":[2]}' 'duplicate source field'
           reject_source alias '{"Name":"alias","samples":[2]}' 'unknown source field'
-          reject_source fractional '{"name":"bad","samples":[1.5]}' 'cannot unmarshal number'
+          reject_source fractional '{"name":"bad","samples":[1.5]}' 'samples must be an array of integers'
           reject_source trailing '{"name":"bad","samples":[2]} {}' 'trailing source content'
           cp "$RUNNER_TEMP/tier-evidence/rejected-range.log" "$RUNNER_TEMP/tier-evidence/rejected.log"
           cd "$RUNNER_TEMP/tier-evidence"

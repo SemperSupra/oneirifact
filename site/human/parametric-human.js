@@ -215,6 +215,14 @@ export async function retargetMotionActors(original,designs,{basis,preservePoseO
 
 export function serializeParametricGLB(model){
   require(model.parametricReceipt,'NOT_A_PARAMETRIC_INSTANCE');
+  return serializeMotionGLB(model);
+}
+
+/** Write the evaluated source or revised rig, all retained influence sets and
+ * explicit detail masks. Callers may add separately identified derived meshes
+ * without changing the original model or pretending it is a parametric body.
+ */
+export function serializeMotionGLB(model){
   const doc=copy(model.doc),chunks=[];let offset=0;doc.bufferViews=[];doc.accessors=[];doc.meshes=[];doc.animations=[];
   const overrides=model.poseOverrides instanceof Map?model.poseOverrides:new Map();
   function accessor(data,type,componentType,target){
@@ -225,17 +233,17 @@ export function serializeParametricGLB(model){
     if(type==='VEC3'||type==='SCALAR'){entry.min=Array(width).fill(Infinity);entry.max=Array(width).fill(-Infinity);for(let i=0;i<data.length;i++){entry.min[i%width]=Math.min(entry.min[i%width],data[i]);entry.max[i%width]=Math.max(entry.max[i%width],data[i]);}}
     return doc.accessors.push(entry)-1;
   }
-  for(let i=0;i<model.rest.length;i++){const r=model.rest[i],node=doc.nodes[i];if(r.matrix){node.matrix=Array.from(r.matrix);delete node.translation;delete node.rotation;delete node.scale;}else{delete node.matrix;node.translation=Array.from(r.translation);node.rotation=overrides.has(i)?qmul(r.rotation,overrides.get(i).rotation):Array.from(r.rotation);node.scale=Array.from(r.scale);}}
+  for(let i=0;i<model.rest.length;i++){const r=model.rest[i],node=doc.nodes[i];delete node.mesh;delete node.skin;if(r.matrix){node.matrix=Array.from(r.matrix);delete node.translation;delete node.rotation;delete node.scale;}else{delete node.matrix;node.translation=Array.from(r.translation);node.rotation=overrides.has(i)?qmul(r.rotation,overrides.get(i).rotation):Array.from(r.rotation);node.scale=Array.from(r.scale);}}
   const byNode=new Map();for(const m of model.meshes){if(!byNode.has(m.node))byNode.set(m.node,[]);byNode.get(m.node).push(m);}
   doc.materials=[];
   for(const [node,parts] of byNode){const primitives=[];for(const m of parts){const attributes={POSITION:accessor(m.position,'VEC3',5126,34962),NORMAL:accessor(m.normals,'VEC3',5126,34962)};
     for(let i=0;i<m.weightSets;i++){attributes['JOINTS_'+i]=accessor(new Uint16Array(m.joints[i]),'VEC4',5123,34962);attributes['WEIGHTS_'+i]=accessor(new Float32Array(m.weights[i]),'VEC4',5126,34962);}
-    const material=doc.materials.push({doubleSided:true,pbrMetallicRoughness:{baseColorFactor:Array.from(m.color),metallicFactor:0,roughnessFactor:.9}})-1;
-    primitives.push({attributes,indices:accessor(new Uint32Array(m.indices),'SCALAR',5125,34963),material});}
-    doc.nodes[node].mesh=doc.meshes.push({primitives})-1;}
+    const material=doc.materials.push({doubleSided:true,...(m.color[3]<1?{alphaMode:'BLEND'}:{}),pbrMetallicRoughness:{baseColorFactor:Array.from(m.color),metallicFactor:0,roughnessFactor:.9}})-1;
+    primitives.push({attributes,indices:accessor(new Uint32Array(m.indices),'SCALAR',5125,34963),material,...(m.exportExtras?{extras:copy(m.exportExtras)}:{})});}
+    require(parts.every(m=>m.skin===parts[0].skin),'MIXED_NODE_SKINS');doc.nodes[node].mesh=doc.meshes.push({primitives})-1;if(parts[0].skin!==undefined)doc.nodes[node].skin=parts[0].skin;}
   doc.skins=model.skins.map(s=>({joints:s.joints.slice(),inverseBindMatrices:accessor(s.inverseBind,'MAT4',5126)}));
   for(const animation of model.animations){const samplers=[],channels=[];for(const t of animation.tracks){let values=new Float32Array(t.values);const override=overrides.get(t.node);if(t.path==='rotation'&&override)for(let i=0;i<values.length;i+=4){const base=override.mode==='rest-relative'?model.rest[t.node].rotation:Array.from(t.values.subarray(i,i+4));values.set(qmul(base,override.rotation),i);}const input=accessor(new Float32Array(t.times),'SCALAR',5126),output=accessor(values,t.width===4?'VEC4':'VEC3',5126);channels.push({sampler:samplers.length,target:{node:t.node,path:t.path}});samplers.push({input,output,interpolation:t.interpolation});}doc.animations.push({name:animation.name,samplers,channels});}
-  doc.buffers=[{byteLength:offset}];doc.asset={version:'2.0',generator:'Oneirifact parametric human kinematic adapter'};doc.extras={...(doc.extras||{}),oneirifact_parametric_motion:model.parametricReceipt,oneirifact_detail_controls:{receipt:model.detailReceipt||null,pose_overrides_baked:Array.from(overrides,([node,value])=>({node,...copy(value)}))}};
+  doc.buffers=[{byteLength:offset}];doc.asset={version:'2.0',generator:'Oneirifact source and parametric human kinematic adapter'};doc.extras={...(doc.extras||{}),...(model.parametricReceipt?{oneirifact_parametric_motion:model.parametricReceipt}:{}),oneirifact_detail_controls:{receipt:model.detailReceipt||null,pose_overrides_baked:Array.from(overrides,([node,value])=>({node,...copy(value)}))}};
   const json=new TextEncoder().encode(JSON.stringify(doc)),jsonSize=(json.length+3)&~3,binSize=(offset+3)&~3,out=new Uint8Array(28+jsonSize+binSize),v=new DataView(out.buffer);
   for(const [i,n] of [[0,0x46546c67],[4,2],[8,out.length],[12,jsonSize],[16,0x4e4f534a],[20+jsonSize,binSize],[24+jsonSize,0x004e4942]])v.setUint32(i,n,true);
   out.fill(32,20,20+jsonSize);out.set(json,20);let at=28+jsonSize;for(const chunk of chunks){out.set(chunk,at);at+=chunk.length;}return out;

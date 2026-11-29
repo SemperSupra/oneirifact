@@ -1,0 +1,3523 @@
+{
+  "schema": "oneirifact.anatomy-continuity-summary/v1",
+  "status": "PASS_BOUNDED_CONTINUITY_NOT_TISSUE_MECHANICS",
+  "input_sha256": {
+    "baseline": "d522f2b958ca6c47fffdfa71c1ca8fb794f58ab3e0b5d3ea373c5c172364b420",
+    "final_deformation": "611440fdd89c0b1694c53c7aae2ca1842ce83207b0a8581ca816929aad9e0e3f",
+    "stress": "3267bf7f421a21b09b610e6b9ad80357f88d49ee23c7d8b1e3afbb4bc74e4b35"
+  },
+  "input_bytes": {
+    "baseline": 6816511,
+    "final_deformation": 6971084,
+    "stress": 12450
+  },
+  "expected_red": {
+    "sourceIds": [
+      "hra_0468_VH_F_inferior_rectal_vein_R",
+      "hra_0479_VH_F_internal_pudendal_vein_R"
+    ],
+    "package": "r245-female155flat",
+    "clip": "sitting",
+    "timeS": 0,
+    "legacySeparationM": 0.035952924680949155,
+    "status": "REPRODUCED_ORIGINAL_DEFECT"
+  },
+  "stress_summary": {
+    "poses": 468,
+    "pointPoseObservations": 898092,
+    "maximumSeamSeparationM": 0,
+    "minimumEdgeRatio": 0.696030709595005,
+    "maximumEdgeRatio": 1.1546423542439455,
+    "maximumPartEdgeRms": 0.08128031621941166,
+    "anatomicalRegistration": "HOLD_PROXY_CAGE_NOT_ANATOMICAL_ACCEPTANCE",
+    "tissueMechanics": "NOT_SIMULATED"
+  },
+  "stress_cases": [
+    {
+      "package": "r245-female155flat",
+      "modelSha256": "fdb5b25c56d9f9d332194bfa8954ac7c3b27dcc2433878c2100b406430af94f5",
+      "actor": 0,
+      "design": null,
+      "poses": 108,
+      "pointPoseObservations": 207252,
+      "maximumSeamSeparationM": 0,
+      "minimumEdgeRatio": 0.8569887494483881,
+      "maximumEdgeRatio": 1.0660329135188813,
+      "maximumPartEdgeRms": 0.03711262066973538,
+      "worstEdge": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_to_stand",
+        "fraction": 0.5,
+        "localVertices": [
+          30,
+          33
+        ],
+        "edgeRatio": 0.8569887494483881
+      },
+      "worstPartRms": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_to_stand",
+        "fraction": 0.5,
+        "relativeEdgeRms": 0.03711262066973538
+      },
+      "tissueMechanics": "NOT_SIMULATED",
+      "volume": "UNAVAILABLE: all selected original surfaces failed the prior strict indexed closure gate"
+    },
+    {
+      "package": "r245-female185flat",
+      "modelSha256": "346f6e33f1f237fba5ada6a111262725f75ead188cbf93f650e9571498cbf985",
+      "actor": 0,
+      "design": null,
+      "poses": 108,
+      "pointPoseObservations": 207252,
+      "maximumSeamSeparationM": 0,
+      "minimumEdgeRatio": 0.856991229076081,
+      "maximumEdgeRatio": 1.0660367122044814,
+      "maximumPartEdgeRms": 0.037111919154988654,
+      "worstEdge": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_to_stand",
+        "fraction": 0.5,
+        "localVertices": [
+          30,
+          33
+        ],
+        "edgeRatio": 0.856991229076081
+      },
+      "worstPartRms": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_to_stand",
+        "fraction": 0.5,
+        "relativeEdgeRms": 0.037111919154988654
+      },
+      "tissueMechanics": "NOT_SIMULATED",
+      "volume": "UNAVAILABLE: all selected original surfaces failed the prior strict indexed closure gate"
+    },
+    {
+      "package": "r255-cartwheel-v2",
+      "modelSha256": "a4674090a77bd8b4223c6f4d84e55c952a43bcceabf9faba3b5630322fb34436",
+      "actor": 0,
+      "design": null,
+      "poses": 9,
+      "pointPoseObservations": 17271,
+      "maximumSeamSeparationM": 0,
+      "minimumEdgeRatio": 0.9956176323267165,
+      "maximumEdgeRatio": 1.0034687775847577,
+      "maximumPartEdgeRms": 0.001562355129661256,
+      "worstEdge": {
+        "sourceId": "hra_0822_VH_F_right_medial_bronchopulmonary_segment",
+        "clip": "cartwheel",
+        "fraction": 0.625,
+        "localVertices": [
+          300,
+          304
+        ],
+        "edgeRatio": 0.9956176323267165
+      },
+      "worstPartRms": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "cartwheel",
+        "fraction": 0.375,
+        "relativeEdgeRms": 0.001562355129661256
+      },
+      "tissueMechanics": "NOT_SIMULATED",
+      "volume": "UNAVAILABLE: all selected original surfaces failed the prior strict indexed closure gate"
+    },
+    {
+      "package": "r255-sit-up-v2",
+      "modelSha256": "b5fddafb5a343eb388a2623fa15852b83182e245556d3ea84780a4dbace76146",
+      "actor": 0,
+      "design": null,
+      "poses": 9,
+      "pointPoseObservations": 17271,
+      "maximumSeamSeparationM": 0,
+      "minimumEdgeRatio": 0.696030709595005,
+      "maximumEdgeRatio": 1.1546423542439455,
+      "maximumPartEdgeRms": 0.08128031621941166,
+      "worstEdge": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_up",
+        "fraction": 0.5,
+        "localVertices": [
+          30,
+          33
+        ],
+        "edgeRatio": 0.696030709595005
+      },
+      "worstPartRms": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_up",
+        "fraction": 0.5,
+        "relativeEdgeRms": 0.08128031621941166
+      },
+      "tissueMechanics": "NOT_SIMULATED",
+      "volume": "UNAVAILABLE: all selected original surfaces failed the prior strict indexed closure gate"
+    },
+    {
+      "package": "r255-wrestling-partner-takedown-v2",
+      "modelSha256": "2731b75038df0ce843c986e4ee08a00e2fde996675cedc6e3b8891ee0586cafb",
+      "actor": 0,
+      "design": null,
+      "poses": 9,
+      "pointPoseObservations": 17271,
+      "maximumSeamSeparationM": 0,
+      "minimumEdgeRatio": 0.9125036632863954,
+      "maximumEdgeRatio": 1.0733538826889109,
+      "maximumPartEdgeRms": 0.031505134628620625,
+      "worstEdge": {
+        "sourceId": "hra_0822_VH_F_right_medial_bronchopulmonary_segment",
+        "clip": "wrestling_partner_takedown",
+        "fraction": 0.25,
+        "localVertices": [
+          300,
+          304
+        ],
+        "edgeRatio": 0.9125036632863954
+      },
+      "worstPartRms": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "wrestling_partner_takedown",
+        "fraction": 0.375,
+        "relativeEdgeRms": 0.031505134628620625
+      },
+      "tissueMechanics": "NOT_SIMULATED",
+      "volume": "UNAVAILABLE: all selected original surfaces failed the prior strict indexed closure gate"
+    },
+    {
+      "package": "r255-wrestling-partner-takedown-v2",
+      "modelSha256": "2731b75038df0ce843c986e4ee08a00e2fde996675cedc6e3b8891ee0586cafb",
+      "actor": 1,
+      "design": null,
+      "poses": 9,
+      "pointPoseObservations": 17271,
+      "maximumSeamSeparationM": 0,
+      "minimumEdgeRatio": 0.999766869755163,
+      "maximumEdgeRatio": 1.0007060081752528,
+      "maximumPartEdgeRms": 1.0634115807283375e-05,
+      "worstEdge": {
+        "sourceId": "hra_0629_VH_F_middle_colic_vein",
+        "clip": "wrestling_partner_takedown",
+        "fraction": 0.875,
+        "localVertices": [
+          291,
+          292
+        ],
+        "edgeRatio": 0.999766869755163
+      },
+      "worstPartRms": {
+        "sourceId": "hra_0802_VH_F_right_apical_bronchus",
+        "clip": "wrestling_partner_takedown",
+        "fraction": 0,
+        "relativeEdgeRms": 1.0634115807283375e-05
+      },
+      "tissueMechanics": "NOT_SIMULATED",
+      "volume": "UNAVAILABLE: all selected original surfaces failed the prior strict indexed closure gate"
+    },
+    {
+      "package": "r245-female155flat",
+      "modelSha256": "fdb5b25c56d9f9d332194bfa8954ac7c3b27dcc2433878c2100b406430af94f5",
+      "actor": 0,
+      "design": {
+        "schema": "oneirifact.shared-human-design/v1",
+        "mode": "binary",
+        "gender": "woman",
+        "presentation": "feminine",
+        "linked": true,
+        "shape": {
+          "schema": "oneirifact.shared-adult-morphology/v1",
+          "common": {
+            "age_years": 30,
+            "height_m": 1.45,
+            "muscularity": 0.85,
+            "mass_morph": 0.85,
+            "torso_depth": 0.8,
+            "torso_width": 0.7,
+            "torso_length": 0.2,
+            "torso_vshape": 0.2,
+            "spine_flexion_deg": 20
+          },
+          "appearance_mix": 0,
+          "regional": {
+            "shoulder": 0.55,
+            "upper_arm": 0.45,
+            "thigh": 0.55,
+            "calf": 0.5,
+            "back": 0.5,
+            "pectoral": 0.25,
+            "abdomen": 0.6,
+            "hip_width": 0.8,
+            "hip_depth": 0,
+            "upper_leg_length": 0.2,
+            "lower_leg_length": 0.8
+          },
+          "anatomical_configuration": "female_reference"
+        }
+      },
+      "poses": 108,
+      "pointPoseObservations": 207252,
+      "maximumSeamSeparationM": 0,
+      "minimumEdgeRatio": 0.7371201896420103,
+      "maximumEdgeRatio": 1.1211867683093302,
+      "maximumPartEdgeRms": 0.063921682789873,
+      "worstEdge": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_to_stand",
+        "fraction": 0.5,
+        "localVertices": [
+          30,
+          33
+        ],
+        "edgeRatio": 0.7371201896420103
+      },
+      "worstPartRms": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_to_stand",
+        "fraction": 0.5,
+        "relativeEdgeRms": 0.063921682789873
+      },
+      "tissueMechanics": "NOT_SIMULATED",
+      "volume": "UNAVAILABLE: all selected original surfaces failed the prior strict indexed closure gate"
+    },
+    {
+      "package": "r245-female185flat",
+      "modelSha256": "346f6e33f1f237fba5ada6a111262725f75ead188cbf93f650e9571498cbf985",
+      "actor": 0,
+      "design": {
+        "schema": "oneirifact.shared-human-design/v1",
+        "mode": "binary",
+        "gender": "woman",
+        "presentation": "feminine",
+        "linked": true,
+        "shape": {
+          "schema": "oneirifact.shared-adult-morphology/v1",
+          "common": {
+            "age_years": 30,
+            "height_m": 2,
+            "muscularity": 0.85,
+            "mass_morph": 0.55,
+            "torso_depth": 0.2,
+            "torso_width": 0.2,
+            "torso_length": 0.8,
+            "torso_vshape": 0.2,
+            "spine_flexion_deg": -10
+          },
+          "appearance_mix": 0,
+          "regional": {
+            "shoulder": 0.55,
+            "upper_arm": 0.45,
+            "thigh": 0.55,
+            "calf": 0.5,
+            "back": 0.5,
+            "pectoral": 0.25,
+            "abdomen": 0.6,
+            "hip_width": 0.2,
+            "hip_depth": 0,
+            "upper_leg_length": 0.8,
+            "lower_leg_length": 0.2
+          },
+          "anatomical_configuration": "female_reference"
+        }
+      },
+      "poses": 108,
+      "pointPoseObservations": 207252,
+      "maximumSeamSeparationM": 0,
+      "minimumEdgeRatio": 0.8845375140810691,
+      "maximumEdgeRatio": 1.0673368924820528,
+      "maximumPartEdgeRms": 0.02335963043238188,
+      "worstEdge": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_to_stand",
+        "fraction": 0.5,
+        "localVertices": [
+          30,
+          33
+        ],
+        "edgeRatio": 0.8845375140810691
+      },
+      "worstPartRms": {
+        "sourceId": "hra_0880_VH_F_superior_mesenteric_vein",
+        "clip": "sit_to_stand",
+        "fraction": 0.5,
+        "relativeEdgeRms": 0.02335963043238188
+      },
+      "tissueMechanics": "NOT_SIMULATED",
+      "volume": "UNAVAILABLE: all selected original surfaces failed the prior strict indexed closure gate"
+    }
+  ],
+  "negative_controls": [
+    "unknown skinning mode rejected",
+    "negative weight rejected",
+    "nonfinite weight rejected",
+    "third influence rejected",
+    "weight array missing rejected",
+    "nonreviewed source rejected",
+    "mixed modes in a single draw rejected",
+    "changed source geometry rejected",
+    "limb joint outside reviewed axial chain rejected",
+    "unnormalized weights rejected",
+    "nonrigid blended source palette rejected",
+    "changed original source seam rejected"
+  ],
+  "datasets": [
+    {
+      "dataset": "male",
+      "source_parts": 2234,
+      "poses": 16,
+      "all_source_coincidence_pairs": 13,
+      "separated_pairs_before": 0,
+      "separated_pairs_after": 0,
+      "maximum_separation_after_m": 0,
+      "rigid_parts": 2234,
+      "rigid_edge_ratio": [
+        0.99999992,
+        1.00000007
+      ],
+      "continuous_parts": 0
+    },
+    {
+      "dataset": "female",
+      "source_parts": 948,
+      "poses": 16,
+      "all_source_coincidence_pairs": 250,
+      "separated_pairs_before": 38,
+      "separated_pairs_after": 0,
+      "maximum_separation_after_m": 0,
+      "rigid_parts": 873,
+      "rigid_edge_ratio": [
+        0.999999944,
+        1.00000006
+      ],
+      "continuous_parts": 75,
+      "continuous_edge_ratio": [
+        0.873932457,
+        1.05764813
+      ],
+      "maximum_continuous_part_edge_rms": 0.0326535669,
+      "continuous_parts_with_closed_oriented_volume_diagnostic": 0,
+      "all_38_previously_separated_interfaces": [
+        {
+          "source_ids": [
+            "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment",
+            "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 28,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000178253942,
+              0.000114192251
+            ],
+            [
+              0.000178281037,
+              0.000114167055
+            ],
+            [
+              0.000178340749,
+              0.000114150421
+            ],
+            [
+              0.000178157316,
+              0.000114257677
+            ],
+            [
+              1.24818412e-07,
+              1.24809547e-07
+            ],
+            [
+              0.000534714168,
+              0.000342557493
+            ],
+            [
+              0.00106929083,
+              0.000684960042
+            ],
+            [
+              0.000534714168,
+              0.000342557493
+            ],
+            [
+              0.000356478659,
+              0.000228373511
+            ],
+            [
+              0.000356478659,
+              0.000228373511
+            ],
+            [
+              0.000356478659,
+              0.000228373511
+            ],
+            [
+              0.000356478659,
+              0.000228373511
+            ],
+            [
+              1.24818412e-07,
+              1.24809547e-07
+            ],
+            [
+              1.24818412e-07,
+              1.24809547e-07
+            ],
+            [
+              1.24818412e-07,
+              1.24809547e-07
+            ],
+            [
+              1.24818412e-07,
+              1.24809547e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0814_VH_F_right_lateral_basal_bronchopulmonary_segment",
+            "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 9,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000477266322,
+              0.000332365872
+            ],
+            [
+              0.000477291564,
+              0.000332391815
+            ],
+            [
+              0.000477351556,
+              0.000332447936
+            ],
+            [
+              0.000477173546,
+              0.000332274013
+            ],
+            [
+              1.24802462e-07,
+              1.24794485e-07
+            ],
+            [
+              0.00143168852,
+              0.000997018064
+            ],
+            [
+              0.00286284449,
+              0.00199368663
+            ],
+            [
+              0.00143168852,
+              0.000997018064
+            ],
+            [
+              0.000954483202,
+              0.000664693947
+            ],
+            [
+              0.000954483202,
+              0.000664693947
+            ],
+            [
+              0.000954483202,
+              0.000664693947
+            ],
+            [
+              0.000954483202,
+              0.000664693947
+            ],
+            [
+              1.24802462e-07,
+              1.24794485e-07
+            ],
+            [
+              1.24802462e-07,
+              1.24794485e-07
+            ],
+            [
+              1.24802462e-07,
+              1.24794485e-07
+            ],
+            [
+              1.24802462e-07,
+              1.24794485e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment",
+            "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 31,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000726000967,
+              0.000544280168
+            ],
+            [
+              0.000726027627,
+              0.000544306208
+            ],
+            [
+              0.000726087425,
+              0.000544360567
+            ],
+            [
+              0.000725905223,
+              0.000544189204
+            ],
+            [
+              1.24813599e-07,
+              1.24785865e-07
+            ],
+            [
+              0.00217783995,
+              0.00163271653
+            ],
+            [
+              0.00435481354,
+              0.00326479705
+            ],
+            [
+              0.00217783995,
+              0.00163271653
+            ],
+            [
+              0.00145193735,
+              0.00108850992
+            ],
+            [
+              0.00145193735,
+              0.00108850992
+            ],
+            [
+              0.00145193735,
+              0.00108850992
+            ],
+            [
+              0.00145193735,
+              0.00108850992
+            ],
+            [
+              1.24813599e-07,
+              1.24785865e-07
+            ],
+            [
+              1.24813599e-07,
+              1.24785865e-07
+            ],
+            [
+              1.24813599e-07,
+              1.24785865e-07
+            ],
+            [
+              1.24813599e-07,
+              1.24785865e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0442_VH_F_hilum_R",
+            "hra_0445_VH_F_hilum_middle_R"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 17,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000605181395,
+              0.00044828668
+            ],
+            [
+              0.000605189861,
+              0.000448295352
+            ],
+            [
+              0.000605148754,
+              0.000448259516
+            ],
+            [
+              0.000605188876,
+              0.000448290395
+            ],
+            [
+              1.24848838e-07,
+              1.24835743e-07
+            ],
+            [
+              0.00181542072,
+              0.00134476896
+            ],
+            [
+              0.00362992798,
+              0.00268884537
+            ],
+            [
+              0.00181542072,
+              0.00134476896
+            ],
+            [
+              0.00121034954,
+              0.000896567522
+            ],
+            [
+              0.00121034954,
+              0.000896567522
+            ],
+            [
+              0.00121034954,
+              0.000896567522
+            ],
+            [
+              0.00121034954,
+              0.000896567522
+            ],
+            [
+              1.24848838e-07,
+              1.24835743e-07
+            ],
+            [
+              1.24848838e-07,
+              1.24835743e-07
+            ],
+            [
+              1.24848838e-07,
+              1.24835743e-07
+            ],
+            [
+              1.24848838e-07,
+              1.24835743e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0468_VH_F_inferior_rectal_vein_R",
+            "hra_0479_VH_F_internal_pudendal_vein_R"
+          ],
+          "joint_indices": [
+            3,
+            6
+          ],
+          "coincident_source_points": 4,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.0100053971,
+              0.00988431364
+            ],
+            [
+              0.0116936916,
+              0.0110592
+            ],
+            [
+              0.00993555445,
+              0.00981198135
+            ],
+            [
+              0.0118003206,
+              0.0111559982
+            ],
+            [
+              0.0112807551,
+              0.0111719913
+            ],
+            [
+              0.020155395,
+              0.0190623991
+            ],
+            [
+              0.0349057544,
+              0.0332145341
+            ],
+            [
+              0.020155395,
+              0.0190623991
+            ],
+            [
+              0.0359529247,
+              0.0341432833
+            ],
+            [
+              0.0359529247,
+              0.0341432833
+            ],
+            [
+              0.0359529247,
+              0.0341432833
+            ],
+            [
+              0.0359529247,
+              0.0341432833
+            ],
+            [
+              0.0112807551,
+              0.0111719913
+            ],
+            [
+              0.0112807551,
+              0.0111719913
+            ],
+            [
+              0.0112807551,
+              0.0111719913
+            ],
+            [
+              0.0112807551,
+              0.0111719913
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0442_VH_F_hilum_R",
+            "hra_0444_VH_F_hilum_lower_R"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 80,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000701114761,
+              0.000395204157
+            ],
+            [
+              0.00070107397,
+              0.000395206423
+            ],
+            [
+              0.000701046324,
+              0.000395200335
+            ],
+            [
+              0.000701221033,
+              0.000395203086
+            ],
+            [
+              1.24837486e-07,
+              1.24814288e-07
+            ],
+            [
+              0.00210320448,
+              0.00118552973
+            ],
+            [
+              0.00420546884,
+              0.00237051568
+            ],
+            [
+              0.00210320448,
+              0.00118552973
+            ],
+            [
+              0.001402179,
+              0.000790387266
+            ],
+            [
+              0.001402179,
+              0.000790387266
+            ],
+            [
+              0.001402179,
+              0.000790387266
+            ],
+            [
+              0.001402179,
+              0.000790387266
+            ],
+            [
+              1.24837486e-07,
+              1.24814288e-07
+            ],
+            [
+              1.24837486e-07,
+              1.24814288e-07
+            ],
+            [
+              1.24837486e-07,
+              1.24814288e-07
+            ],
+            [
+              1.24837486e-07,
+              1.24814288e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0444_VH_F_hilum_lower_R",
+            "hra_0836_VH_F_right_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 38,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000756233037,
+              0.000493271697
+            ],
+            [
+              0.000756193367,
+              0.000493238545
+            ],
+            [
+              0.000756173275,
+              0.000493212326
+            ],
+            [
+              0.000756332108,
+              0.000493360437
+            ],
+            [
+              1.24818412e-07,
+              1.24809775e-07
+            ],
+            [
+              0.00226854668,
+              0.00147971804
+            ],
+            [
+              0.00453609572,
+              0.00295876527
+            ],
+            [
+              0.00226854668,
+              0.00147971804
+            ],
+            [
+              0.00151240863,
+              0.000986509188
+            ],
+            [
+              0.00151240863,
+              0.000986509188
+            ],
+            [
+              0.00151240863,
+              0.000986509188
+            ],
+            [
+              0.00151240863,
+              0.000986509188
+            ],
+            [
+              1.24818412e-07,
+              1.24809775e-07
+            ],
+            [
+              1.24818412e-07,
+              1.24809775e-07
+            ],
+            [
+              1.24818412e-07,
+              1.24809775e-07
+            ],
+            [
+              1.24818412e-07,
+              1.24809775e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0442_VH_F_hilum_R",
+            "hra_0816_VH_F_right_lateral_bronchopulmonary_segmennt"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000323559925,
+              0.000323559925
+            ],
+            [
+              0.000323577816,
+              0.000323577816
+            ],
+            [
+              0.000323548438,
+              0.000323548438
+            ],
+            [
+              0.000323539499,
+              0.000323539499
+            ],
+            [
+              1.24829032e-07,
+              1.24829032e-07
+            ],
+            [
+              0.000970613162,
+              0.000970613162
+            ],
+            [
+              0.0019407018,
+              0.0019407018
+            ],
+            [
+              0.000970613162,
+              0.000970613162
+            ],
+            [
+              0.000647123162,
+              0.000647123162
+            ],
+            [
+              0.000647123162,
+              0.000647123162
+            ],
+            [
+              0.000647123162,
+              0.000647123162
+            ],
+            [
+              0.000647123162,
+              0.000647123162
+            ],
+            [
+              1.24829032e-07,
+              1.24829032e-07
+            ],
+            [
+              1.24829032e-07,
+              1.24829032e-07
+            ],
+            [
+              1.24829032e-07,
+              1.24829032e-07
+            ],
+            [
+              1.24829032e-07,
+              1.24829032e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0442_VH_F_hilum_R",
+            "hra_0822_VH_F_right_medial_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 2,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000605181395,
+              0.000485250217
+            ],
+            [
+              0.000605189861,
+              0.000485261461
+            ],
+            [
+              0.000605148754,
+              0.000485226033
+            ],
+            [
+              0.000605188876,
+              0.000485248072
+            ],
+            [
+              1.24848838e-07,
+              1.24838935e-07
+            ],
+            [
+              0.00181542072,
+              0.00145565145
+            ],
+            [
+              0.00362992798,
+              0.00291055842
+            ],
+            [
+              0.00181542072,
+              0.00145565145
+            ],
+            [
+              0.00121034954,
+              0.000970493274
+            ],
+            [
+              0.00121034954,
+              0.000970493274
+            ],
+            [
+              0.00121034954,
+              0.000970493274
+            ],
+            [
+              0.00121034954,
+              0.000970493274
+            ],
+            [
+              1.24848838e-07,
+              1.24838935e-07
+            ],
+            [
+              1.24848838e-07,
+              1.24838935e-07
+            ],
+            [
+              1.24848838e-07,
+              1.24838935e-07
+            ],
+            [
+              1.24848838e-07,
+              1.24838935e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0813_VH_F_right_inferior_lobar_bronchus",
+            "hra_0837_VH_F_right_superior_bronchus"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 16,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000112489675,
+              8.49324383e-05
+            ],
+            [
+              0.000112526282,
+              8.49456256e-05
+            ],
+            [
+              0.000112534426,
+              8.49370487e-05
+            ],
+            [
+              0.000112404856,
+              8.49092393e-05
+            ],
+            [
+              1.24815733e-07,
+              1.24812288e-07
+            ],
+            [
+              0.000337440307,
+              0.000254778996
+            ],
+            [
+              0.000674697626,
+              0.000509406186
+            ],
+            [
+              0.000337440307,
+              0.000254778996
+            ],
+            [
+              0.000224985843,
+              0.000169870371
+            ],
+            [
+              0.000224985843,
+              0.000169870371
+            ],
+            [
+              0.000224985843,
+              0.000169870371
+            ],
+            [
+              0.000224985843,
+              0.000169870371
+            ],
+            [
+              1.24815733e-07,
+              1.24812288e-07
+            ],
+            [
+              1.24815733e-07,
+              1.24812288e-07
+            ],
+            [
+              1.24815733e-07,
+              1.24812288e-07
+            ],
+            [
+              1.24815733e-07,
+              1.24812288e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0813_VH_F_right_inferior_lobar_bronchus",
+            "hra_0818_VH_F_right_main_bronchus"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 14,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000215055383,
+              0.000149075253
+            ],
+            [
+              0.000215043959,
+              0.00014905966
+            ],
+            [
+              0.000214987105,
+              0.000149009546
+            ],
+            [
+              0.000215116124,
+              0.00014914084
+            ],
+            [
+              1.24823786e-07,
+              1.24817579e-07
+            ],
+            [
+              0.000645128914,
+              0.000447202076
+            ],
+            [
+              0.00128985579,
+              0.000894111543
+            ],
+            [
+              0.000645128914,
+              0.000447202076
+            ],
+            [
+              0.00043012097,
+              0.000298159391
+            ],
+            [
+              0.00043012097,
+              0.000298159391
+            ],
+            [
+              0.00043012097,
+              0.000298159391
+            ],
+            [
+              0.00043012097,
+              0.000298159391
+            ],
+            [
+              1.24823786e-07,
+              1.24817579e-07
+            ],
+            [
+              1.24823786e-07,
+              1.24817579e-07
+            ],
+            [
+              1.24823786e-07,
+              1.24817579e-07
+            ],
+            [
+              1.24823786e-07,
+              1.24817579e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0442_VH_F_hilum_R",
+            "hra_0795_VH_F_right_anterior_basal_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000479797581,
+              0.000479797581
+            ],
+            [
+              0.000479820181,
+              0.000479820181
+            ],
+            [
+              0.000479797931,
+              0.000479797931
+            ],
+            [
+              0.000479762398,
+              0.000479762398
+            ],
+            [
+              1.24836036e-07,
+              1.24836036e-07
+            ],
+            [
+              0.00143929186,
+              0.00143929186
+            ],
+            [
+              0.00287786092,
+              0.00287786092
+            ],
+            [
+              0.00143929186,
+              0.00143929186
+            ],
+            [
+              0.000959587058,
+              0.000959587058
+            ],
+            [
+              0.000959587058,
+              0.000959587058
+            ],
+            [
+              0.000959587058,
+              0.000959587058
+            ],
+            [
+              0.000959587058,
+              0.000959587058
+            ],
+            [
+              1.24836036e-07,
+              1.24836036e-07
+            ],
+            [
+              1.24836036e-07,
+              1.24836036e-07
+            ],
+            [
+              1.24836036e-07,
+              1.24836036e-07
+            ],
+            [
+              1.24836036e-07,
+              1.24836036e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0442_VH_F_hilum_R",
+            "hra_0820_VH_F_right_medial_basal_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 2,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000606207837,
+              0.000546668849
+            ],
+            [
+              0.000606237037,
+              0.000546694956
+            ],
+            [
+              0.00060622676,
+              0.000546679495
+            ],
+            [
+              0.000606150727,
+              0.000546621744
+            ],
+            [
+              1.24837486e-07,
+              1.24836761e-07
+            ],
+            [
+              0.00181849385,
+              0.00163989039
+            ],
+            [
+              0.0036361149,
+              0.00327897965
+            ],
+            [
+              0.00181849385,
+              0.00163989039
+            ],
+            [
+              0.00121239647,
+              0.00109332349
+            ],
+            [
+              0.00121239647,
+              0.00109332349
+            ],
+            [
+              0.00121239647,
+              0.00109332349
+            ],
+            [
+              0.00121239647,
+              0.00109332349
+            ],
+            [
+              1.24837486e-07,
+              1.24836761e-07
+            ],
+            [
+              1.24837486e-07,
+              1.24836761e-07
+            ],
+            [
+              1.24837486e-07,
+              1.24836761e-07
+            ],
+            [
+              1.24837486e-07,
+              1.24836761e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0362_VH_F_common_bile_duct",
+            "hra_0944_VH_F_ventral_pancreatic_duct"
+          ],
+          "joint_indices": [
+            7,
+            4
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000460509831,
+              0.000460509831
+            ],
+            [
+              0.000460534897,
+              0.000460534897
+            ],
+            [
+              0.000460476922,
+              0.000460476922
+            ],
+            [
+              0.000460527138,
+              0.000460527138
+            ],
+            [
+              4.61604003e-08,
+              4.61604003e-08
+            ],
+            [
+              0.00138149816,
+              0.00138149816
+            ],
+            [
+              0.00276229858,
+              0.00276229858
+            ],
+            [
+              0.00138149816,
+              0.00138149816
+            ],
+            [
+              0.000921029919,
+              0.000921029919
+            ],
+            [
+              0.000921029919,
+              0.000921029919
+            ],
+            [
+              0.000921029919,
+              0.000921029919
+            ],
+            [
+              0.000921029919,
+              0.000921029919
+            ],
+            [
+              4.61604003e-08,
+              4.61604003e-08
+            ],
+            [
+              4.61604003e-08,
+              4.61604003e-08
+            ],
+            [
+              4.61604003e-08,
+              4.61604003e-08
+            ],
+            [
+              4.61604003e-08,
+              4.61604003e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0472_VH_F_inferior_vena_cava_b",
+            "hra_0808_VH_F_right_common_iliac_vein"
+          ],
+          "joint_indices": [
+            7,
+            3
+          ],
+          "coincident_source_points": 2,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.00111917629,
+              0.00109787903
+            ],
+            [
+              0.00111919335,
+              0.00109789381
+            ],
+            [
+              0.00111905776,
+              0.00109776211
+            ],
+            [
+              0.00111921549,
+              0.00109791412
+            ],
+            [
+              4.90623795e-08,
+              4.90335144e-08
+            ],
+            [
+              0.00333649716,
+              0.00327122967
+            ],
+            [
+              0.00660738765,
+              0.00647267635
+            ],
+            [
+              0.00333649716,
+              0.00327122967
+            ],
+            [
+              0.00223135918,
+              0.00218830447
+            ],
+            [
+              0.00223135918,
+              0.00218830447
+            ],
+            [
+              0.00223135918,
+              0.00218830447
+            ],
+            [
+              0.00223135918,
+              0.00218830447
+            ],
+            [
+              4.90623795e-08,
+              4.90335144e-08
+            ],
+            [
+              4.90623795e-08,
+              4.90335144e-08
+            ],
+            [
+              4.90623795e-08,
+              4.90335144e-08
+            ],
+            [
+              4.90623795e-08,
+              4.90335144e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0807_VH_F_right_colic_vein",
+            "hra_0880_VH_F_superior_mesenteric_vein"
+          ],
+          "joint_indices": [
+            3,
+            4
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.00055185131,
+              0.00055185131
+            ],
+            [
+              0.000551792396,
+              0.000551792396
+            ],
+            [
+              0.000551875491,
+              0.000551875491
+            ],
+            [
+              0.000551893734,
+              0.000551893734
+            ],
+            [
+              9.38559139e-08,
+              9.38559139e-08
+            ],
+            [
+              0.00165561771,
+              0.00165561771
+            ],
+            [
+              0.0033102616,
+              0.0033102616
+            ],
+            [
+              0.00165561771,
+              0.00165561771
+            ],
+            [
+              0.00110363242,
+              0.00110363242
+            ],
+            [
+              0.00110363242,
+              0.00110363242
+            ],
+            [
+              0.00110363242,
+              0.00110363242
+            ],
+            [
+              0.00110363242,
+              0.00110363242
+            ],
+            [
+              9.38559139e-08,
+              9.38559139e-08
+            ],
+            [
+              9.38559139e-08,
+              9.38559139e-08
+            ],
+            [
+              9.38559139e-08,
+              9.38559139e-08
+            ],
+            [
+              9.38559139e-08,
+              9.38559139e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0453_VH_F_ileocolic_vein",
+            "hra_0880_VH_F_superior_mesenteric_vein"
+          ],
+          "joint_indices": [
+            3,
+            4
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.00061527943,
+              0.00061527943
+            ],
+            [
+              0.000615219481,
+              0.000615219481
+            ],
+            [
+              0.000615290009,
+              0.000615290009
+            ],
+            [
+              0.000615319349,
+              0.000615319349
+            ],
+            [
+              9.35875657e-08,
+              9.35875657e-08
+            ],
+            [
+              0.00184590658,
+              0.00184590658
+            ],
+            [
+              0.00369074592,
+              0.00369074592
+            ],
+            [
+              0.00184590658,
+              0.00184590658
+            ],
+            [
+              0.00123048672,
+              0.00123048672
+            ],
+            [
+              0.00123048672,
+              0.00123048672
+            ],
+            [
+              0.00123048672,
+              0.00123048672
+            ],
+            [
+              0.00123048672,
+              0.00123048672
+            ],
+            [
+              9.35875657e-08,
+              9.35875657e-08
+            ],
+            [
+              9.35875657e-08,
+              9.35875657e-08
+            ],
+            [
+              9.35875657e-08,
+              9.35875657e-08
+            ],
+            [
+              9.35875657e-08,
+              9.35875657e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0726_VH_F_posterior_part_of_tongue",
+            "hra_0945_VH_F_ventral_tongue"
+          ],
+          "joint_indices": [
+            23,
+            36
+          ],
+          "coincident_source_points": 11,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              1.76811227e-07,
+              1.76563751e-07
+            ],
+            [
+              1.81884672e-07,
+              1.81636194e-07
+            ],
+            [
+              1.8523291e-07,
+              1.85024556e-07
+            ],
+            [
+              1.90328702e-07,
+              1.90079705e-07
+            ],
+            [
+              2.17964568e-07,
+              2.17897512e-07
+            ],
+            [
+              2.72875482e-07,
+              2.72775898e-07
+            ],
+            [
+              2.86407271e-07,
+              2.86125952e-07
+            ],
+            [
+              2.72875482e-07,
+              2.72775898e-07
+            ],
+            [
+              2.66650385e-07,
+              2.66427596e-07
+            ],
+            [
+              2.66650385e-07,
+              2.66427596e-07
+            ],
+            [
+              2.66650385e-07,
+              2.66427596e-07
+            ],
+            [
+              2.66650385e-07,
+              2.66427596e-07
+            ],
+            [
+              2.17964568e-07,
+              2.17897512e-07
+            ],
+            [
+              2.17964568e-07,
+              2.17897512e-07
+            ],
+            [
+              2.17964568e-07,
+              2.17897512e-07
+            ],
+            [
+              2.17964568e-07,
+              2.17897512e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0806_VH_F_right_colic_artery",
+            "hra_0879_VH_F_superior_mesenteric_artery"
+          ],
+          "joint_indices": [
+            3,
+            4
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000519858264,
+              0.000519858264
+            ],
+            [
+              0.000519799173,
+              0.000519799173
+            ],
+            [
+              0.00051988113,
+              0.00051988113
+            ],
+            [
+              0.000519900493,
+              0.000519900493
+            ],
+            [
+              9.36703842e-08,
+              9.36703842e-08
+            ],
+            [
+              0.00155964858,
+              0.00155964858
+            ],
+            [
+              0.00311836494,
+              0.00311836494
+            ],
+            [
+              0.00155964858,
+              0.00155964858
+            ],
+            [
+              0.00103964965,
+              0.00103964965
+            ],
+            [
+              0.00103964965,
+              0.00103964965
+            ],
+            [
+              0.00103964965,
+              0.00103964965
+            ],
+            [
+              0.00103964965,
+              0.00103964965
+            ],
+            [
+              9.36703842e-08,
+              9.36703842e-08
+            ],
+            [
+              9.36703842e-08,
+              9.36703842e-08
+            ],
+            [
+              9.36703842e-08,
+              9.36703842e-08
+            ],
+            [
+              9.36703842e-08,
+              9.36703842e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0442_VH_F_hilum_R",
+            "hra_0827_VH_F_right_posterior_basal_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000285101099,
+              0.000285101099
+            ],
+            [
+              0.000285141397,
+              0.000285141397
+            ],
+            [
+              0.000285165142,
+              0.000285165142
+            ],
+            [
+              0.000284998374,
+              0.000284998374
+            ],
+            [
+              1.2481344e-07,
+              1.2481344e-07
+            ],
+            [
+              0.000855235964,
+              0.000855235964
+            ],
+            [
+              0.00171008996,
+              0.00171008996
+            ],
+            [
+              0.000855235964,
+              0.000855235964
+            ],
+            [
+              0.00057019131,
+              0.00057019131
+            ],
+            [
+              0.00057019131,
+              0.00057019131
+            ],
+            [
+              0.00057019131,
+              0.00057019131
+            ],
+            [
+              0.00057019131,
+              0.00057019131
+            ],
+            [
+              1.2481344e-07,
+              1.2481344e-07
+            ],
+            [
+              1.2481344e-07,
+              1.2481344e-07
+            ],
+            [
+              1.2481344e-07,
+              1.2481344e-07
+            ],
+            [
+              1.2481344e-07,
+              1.2481344e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0471_VH_F_inferior_vena_cava_a",
+            "hra_0472_VH_F_inferior_vena_cava_b"
+          ],
+          "joint_indices": [
+            12,
+            7
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000182036252,
+              0.000182036252
+            ],
+            [
+              0.000182038822,
+              0.000182038822
+            ],
+            [
+              0.000182025635,
+              0.000182025635
+            ],
+            [
+              0.000181853578,
+              0.000181853578
+            ],
+            [
+              6.07875864e-08,
+              6.07875864e-08
+            ],
+            [
+              0.000546241473,
+              0.000546241473
+            ],
+            [
+              0.0010921646,
+              0.0010921646
+            ],
+            [
+              0.000546241473,
+              0.000546241473
+            ],
+            [
+              0.000364174098,
+              0.000364174098
+            ],
+            [
+              0.000364174098,
+              0.000364174098
+            ],
+            [
+              0.000364174098,
+              0.000364174098
+            ],
+            [
+              0.000364174098,
+              0.000364174098
+            ],
+            [
+              6.07875864e-08,
+              6.07875864e-08
+            ],
+            [
+              6.07875864e-08,
+              6.07875864e-08
+            ],
+            [
+              6.07875864e-08,
+              6.07875864e-08
+            ],
+            [
+              6.07875864e-08,
+              6.07875864e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0387_VH_F_dorsal_tongue",
+            "hra_0726_VH_F_posterior_part_of_tongue"
+          ],
+          "joint_indices": [
+            36,
+            23
+          ],
+          "coincident_source_points": 6,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              1.76211639e-07,
+              1.75630202e-07
+            ],
+            [
+              1.81273253e-07,
+              1.80695163e-07
+            ],
+            [
+              1.8484024e-07,
+              1.84283272e-07
+            ],
+            [
+              1.89677091e-07,
+              1.89121464e-07
+            ],
+            [
+              2.18114363e-07,
+              2.18088049e-07
+            ],
+            [
+              2.72614272e-07,
+              2.72392485e-07
+            ],
+            [
+              2.86040597e-07,
+              2.851913e-07
+            ],
+            [
+              2.72614272e-07,
+              2.72392485e-07
+            ],
+            [
+              2.66534658e-07,
+              2.65759012e-07
+            ],
+            [
+              2.66534658e-07,
+              2.65759012e-07
+            ],
+            [
+              2.66534658e-07,
+              2.65759012e-07
+            ],
+            [
+              2.66534658e-07,
+              2.65759012e-07
+            ],
+            [
+              2.18114363e-07,
+              2.18088049e-07
+            ],
+            [
+              2.18114363e-07,
+              2.18088049e-07
+            ],
+            [
+              2.18114363e-07,
+              2.18088049e-07
+            ],
+            [
+              2.18114363e-07,
+              2.18088049e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0472_VH_F_inferior_vena_cava_b",
+            "hra_0540_VH_F_left_common_iliac_vein"
+          ],
+          "joint_indices": [
+            7,
+            3
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.00117336053,
+              0.00117336053
+            ],
+            [
+              0.00117336364,
+              0.00117336364
+            ],
+            [
+              0.00117325427,
+              0.00117325427
+            ],
+            [
+              0.00117337443,
+              0.00117337443
+            ],
+            [
+              4.91028719e-08,
+              4.91028719e-08
+            ],
+            [
+              0.00349120566,
+              0.00349120566
+            ],
+            [
+              0.00689227836,
+              0.00689227836
+            ],
+            [
+              0.00349120566,
+              0.00349120566
+            ],
+            [
+              0.00233711545,
+              0.00233711545
+            ],
+            [
+              0.00233711545,
+              0.00233711545
+            ],
+            [
+              0.00233711545,
+              0.00233711545
+            ],
+            [
+              0.00233711545,
+              0.00233711545
+            ],
+            [
+              4.91028719e-08,
+              4.91028719e-08
+            ],
+            [
+              4.91028719e-08,
+              4.91028719e-08
+            ],
+            [
+              4.91028719e-08,
+              4.91028719e-08
+            ],
+            [
+              4.91028719e-08,
+              4.91028719e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0571_VH_F_left_superomedial_segment",
+            "hra_0572_VH_F_left_superomedial_segment1"
+          ],
+          "joint_indices": [
+            7,
+            12
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.00137107417,
+              0.00137107417
+            ],
+            [
+              0.00137107484,
+              0.00137107484
+            ],
+            [
+              0.00137111313,
+              0.00137111313
+            ],
+            [
+              0.00137122261,
+              0.00137122261
+            ],
+            [
+              6.06743491e-08,
+              6.06743491e-08
+            ],
+            [
+              0.00411254316,
+              0.00411254316
+            ],
+            [
+              0.0082233748,
+              0.0082233748
+            ],
+            [
+              0.00411254316,
+              0.00411254316
+            ],
+            [
+              0.00274182744,
+              0.00274182744
+            ],
+            [
+              0.00274182744,
+              0.00274182744
+            ],
+            [
+              0.00274182744,
+              0.00274182744
+            ],
+            [
+              0.00274182744,
+              0.00274182744
+            ],
+            [
+              6.06743491e-08,
+              6.06743491e-08
+            ],
+            [
+              6.06743491e-08,
+              6.06743491e-08
+            ],
+            [
+              6.06743491e-08,
+              6.06743491e-08
+            ],
+            [
+              6.06743491e-08,
+              6.06743491e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment",
+            "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 27,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000655842757,
+              0.000490329092
+            ],
+            [
+              0.000655860566,
+              0.00049033748
+            ],
+            [
+              0.000655919846,
+              0.000490385531
+            ],
+            [
+              0.000655766621,
+              0.000490280559
+            ],
+            [
+              1.24806116e-07,
+              1.24783081e-07
+            ],
+            [
+              0.00196738114,
+              0.00147087737
+            ],
+            [
+              0.00393400074,
+              0.00294120104
+            ],
+            [
+              0.00196738114,
+              0.00147087737
+            ],
+            [
+              0.00131162136,
+              0.000980605866
+            ],
+            [
+              0.00131162136,
+              0.000980605866
+            ],
+            [
+              0.00131162136,
+              0.000980605866
+            ],
+            [
+              0.00131162136,
+              0.000980605866
+            ],
+            [
+              1.24806116e-07,
+              1.24783081e-07
+            ],
+            [
+              1.24806116e-07,
+              1.24783081e-07
+            ],
+            [
+              1.24806116e-07,
+              1.24783081e-07
+            ],
+            [
+              1.24806116e-07,
+              1.24783081e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0378_VH_F_descending_aorta_a",
+            "hra_0379_VH_F_descending_aorta_b"
+          ],
+          "joint_indices": [
+            12,
+            7
+          ],
+          "coincident_source_points": 2,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000316983065,
+              0.000314777489
+            ],
+            [
+              0.000316983062,
+              0.000314777423
+            ],
+            [
+              0.000316948803,
+              0.000314742758
+            ],
+            [
+              0.000316822437,
+              0.000314617934
+            ],
+            [
+              6.0806656e-08,
+              6.08064871e-08
+            ],
+            [
+              0.000951240573,
+              0.000944627731
+            ],
+            [
+              0.0019019414,
+              0.00188871804
+            ],
+            [
+              0.000951240573,
+              0.000944627731
+            ],
+            [
+              0.000634162312,
+              0.000629753126
+            ],
+            [
+              0.000634162312,
+              0.000629753126
+            ],
+            [
+              0.000634162312,
+              0.000629753126
+            ],
+            [
+              0.000634162312,
+              0.000629753126
+            ],
+            [
+              6.0806656e-08,
+              6.08064871e-08
+            ],
+            [
+              6.0806656e-08,
+              6.08064871e-08
+            ],
+            [
+              6.0806656e-08,
+              6.08064871e-08
+            ],
+            [
+              6.0806656e-08,
+              6.08064871e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment",
+            "hra_0583_VH_F_lingula_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 74,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.0011710344,
+              0.00081474482
+            ],
+            [
+              0.0011710334,
+              0.000814747357
+            ],
+            [
+              0.00117098335,
+              0.000814706321
+            ],
+            [
+              0.00117106811,
+              0.000814765164
+            ],
+            [
+              1.24887117e-07,
+              1.24856975e-07
+            ],
+            [
+              0.0035128627,
+              0.00244406752
+            ],
+            [
+              0.00702405084,
+              0.004886951
+            ],
+            [
+              0.0035128627,
+              0.00244406752
+            ],
+            [
+              0.0023420193,
+              0.00162946002
+            ],
+            [
+              0.0023420193,
+              0.00162946002
+            ],
+            [
+              0.0023420193,
+              0.00162946002
+            ],
+            [
+              0.0023420193,
+              0.00162946002
+            ],
+            [
+              1.24887117e-07,
+              1.24856975e-07
+            ],
+            [
+              1.24887117e-07,
+              1.24856975e-07
+            ],
+            [
+              1.24887117e-07,
+              1.24856975e-07
+            ],
+            [
+              1.24887117e-07,
+              1.24856975e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0545_VH_F_left_inferior_lobar_bronchus",
+            "hra_0551_VH_F_left_main_bronchus"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 16,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000286410631,
+              0.000209887844
+            ],
+            [
+              0.000286370008,
+              0.000209849551
+            ],
+            [
+              0.00028634388,
+              0.000209813395
+            ],
+            [
+              0.000286515585,
+              0.000209994043
+            ],
+            [
+              1.24816262e-07,
+              1.24811588e-07
+            ],
+            [
+              0.000859179214,
+              0.000629627902
+            ],
+            [
+              0.001717974,
+              0.00125894676
+            ],
+            [
+              0.000859179214,
+              0.000629627902
+            ],
+            [
+              0.00057279661,
+              0.000419762299
+            ],
+            [
+              0.00057279661,
+              0.000419762299
+            ],
+            [
+              0.00057279661,
+              0.000419762299
+            ],
+            [
+              0.00057279661,
+              0.000419762299
+            ],
+            [
+              1.24816262e-07,
+              1.24811588e-07
+            ],
+            [
+              1.24816262e-07,
+              1.24811588e-07
+            ],
+            [
+              1.24816262e-07,
+              1.24811588e-07
+            ],
+            [
+              1.24816262e-07,
+              1.24811588e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0443_VH_F_hilum_lower_L",
+            "hra_0558_VH_F_left_posterior_basal_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 2,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000275872706,
+              0.000200385073
+            ],
+            [
+              0.000275832804,
+              0.000200351281
+            ],
+            [
+              0.000275811478,
+              0.000200333788
+            ],
+            [
+              0.000275973063,
+              0.000200469726
+            ],
+            [
+              1.24808886e-07,
+              1.24807501e-07
+            ],
+            [
+              0.000827567003,
+              0.000601118866
+            ],
+            [
+              0.00165477371,
+              0.0012019782
+            ],
+            [
+              0.000827567003,
+              0.000601118866
+            ],
+            [
+              0.00055171929,
+              0.000400749863
+            ],
+            [
+              0.00055171929,
+              0.000400749863
+            ],
+            [
+              0.00055171929,
+              0.000400749863
+            ],
+            [
+              0.00055171929,
+              0.000400749863
+            ],
+            [
+              1.24808886e-07,
+              1.24807501e-07
+            ],
+            [
+              1.24808886e-07,
+              1.24807501e-07
+            ],
+            [
+              1.24808886e-07,
+              1.24807501e-07
+            ],
+            [
+              1.24808886e-07,
+              1.24807501e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0581_VH_F_ligamentum_venosum",
+            "hra_0926_VH_F_triangular_ligament_of_liver"
+          ],
+          "joint_indices": [
+            7,
+            12
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000473304896,
+              0.000473304896
+            ],
+            [
+              0.000473310113,
+              0.000473310113
+            ],
+            [
+              0.000473339233,
+              0.000473339233
+            ],
+            [
+              0.000473196374,
+              0.000473196374
+            ],
+            [
+              6.07482562e-08,
+              6.07482562e-08
+            ],
+            [
+              0.00141957806,
+              0.00141957806
+            ],
+            [
+              0.00283856038,
+              0.00283856038
+            ],
+            [
+              0.00141957806,
+              0.00141957806
+            ],
+            [
+              0.000946456441,
+              0.000946456441
+            ],
+            [
+              0.000946456441,
+              0.000946456441
+            ],
+            [
+              0.000946456441,
+              0.000946456441
+            ],
+            [
+              0.000946456441,
+              0.000946456441
+            ],
+            [
+              6.07482562e-08,
+              6.07482562e-08
+            ],
+            [
+              6.07482562e-08,
+              6.07482562e-08
+            ],
+            [
+              6.07482562e-08,
+              6.07482562e-08
+            ],
+            [
+              6.07482562e-08,
+              6.07482562e-08
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0443_VH_F_hilum_lower_L",
+            "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 32,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000488509176,
+              0.000278284748
+            ],
+            [
+              0.000488470538,
+              0.000278259354
+            ],
+            [
+              0.00048845517,
+              0.000278211729
+            ],
+            [
+              0.000488603024,
+              0.000278370084
+            ],
+            [
+              1.24829714e-07,
+              1.24820195e-07
+            ],
+            [
+              0.00146543079,
+              0.000834804144
+            ],
+            [
+              0.00293023005,
+              0.00166916325
+            ],
+            [
+              0.00146543079,
+              0.000834804144
+            ],
+            [
+              0.000976976118,
+              0.000556564003
+            ],
+            [
+              0.000976976118,
+              0.000556564003
+            ],
+            [
+              0.000976976118,
+              0.000556564003
+            ],
+            [
+              0.000976976118,
+              0.000556564003
+            ],
+            [
+              1.24829714e-07,
+              1.24820195e-07
+            ],
+            [
+              1.24829714e-07,
+              1.24820195e-07
+            ],
+            [
+              1.24829714e-07,
+              1.24820195e-07
+            ],
+            [
+              1.24829714e-07,
+              1.24820195e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0545_VH_F_left_inferior_lobar_bronchus",
+            "hra_0569_VH_F_left_superior_bronchus"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 14,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000304264187,
+              0.000241135919
+            ],
+            [
+              0.000304228573,
+              0.000241105074
+            ],
+            [
+              0.000304223467,
+              0.000241109547
+            ],
+            [
+              0.000304344996,
+              0.000241200314
+            ],
+            [
+              1.24802689e-07,
+              1.24800664e-07
+            ],
+            [
+              0.000912733061,
+              0.000723359878
+            ],
+            [
+              0.00182509951,
+              0.00144645266
+            ],
+            [
+              0.000912733061,
+              0.000723359878
+            ],
+            [
+              0.000608494095,
+              0.000482238958
+            ],
+            [
+              0.000608494095,
+              0.000482238958
+            ],
+            [
+              0.000608494095,
+              0.000482238958
+            ],
+            [
+              0.000608494095,
+              0.000482238958
+            ],
+            [
+              1.24802689e-07,
+              1.24800664e-07
+            ],
+            [
+              1.24802689e-07,
+              1.24800664e-07
+            ],
+            [
+              1.24802689e-07,
+              1.24800664e-07
+            ],
+            [
+              1.24802689e-07,
+              1.24800664e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0441_VH_F_hilum_L",
+            "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 2,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000334921364,
+              0.000271180987
+            ],
+            [
+              0.000334899363,
+              0.000271155258
+            ],
+            [
+              0.000334839357,
+              0.000271099302
+            ],
+            [
+              0.000335007112,
+              0.000271272302
+            ],
+            [
+              1.24829006e-07,
+              1.24822855e-07
+            ],
+            [
+              0.00100470317,
+              0.000813495389
+            ],
+            [
+              0.00200885234,
+              0.00162653637
+            ],
+            [
+              0.00100470317,
+              0.000813495389
+            ],
+            [
+              0.000669841708,
+              0.000542361107
+            ],
+            [
+              0.000669841708,
+              0.000542361107
+            ],
+            [
+              0.000669841708,
+              0.000542361107
+            ],
+            [
+              0.000669841708,
+              0.000542361107
+            ],
+            [
+              1.24829006e-07,
+              1.24822855e-07
+            ],
+            [
+              1.24829006e-07,
+              1.24822855e-07
+            ],
+            [
+              1.24829006e-07,
+              1.24822855e-07
+            ],
+            [
+              1.24829006e-07,
+              1.24822855e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0449_VH_F_hilum_upper_L",
+            "hra_0582_VH_F_lingula_inferior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            17,
+            12
+          ],
+          "coincident_source_points": 6,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000525933822,
+              0.000449306594
+            ],
+            [
+              0.000525910984,
+              0.000449286221
+            ],
+            [
+              0.000525850929,
+              0.000449226956
+            ],
+            [
+              0.000526021416,
+              0.000449388324
+            ],
+            [
+              1.24839346e-07,
+              1.24835805e-07
+            ],
+            [
+              0.00157770042,
+              0.0013478345
+            ],
+            [
+              0.00315459347,
+              0.00269496204
+            ],
+            [
+              0.00157770042,
+              0.0013478345
+            ],
+            [
+              0.001051854,
+              0.000898605249
+            ],
+            [
+              0.001051854,
+              0.000898605249
+            ],
+            [
+              0.001051854,
+              0.000898605249
+            ],
+            [
+              0.001051854,
+              0.000898605249
+            ],
+            [
+              1.24839346e-07,
+              1.24835805e-07
+            ],
+            [
+              1.24839346e-07,
+              1.24835805e-07
+            ],
+            [
+              1.24839346e-07,
+              1.24835805e-07
+            ],
+            [
+              1.24839346e-07,
+              1.24835805e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0554_VH_F_left_medial_basal_bronchopulmonary_segment",
+            "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 17,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000488509176,
+              0.000289429225
+            ],
+            [
+              0.000488470538,
+              0.000289398348
+            ],
+            [
+              0.00048845517,
+              0.000289396532
+            ],
+            [
+              0.000488603024,
+              0.000289497646
+            ],
+            [
+              1.24805459e-07,
+              1.24801194e-07
+            ],
+            [
+              0.00146543079,
+              0.000868230379
+            ],
+            [
+              0.00293023005,
+              0.00173611481
+            ],
+            [
+              0.00146543079,
+              0.000868230379
+            ],
+            [
+              0.000976976118,
+              0.00057882573
+            ],
+            [
+              0.000976976118,
+              0.00057882573
+            ],
+            [
+              0.000976976118,
+              0.00057882573
+            ],
+            [
+              0.000976976118,
+              0.00057882573
+            ],
+            [
+              1.24805459e-07,
+              1.24801194e-07
+            ],
+            [
+              1.24805459e-07,
+              1.24801194e-07
+            ],
+            [
+              1.24805459e-07,
+              1.24801194e-07
+            ],
+            [
+              1.24805459e-07,
+              1.24801194e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0476_VH_F_internal_iliac_vein_L",
+            "hra_0478_VH_F_internal_pudendal_vein_L"
+          ],
+          "joint_indices": [
+            3,
+            5
+          ],
+          "coincident_source_points": 1,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.0115007055,
+              0.0115007055
+            ],
+            [
+              0.0078731166,
+              0.0078731166
+            ],
+            [
+              0.0114961461,
+              0.0114961461
+            ],
+            [
+              0.00787251196,
+              0.00787251196
+            ],
+            [
+              0.00748685315,
+              0.00748685315
+            ],
+            [
+              0.0145046742,
+              0.0145046742
+            ],
+            [
+              0.0205870752,
+              0.0205870752
+            ],
+            [
+              0.0145046742,
+              0.0145046742
+            ],
+            [
+              0.0226531958,
+              0.0226531958
+            ],
+            [
+              0.0226531958,
+              0.0226531958
+            ],
+            [
+              0.0226531958,
+              0.0226531958
+            ],
+            [
+              0.0226531958,
+              0.0226531958
+            ],
+            [
+              0.00748685315,
+              0.00748685315
+            ],
+            [
+              0.00748685315,
+              0.00748685315
+            ],
+            [
+              0.00748685315,
+              0.00748685315
+            ],
+            [
+              0.00748685315,
+              0.00748685315
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0547_VH_F_left_lateral_basal_bronchopulmonary_segment",
+            "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 10,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000621092062,
+              0.000461995353
+            ],
+            [
+              0.000621110388,
+              0.000462006953
+            ],
+            [
+              0.000621169799,
+              0.000462062301
+            ],
+            [
+              0.000621014718,
+              0.000461935225
+            ],
+            [
+              1.24789195e-07,
+              1.24781738e-07
+            ],
+            [
+              0.00186313629,
+              0.0013858809
+            ],
+            [
+              0.00372555692,
+              0.00277125818
+            ],
+            [
+              0.00186313629,
+              0.0013858809
+            ],
+            [
+              0.00124212238,
+              0.000923937978
+            ],
+            [
+              0.00124212238,
+              0.000923937978
+            ],
+            [
+              0.00124212238,
+              0.000923937978
+            ],
+            [
+              0.00124212238,
+              0.000923937978
+            ],
+            [
+              1.24789195e-07,
+              1.24781738e-07
+            ],
+            [
+              1.24789195e-07,
+              1.24781738e-07
+            ],
+            [
+              1.24789195e-07,
+              1.24781738e-07
+            ],
+            [
+              1.24789195e-07,
+              1.24781738e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        },
+        {
+          "source_ids": [
+            "hra_0524_VH_F_left_anterior_basal_bronchopulmonary_segment",
+            "hra_0568_VH_F_left_superior_bronchopulmonary_segment"
+          ],
+          "joint_indices": [
+            12,
+            17
+          ],
+          "coincident_source_points": 9,
+          "bind_separation": [
+            0,
+            0
+          ],
+          "observations": [
+            [
+              0.000318194486,
+              0.000201693422
+            ],
+            [
+              0.000318196961,
+              0.000201686816
+            ],
+            [
+              0.000318248186,
+              0.000201727893
+            ],
+            [
+              0.000318156844,
+              0.000201681978
+            ],
+            [
+              1.24802792e-07,
+              1.24797614e-07
+            ],
+            [
+              0.00095451008,
+              0.000605033638
+            ],
+            [
+              0.0019087115,
+              0.00120990316
+            ],
+            [
+              0.00095451008,
+              0.000605033638
+            ],
+            [
+              0.000636343139,
+              0.000403349315
+            ],
+            [
+              0.000636343139,
+              0.000403349315
+            ],
+            [
+              0.000636343139,
+              0.000403349315
+            ],
+            [
+              0.000636343139,
+              0.000403349315
+            ],
+            [
+              1.24802792e-07,
+              1.24797614e-07
+            ],
+            [
+              1.24802792e-07,
+              1.24797614e-07
+            ],
+            [
+              1.24802792e-07,
+              1.24797614e-07
+            ],
+            [
+              1.24802792e-07,
+              1.24797614e-07
+            ]
+          ],
+          "after_maximum_separation_m": 0
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Source-to-exterior registration remains the R258 proxy cage.",
+    "No collision, sliding, strain constitutive law, organ pressure, vessel lumen or physiological volume constraint is introduced.",
+    "Source coincidence does not prove biological contact or watertightness. Unreviewed interfaces remain unmodified.",
+    "The continuous field can stretch or compress tissue; deformation diagnostics are required. Bones, cartilage components, solid organs, eyes and the male source remain rigid. Eight explicitly reviewed same-source compartment parts share one common rigid reference host; these host choices do not establish anatomical pivots or tissue behavior."
+  ]
+}

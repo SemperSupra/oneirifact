@@ -1,6 +1,6 @@
 /* Original WebGL2 display: all three skin sets, with a GPU readback qualification hook. */
 import {IDENTITY,multiply} from './motion-runtime.js';
-import {ANATOMY_BINDING_VERSION,assertRigidAnatomyPose} from './anatomy-motion.js';
+import {ANATOMY_BINDING_VERSION,assertRigidAnatomyPose,assertAnatomySkinningLayout} from './anatomy-motion.js';
 const VERTEX=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -60,14 +60,8 @@ export class MotionRenderer{
   }
   attachAnatomy(binding){
     if(!binding?.meshes?.length)throw Error('No derived anatomical meshes were supplied.');
-    if(binding.receipt?.schema!==ANATOMY_BINDING_VERSION)throw Error('The anatomical display requires the current rigid reference binding.');
-    for(const m of binding.meshes){
-      if(!Number.isInteger(m.skin)||!this.model.skins[m.skin]||!Number.isInteger(m.count)||m.count<1||m.position?.length!==m.count*3||m.normals?.length!==m.position.length||m.weightSets!==1||m.joints?.length!==1||m.weights?.length!==1||m.joints[0]?.length!==m.count*4||m.weights[0]?.length!==m.count*4)throw Error('Invalid rigid anatomical binding: exactly one complete joint and weight set is required.');
-      for(let v=0;v<m.count;v++){
-        const joint=m.joints[0][v*4];if(!Number.isInteger(joint)||joint<0||joint>=this.model.skins[m.skin].joints.length)throw Error('Rigid anatomical binding references an invalid source joint.');
-        if(m.weights[0][v*4]!==1||m.weights[0][v*4+1]!==0||m.weights[0][v*4+2]!==0||m.weights[0][v*4+3]!==0)throw Error('Rigid reference structure has nonrigid skin weights.');
-      }
-    }
+    if(binding.receipt?.schema!==ANATOMY_BINDING_VERSION)throw Error('The anatomical display requires the current reviewed reference binding.');
+    assertAnatomySkinningLayout(this.model,binding);
     assertRigidAnatomyPose(this.model,binding);
     const g=this.gl,resources=[],draws=[];
     // The overlay owns separate buffers. Original geometry, palettes and camera are untouched.
@@ -100,15 +94,31 @@ export class MotionRenderer{
     for(const part of m.parts)if(this.anatomyPartSelection.has(m.actorIndex+':'+part.id))g.drawElements(g.TRIANGLES,part.indexCount,g.UNSIGNED_INT,part.firstIndex*4);
   }
   setExteriorMode(mode){if(!['solid','ghost','hidden'].includes(mode))throw Error('Unknown exterior display mode.');this.exteriorMode=mode;this.draw()}
-  bindAnatomyMesh(i,vp){const g=this.gl,m=this.anatomy.meshes[i],u=this.uniforms;g.bindVertexArray(this.anatomyDraws[i].vao);g.uniform1i(u.skinned,true);g.uniform1i(u.rigidAnatomy,true);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(IDENTITY));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
+  bindAnatomyMesh(i,vp){const g=this.gl,m=this.anatomy.meshes[i],u=this.uniforms;g.bindVertexArray(this.anatomyDraws[i].vao);g.uniform1i(u.skinned,true);g.uniform1i(u.rigidAnatomy,m.skinningMode==='RIGID_COMPONENT');g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(IDENTITY));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
   upload(){if(this.anatomy)assertRigidAnatomyPose(this.model,this.anatomy);const g=this.gl;this.model.palettes.forEach((p,i)=>{g.bindTexture(g.TEXTURE_2D,this.textures[i]);g.texSubImage2D(g.TEXTURE_2D,0,0,0,4,p.length/16,g.RGBA,g.FLOAT,p)})}
   pose(name,time){this.model.pose(name,time);this.upload();this.draw()}
-  frame(includeContext=false){const useSkins=!includeContext&&this.model.meshes.some(m=>m.skin!==undefined);this.frameScope=useSkins?'actors':'scene';const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let m=0;m<this.model.meshes.length;m++){if(useSkins&&this.model.meshes[m].skin===undefined)continue;const v=this.model.vertices(m);for(let i=0;i<v.length;i++) {const k=i%3;lo[k]=Math.min(lo[k],v[i]);hi[k]=Math.max(hi[k],v[i])}}
-    this.target=lo.map((x,i)=>(x+hi[i])/2);
+  frame(includeContext=false){this.followNode=null;this.faceSkinIndex=null;const useSkins=!includeContext&&this.model.meshes.some(m=>m.skin!==undefined);this.frameScope=useSkins?'actors':'scene';const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let m=0;m<this.model.meshes.length;m++){if(useSkins&&this.model.meshes[m].skin===undefined)continue;const v=this.model.vertices(m);for(let i=0;i<v.length;i++) {const k=i%3;lo[k]=Math.min(lo[k],v[i]);hi[k]=Math.max(hi[k],v[i])}}
+    this.frameBounds(lo,hi,useSkins?'actors':'scene');
+  }
+  frameBounds(lo,hi,scope){
+    if(lo.some((v,i)=>!Number.isFinite(v)||!Number.isFinite(hi[i])||hi[i]<v))throw Error('No finite geometry to frame.');
+    this.frameScope=scope;this.target=lo.map((x,i)=>(x+hi[i])/2);
     const z=[Math.cos(this.elevation)*Math.sin(this.azimuth),Math.sin(this.elevation),Math.cos(this.elevation)*Math.cos(this.azimuth)],x=norm(cross([0,1,0],z)),y=cross(z,x),tan=Math.tan(Math.PI/8),aspect=this.canvas.clientWidth/this.canvas.clientHeight||4/3;
-    let required=.4;for(let mask=0;mask<8;mask++){const corner=[0,1,2].map(i=>((mask>>i)&1?hi[i]:lo[i])-this.target[i]),depth=dot(corner,z);required=Math.max(required,Math.abs(dot(corner,x))/(tan*aspect)+depth,Math.abs(dot(corner,y))/tan+depth)}
+    let required=.12;for(let mask=0;mask<8;mask++){const corner=[0,1,2].map(i=>((mask>>i)&1?hi[i]:lo[i])-this.target[i]),depth=dot(corner,z);required=Math.max(required,Math.abs(dot(corner,x))/(tan*aspect)+depth,Math.abs(dot(corner,y))/tan+depth)}
     this.distance=required*1.12;this.followOrigin=this.rootPosition();this.followTarget=[...this.target];this.draw();}
-  rootPosition(){const s=this.model.skins[0];if(!s)return [0,0,0];const a=this.model.worlds[s.joints[0]];return [a[12],a[13],a[14]]}
+  frameFace(skinIndex=0){
+    const skin=this.model.skins[skinIndex];if(!skin)throw Error('Choose a valid actor face.');
+    const heads=skin.joints.filter(node=>/(?:^|[_.:/])head$/.test(this.model.doc.nodes[node].name||''));if(heads.length!==1)throw Error('The source head rig is ambiguous.');
+    const head=heads[0],descends=node=>{const seen=new Set();while(node!==undefined&&!seen.has(node)){if(node===head)return true;seen.add(node);node=this.model.parents.get(node)}return false};
+    const facialJoints=new Set(skin.joints.map((node,i)=>descends(node)?i:-1).filter(i=>i>=0)),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];let count=0;
+    const include=(p,i)=>{for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[i+k]);hi[k]=Math.max(hi[k],p[i+k])}count++};
+    this.model.meshes.forEach((m,mi)=>{if(m.skin!==skinIndex)return;const points=this.model.vertices(mi);for(let v=0;v<m.count;v++){let weight=0;for(let set=0;set<m.weightSets;set++)for(let k=0;k<4;k++)if(facialJoints.has(m.joints[set][v*4+k]))weight+=m.weights[set][v*4+k];if(weight>=.5)include(points,v*3)}});
+    // Include the actual fitted eye components, so inspecting their source
+    // geometry cannot silently crop away the observed exterior/atlas offset.
+    if(this.anatomy)this.anatomy.meshes.forEach((m,mi)=>{if(m.skin!==skinIndex)return;const selected=m.parts.filter(p=>p.names?.some(n=>/\b(sclera|iris|cornea)\b/i.test(n.replaceAll('_',' '))));if(!selected.length)return;const points=this.gpuAnatomyVertices(mi);for(const p of selected)for(let v=p.firstVertex;v<p.firstVertex+p.vertexCount;v++)include(points,v*3)});
+    if(count===0)throw Error('The source has no supported face vertices.');this.followNode=head;this.faceSkinIndex=skinIndex;this.frameBounds(lo,hi,'face');return {skinIndex,vertices:count,bounds:{min:lo,max:hi}};
+  }
+  rootPosition(){const s=this.model.skins[0];if(!s)return [0,0,0];const a=this.model.worlds[this.followNode??s.joints[0]];return [a[12],a[13],a[14]]}
   matrix(){if(this.follow){const r=this.rootPosition();this.target=this.followTarget.map((x,i)=>x+r[i]-this.followOrigin[i])}const [x,y,z]=this.target,r=this.distance,e=this.elevation,a=this.azimuth;return multiply(perspective(this.canvas.width/this.canvas.height),lookAt([x+r*Math.cos(e)*Math.sin(a),y+r*Math.sin(e),z+r*Math.cos(e)*Math.cos(a)],this.target))}
   bindMesh(i,vp){const g=this.gl,m=this.model.meshes[i],u=this.uniforms;g.bindVertexArray(this.draws[i].vao);g.uniform1i(u.skinned,m.skin!==undefined);g.uniform1i(u.rigidAnatomy,false);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(this.model.worlds[m.node]));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,m.skin===undefined?this.rigidTexture:this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
   draw(){

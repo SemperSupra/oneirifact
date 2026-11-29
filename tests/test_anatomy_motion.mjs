@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {MotionModel,IDENTITY,multiply} from '../site/motion/motion-runtime.js';
-import {loadAnatomyReference,bindAnatomy,parseReferenceGLB,inverseMatrix,mergeAnatomyBindings,regroupReference,assertRigidAnatomyPose} from '../site/motion/anatomy-motion.js';
+import {loadAnatomyReference,bindAnatomy,parseReferenceGLB,inverseMatrix,mergeAnatomyBindings,regroupReference,assertRigidAnatomyPose,assertAnatomySkinningLayout} from '../site/motion/anatomy-motion.js';
 import {readMotionFixture} from './motion_fixture.mjs';
 
 const [atlasDirectory,modelDirectory,taxonomyPath]=process.argv.slice(2);
@@ -34,10 +34,11 @@ for(const [dataset,file] of [['male','r245-male185flat.glb'],['female','r245-fem
   assert.equal(binding.meshes.reduce((n,m)=>n+m.count,0),reference.layers.reduce((n,m)=>n+m.count,0));
   assert.equal(binding.receipt.tissue_mechanics,'NOT_SIMULATED');
   assert.equal(binding.receipt.registration,'HOLD_PROXY_CAGE_NOT_ANATOMICAL_ACCEPTANCE');
-  assert.equal(binding.receipt.pose_method,'RIGID_REFERENCE_STRUCTURE_ASSEMBLY');
+  assert.equal(binding.receipt.pose_method,dataset==='female'?'MIXED_RIGID_AND_REVIEWED_CONTINUOUS_KINEMATICS':'RIGID_REFERENCE_STRUCTURE_ASSEMBLY');
+  assertAnatomySkinningLayout(model,binding);
   const bindPositionHash=createHash('sha256');for(const {mesh,part} of binding.meshes.flatMap(mesh=>mesh.parts.map(part=>({mesh,part}))).sort((a,b)=>a.part.id.localeCompare(b.part.id))){bindPositionHash.update(part.id);bindPositionHash.update(mesh.position.subarray(part.firstVertex*3,(part.firstVertex+part.vertexCount)*3))}
   assert.equal(bindPositionHash.digest('hex'),{male:'a85c5d996e42aa14051b932ba6c64d168284b03df60091f891e3195631afefee',female:'b428508245efba16e135cd602789916ea0775ce07270f4c6d4234a6bb38eef7b'}[dataset],'V2 pose correction must retain every V1 registered bind position.');
-  for(const mesh of binding.meshes)for(const part of mesh.parts){const expected=new Int32Array(part.vertexCount).fill(part.attachment.joint);for(const c of part.componentAttachments||[])for(const v of c.localVertexIndices)expected[v]=c.joint;for(let v=part.firstVertex;v<part.firstVertex+part.vertexCount;v++){assert.deepEqual(Array.from(mesh.weights[0].subarray(v*4,v*4+4)),[1,0,0,0]);assert.equal(mesh.joints[0][v*4],expected[v-part.firstVertex])}}
+  for(const mesh of binding.meshes)for(const part of mesh.parts){if(part.skinningMode==='REVIEWED_AXIAL_LBS')continue;const expected=new Int32Array(part.vertexCount).fill(part.attachment.joint);for(const c of part.componentAttachments||[])for(const v of c.localVertexIndices)expected[v]=c.joint;for(let v=part.firstVertex;v<part.firstVertex+part.vertexCount;v++){assert.deepEqual(Array.from(mesh.weights[0].subarray(v*4,v*4+4)),[1,0,0,0]);assert.equal(mesh.joints[0][v*4],expected[v-part.firstVertex])}}
   assert(binding.meshes.some(mesh=>mesh.referenceShell&&mesh.motionRole==='RIGID_REFERENCE_SHELL_NOT_ARTICULATED_BODY'));
   assertRigidAnatomyPose(model,binding);const palette=model.palettes[0],slot=binding.meshes[0].parts[0].attachment.joint*16,saved=palette.slice(slot,slot+16);for(let k=0;k<3;k++)palette[slot+k]*=1.1;assert.throws(()=>assertRigidAnatomyPose(model,binding),/Nonrigid source joint palette/);palette.set(saved,slot);assertRigidAnatomyPose(model,binding);
   if(taxonomy){const inventory=JSON.parse(await fs.readFile(path.join(atlasDirectory,dataset+'-inventory.json'),'utf8')),names=new Map(inventory.map(row=>[row.id,row.names]));for(const mesh of binding.meshes)for(const part of mesh.parts)assert.deepEqual(part.names,names.get(part.id),'Every bound part must preserve exact source inventory names, including uncorrected entries.');}

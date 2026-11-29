@@ -1,4 +1,4 @@
-name: R258 integrated human systems qualification
+name: R259 integrated human anatomy and motion qualification
 on:
   pull_request:
     branches: [main]
@@ -8,6 +8,11 @@ permissions:
 jobs:
   human-systems:
     if: github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        cell: [source, systems, design]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -25,9 +30,11 @@ jobs:
           python3 gallery/restore_anatomy_release.py
           python3 gallery/restore_adult_design_release.py
           python3 gallery/restore_motion_release.py
-          python3 -c 'from pathlib import Path; import sys, urllib.parse; sys.path.insert(0,"gallery"); from build_inspector import vendor; p=Path("site/inspect"); p.mkdir(); vendor(p)'
-      - name: Independently qualify anatomy identity and canonical system views
-        id: qualify
+      - name: Restore pinned browser viewer
+        if: matrix.cell != 'source'
+        run: python3 -c 'from pathlib import Path; import sys; sys.path.insert(0,"gallery"); from build_inspector import vendor; p=Path("site/inspect"); p.mkdir(); vendor(p)'
+      - name: Qualify source identity, continuity, morphology, facial controls and exports
+        if: matrix.cell == 'source'
         run: |
           set -euo pipefail
           python3 tests/verify_anatomy_taxonomy.py site/anatomy/data --candidate site/anatomy/data/canonical-catalog.json --out "$RUNNER_TEMP/human-taxonomy-qualification.json"
@@ -37,28 +44,42 @@ jobs:
           node tests/test_anatomy_digit_controls.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomical-digits.json"
           node tests/test_anatomy_component_attachments.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomical-components.json"
           node tests/anatomy_rigid_palette_diagnostics.mjs site/motion/data "$RUNNER_TEMP/human-rigid-palettes.json"
+          node tests/test_anatomy_continuity.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json "$RUNNER_TEMP/human-continuity.json"
+          node tests/test_female_skeleton_supplement.mjs site "$RUNNER_TEMP/human-female-ct"
+          node tests/test_human_face_motion.mjs site "$RUNNER_TEMP/human-face-motion.json"
+          node tests/test_anatomy_export.mjs site "$RUNNER_TEMP/human-anatomy-exports" > "$RUNNER_TEMP/human-anatomy-export.json"
           node tests/qualify_parametric_human.mjs site "$RUNNER_TEMP/human-parametric"
           node tests/verify_parametric_human.mjs site site/motion/data "$RUNNER_TEMP/human-parametric-independent.json"
+          python3 gallery/build_human_face_units.py --output "$RUNNER_TEMP/face-poseunits.js" > "$RUNNER_TEMP/human-face-source-rebuild.json"
+          cmp site/human/face-poseunits.js "$RUNNER_TEMP/face-poseunits.js"
+          python3 gallery/build_female_upper_limb_manifest.py site/anatomy/data/ct-regional.glb "$RUNNER_TEMP/female-upper-limb-source.json"
+          cmp site/human/female-upper-limb-source.json "$RUNNER_TEMP/female-upper-limb-source.json"
           python3 -m unittest discover -s tests -p test_anatomy_frames.py -v
       - name: Qualify actual GPU transport, moving filters, donor frames and navigation
+        if: matrix.cell == 'systems'
         run: |
           node tests/check_browser_expressions.cjs tests/smoke_human_systems.mjs > "$RUNNER_TEMP/human-browser-expression-syntax.json"
           node tests/smoke_human_systems.mjs site
-      - name: Qualify saved designs, paired refits and downloaded motion in the browser
-        if: ${{ !cancelled() && steps.qualify.outcome == 'success' }}
+      - name: Qualify revised bodies, CT source, face, gaze and downloaded anatomy in the browser
+        if: matrix.cell == 'design'
         run: |
           node tests/check_browser_expressions.cjs tests/smoke_parametric_human.mjs > "$RUNNER_TEMP/human-parametric-browser-syntax.json"
           node tests/smoke_parametric_human.mjs site "$RUNNER_TEMP/human-parametric-browser"
+          node tests/check_browser_expressions.cjs tests/smoke_human_face.mjs > "$RUNNER_TEMP/human-face-browser-syntax.json"
+          node tests/smoke_human_face.mjs site "$RUNNER_TEMP/human-face-browser"
       - name: Retain actual witnesses including failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
         with:
-          name: r258-human-systems-witnesses
+          name: r259-human-${{ matrix.cell }}-witnesses
           path: |
             ${{ runner.temp }}/human-*.png
             ${{ runner.temp }}/human-*.json
+            ${{ runner.temp }}/human-anatomy-exports/**
             ${{ runner.temp }}/human-parametric/**
             ${{ runner.temp }}/human-parametric-browser/**
+            ${{ runner.temp }}/human-face-browser/**
+            ${{ runner.temp }}/human-female-ct/**
             site/anatomy/data/canonical-report.json
             site/anatomy/frames.json
             site/morph/human-shell-receipt.json

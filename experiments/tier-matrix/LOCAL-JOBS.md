@@ -79,3 +79,13 @@ Next integration tasks:
 Source rights, owner release license, and CPE policy remain unchanged. The
 public R264/R265 programs are original admitted synthetic studies, not
 publication grants for the private product.
+
+## R265 bounded local acceptance (before hosted CI)
+
+The original source was executed on local Go 1.23.2/linux-amd64 using
+`go test -race -count=3 ./...`, `go vet ./...`, actual CLI journal reopen,
+Android/arm64 pure-Go compile and js/wasm compile; all these checks passed.
+The deterministic native receipt SHA-256 is
+`ec1d6462fb118147ede6441a89c0c82ed5e81ee3d16e8cb9a1fd3d3f97d594cd`.
+This is a local test receipt and **does not** substitute for the separate
+Windows/macOS/Linux hosted acceptance or actual mobile/backend hardware tests.

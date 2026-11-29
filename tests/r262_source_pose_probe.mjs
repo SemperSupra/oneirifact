@@ -3,6 +3,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {MotionModel} from '../site/motion/motion-runtime.js';
 import {readMotionFixture} from './motion_fixture.mjs';
+import {appendActivityClip} from '../site/human/activity-motion.js';
 const directory=process.argv[2]||'site/motion/data',dest=process.argv[3]||null;
 const arm=['upperarm01.L','lowerarm01.L','wrist.L','upperarm01.R','lowerarm01.R','wrist.R'];
 const torso=/^(?:pelvis|spine|neck|head|chest|rib|clavicle|shoulder|root)/i;
@@ -37,9 +38,13 @@ function percentile(a,p){if(!a.length)return null;a.sort((x,y)=>x-y);return a[Ma
 async function scanFixture(fixture){
  const raw=await readMotionFixture(directory,fixture),m=new MotionModel(raw),skin=m.skins[0],joints=new Map(skin.joints.map(n=>[m.doc.nodes[n].name.split('__').at(-1),n]));
  const names=[...joints.keys()].filter(n=>torso.test(n)||/finger1-/.test(n));
+ if(!fixture.startsWith('r255-'))for(const id of ['pushup-palms','pushup-fists','pushup-fingertips'])appendActivityClip(m,id,{fps:12});
+ m.pose(m.animations.some(a=>a.name==='standing')?'standing':m.animations[0].name,0);
+ const neutral=m.vertices(0),neutralWorlds=new Map([...joints].map(([name,index])=>[name,new Float64Array(m.worlds[index])]));
+ const neutralEdges={};for(const side of ['L','R'])neutralEdges[side]=strandEdges(m.meshes[0],neutral,vpos(neutralWorlds.get('wrist.'+side)),vpos(neutralWorlds.get('lowerarm01.'+side)));
  const sources=m.animations.map(c=>({name:c.name,duration_s:c.duration}));
  const results=[];
- for(const alias of ['walking','jogging','running','showering','push_up']){
+ for(const alias of ['walking','jogging','running','showering','push_up','r260:pushup-palms','r260:pushup-fists','r260:pushup-fingertips']){
   const clip=m.animations.find(c=>c.name===alias);if(!clip)continue;
   const sampleTimes=[0,.2,.4,.6,.8,1].map(p=>clip.duration*p);m.pose(clip.name,0);
   const worlds0=new Map([...joints].map(([name,index])=>[name,new Float64Array(m.worlds[index])]));
@@ -52,12 +57,14 @@ async function scanFixture(fixture){
     travel_m:dist(vpos(worlds0.get(name)),vpos(m.worlds[joints.get(name)])),
     world_rotation_delta_deg:angularDelta(worlds0.get(name),m.worlds[joints.get(name)])
    }:null]));
-   const wristSkin={};
+   const wristSkin={},neutralSkin={};
    for(const [side,edges]of Object.entries(wristEdges)){
     const strains=edges.map(([a,b,len])=>dist(segment(posed,a),segment(posed,b))/len);
     wristSkin[side]={edges:edges.length,p95_ratio:percentile(strains,.95),p99_ratio:percentile(strains,.99),max_ratio:percentile(strains,1)};
+    const ratios=neutralEdges[side].map(([a,b,len])=>dist(segment(posed,a),segment(posed,b))/len);
+    neutralSkin[side]={edges:ratios.length,p95_ratio:percentile(ratios,.95),p99_ratio:percentile(ratios,.99),max_ratio:percentile(ratios,1)};
    }
-   frames.push({time_s:t,tracked_joint_motion:jointMotion,wrist_edge_stretch:wristSkin});
+   frames.push({time_s:t,tracked_joint_motion:jointMotion,wrist_edge_stretch:wristSkin,neutral_wrist_edge_stretch:neutralSkin});
   }
   results.push({clip:alias,duration_s:clip.duration,frames});
  }

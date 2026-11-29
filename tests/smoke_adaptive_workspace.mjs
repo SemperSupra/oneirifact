@@ -10,7 +10,7 @@ const root=resolve(process.argv[2]||'site'),out=resolve(process.argv[3]||join(tm
 await mkdir(out,{recursive:true});
 const waitMs=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],checks=[];
 const report={schema:'oneirifact.r263-adaptive-layout-browser/v1',source_sha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),status:'RUNNING',checks,limitations:['A SwiftShader browser test is not physical iOS/Android hardware.','No native desktop/CLI/MCP implementation is inferred from layout validation.']};
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
 const server=createServer(async(req,res)=>{try{
  const pathname=new URL(req.url,'http://127.0.0.1').pathname;if(pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}
  assert(pathname.startsWith('/oneirifact/'));

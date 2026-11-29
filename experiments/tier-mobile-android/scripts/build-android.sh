@@ -24,12 +24,12 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/compiled" "$work/generated" "$work/classes" "$work/dex"
 "$tools/aapt2" compile --dir "$src/res" -o "$work/compiled"
-mapfile -d '' -t res_files < <(find "$work/compiled" -type f -name '*.flat' -print0)
+mapfile -d '' -t res_files < <(find "$work/compiled" -type f -name '*.flat' -print0 | sort -z)
 if (( ${#res_files[@]}<3 )); then echo 'ANDROID_RESOURCE_COMPILE_INCOMPLETE' >&2; exit 4; fi
 res_args=()
 for file in "${res_files[@]}"; do res_args+=(-R "$file"); done
 "$tools/aapt2" link -o "$work/unsigned.apk" -I "$android_jar" --manifest "$src/AndroidManifest.xml" \
-  --java "$work/generated" "${res_args[@]}"
+  --auto-add-overlay --java "$work/generated" "${res_args[@]}"
 mapfile -d '' -t java_files < <(find "$src/src" "$work/generated" -type f -name '*.java' -print0)
 if (( ${#java_files[@]}<2 )); then echo 'ANDROID_JAVA_SOURCE_INCOMPLETE' >&2; exit 4; fi
 javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$android_jar" \

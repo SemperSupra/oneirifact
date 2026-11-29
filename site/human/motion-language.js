@@ -44,7 +44,7 @@ export const MOTION_STUDIES=Object.freeze([
   S(P('establish-frame',1.2,[A('lead','arms.L','frame','follow'),A('follow','arms.R','frame','lead'),A('lead','eyes','fixate','follow'),A('follow','eyes','fixate','lead')]),
     X(P('lead-step',2.4,[A('lead','body','step'),A('lead','foot.L','plant'),A('lead','arms.L','lead')]),
       P('follow-step',2.4,[A('follow','body','step'),A('follow','foot.R','plant'),A('follow','arms.R','frame')])),
-    P('turn-together',2,[A('lead','body','turn'),A('follow','body','turn'),A('lead','body','weight-shift'),A('follow','body','weight-shift')]),
+    P('turn-together',2,[A('lead','body','turn'),A('follow','body','turn'),A('lead','foot.L','plant'),A('follow','foot.R','plant')]),
     P('separate',1,[A('lead','hand.L','release','follow'),A('follow','hand.R','release','lead')], [{type:'CONTACT_RELEASE',at_s:.2,roles:['lead','follow']}])
   ),['partner-space','two-actor-constraint','foot-floor-contact']),
  study('ballet-phrase','Ballet · plié, relevé, turn, arabesque',['dancer'],[],
@@ -75,7 +75,7 @@ export const MOTION_STUDIES=Object.freeze([
   ),['weapon-envelopes','sword-sword-contact','continuous-separation','safe-performance']),
  study('horseback-riding','Horseback · seat and rein follow',['rider'],['horse','reins'],
   S(P('settle-seat',1,[A('rider','body','sit'),A('rider','hand.L','reins-grip','reins'),A('rider','hand.R','reins-grip','reins')]),
-    repeat(3,P('gait-follow',1,[A('rider','body','mount-follow','horse'),A('rider','body','counterbalance'),A('rider','arms.L','reins'),A('rider','arms.R','reins')]))),
+    repeat(3,P('gait-follow',1,[A('rider','body','mount-follow','horse'),A('rider','foot.L','flex'),A('rider','arms.L','reins'),A('rider','arms.R','reins')]))),
   ['articulated-horse','saddle','reins','dynamic-seat-contact']),
  study('car-driving','Car · steer and brake',['driver'],['car','seat','wheel','pedals'],
   S(P('seated-hold',1,[A('driver','body','sit'),A('driver','hand.L','steering-grip','wheel'),A('driver','hand.R','steering-grip','wheel'),A('driver','eyes','fixate','road')]),
@@ -87,7 +87,7 @@ export const MOTION_STUDIES=Object.freeze([
   S(P('approach',1,[A('jumper','body','step'),A('jumper','eyes','fixate','landing')]),
     P('takeoff',.6,[A('jumper','body','jump'),A('jumper','foot.L','lift'),A('jumper','foot.R','lift')], [{type:'CONTACT_RELEASE',at_s:.5,roles:['jumper','ledge']}]),
     P('flight',1.05,[A('jumper','body','translate'),A('jumper','arms.L','reach'),A('jumper','arms.R','reach')]),
-    P('landing',.8,[A('jumper','body','land'),A('jumper','body','squat')], [{type:'GROUND_IMPACT',at_s:.65,roles:['jumper','landing']}]),
+    P('landing',.8,[A('jumper','body','land'),A('jumper','foot.L','plant'),A('jumper','foot.R','plant')], [{type:'GROUND_IMPACT',at_s:.65,roles:['jumper','landing']}]),
     P('recover',.8,[A('jumper','body','rise')])
   ),['ledge-height','gravity','impact-absorption','fall-risk']),
  study('stairs-up','Stairs · ascend',['walker'],['stairs'],
@@ -151,7 +151,7 @@ export function compileMotion(program,{style=program.style||'neutral'}={}){
  return Object.freeze({schema:'oneirifact.compiled-motion-score/v0',id:program.id,title:program.title,actors:[...program.actors],props:[...program.props],duration_s,style,style_axes:{...STYLE_PRESETS[style]},lanes,events,requirements:[...(program.requirements||[])],coverage:{body_motion:'SEMANTIC_ONLY',constraints:'NOT_SOLVED',internal_anatomy:'REQUIRES_KINEMATIC_BINDING_AND_TISSUE_SOLVER',rendered_animation:'NOT_PRODUCED'},source:MOTION_SCHEMA});
 }
 const clamp=x=>Math.min(1,Math.max(0,x));
-function shapeProgress(p,style){const smooth=p*p*(3-2*p);const step=p<.5?0:1;const robotic=clamp((p-.12)/.76);const abruptly=style.time>0?smooth+(step-smooth)*style.time*.7:smooth;return clamp(abruptly*(1+0)-0+(style.flow<-.5?(robotic-abruptly)*(-style.flow-.5):0));}
+function shapeProgress(p,style){const smooth=p*p*(3-2*p);const step=p<.5?0:1;const robotic=clamp((p-.12)/.76);const abruptly=style.time>0?smooth+(step-smooth)*style.time*.7:smooth;return clamp(abruptly+(style.flow<-.5?(robotic-abruptly)*(-style.flow-.5):0));}
 export function sampleMotion(plan,time_s){
  requireValid(plan?.schema==='oneirifact.compiled-motion-score/v0','expected compiled score');
  requireValid(finite(time_s,0,plan.duration_s),'time outside score');

@@ -50,6 +50,10 @@ for(const fixture of ['r245-male185flat','r245-female155flat']){
    assert(moved.wrist_L_travel_m>.025&&moved.wrist_R_travel_m>.025,'Hands must visibly travel with arm swing: '+fixture+'/'+id);
   }
   const contactRows=[];
+  if(id.startsWith('gait-'))for(const frac of [.125,.25,.375,.5,.625,.75,.875]){
+   m.pose(clip.name,clip.duration*frac);
+   contactRows.push({phase:frac,contacts:[],hand_L_torso:contact(m,groups,'handL','torso'),hand_R_torso:contact(m,groups,'handR','torso'),torso_L:contact(m,groups,'thumbL','torso'),torso_R:contact(m,groups,'thumbR','torso')});
+  }
   if(id.startsWith('shower-'))for(const frac of [.25,.5,.75]){
    m.pose(clip.name,clip.duration*frac);
    const wash=sampleActivityIntent(m,id,clip.duration*frac),w=wash.actors[0],physical=w.contacts.filter(x=>x.kind==='WASH_PROXIMITY_INTENT');
@@ -64,4 +68,4 @@ for(const fixture of ['r245-male185flat','r245-female155flat']){
 }
 const report={schema:'oneirifact.r262-motion-quality/v1',status:'SOURCE_BOUND_KINEMATIC_REVIEW',activities:ids.length,fixtures:all,source_preserved:true,limitations:['Full vertex buffers are retained; region triangle selection excludes blend boundaries and is a sampled diagnostic, not a closed-solid or physical force model.','Head and chest angles witness distinct articulated motion but do not establish breathing physiology.','Strict crossing totals are triangle-pair observations, not penetration depths.','Entire body/garments, continuous contact, thumb cortical anatomy and organ mechanics remain held.']};
 if(out){await mkdir(dirname(out),{recursive:true});await writeFile(out,JSON.stringify(report,null,2)+'\n');}
-console.log(JSON.stringify({schema:report.schema,status:report.status,results:all.map(x=>({fixture:x.fixture,observations:x.observations.map(y=>({activity:y.id,angles:y.angles,max_error:y.maximum_target_residual_m,max_step:y.maximum_quaternion_step_rad,contact:y.contact_phases.map(p=>({phase:p.phase,regions:p.contacts.map(c=>c.region),face:[p.head_L.crossing_pairs,p.head_R.crossing_pairs],thumb_torso:[p.torso_L.crossing_pairs,p.torso_R.crossing_pairs]}))}))}))},null,2));
+console.log(JSON.stringify({schema:report.schema,status:report.status,results:all.map(x=>({fixture:x.fixture,observations:x.observations.map(y=>({activity:y.id,angles:y.angles,max_error:y.maximum_target_residual_m,max_step:y.maximum_quaternion_step_rad,contact:y.contact_phases.map(p=>({phase:p.phase,regions:p.contacts.map(c=>c.region),face:[p.head_L?.crossing_pairs,p.head_R?.crossing_pairs],hand_torso:[p.hand_L_torso?.crossing_pairs,p.hand_R_torso?.crossing_pairs],thumb_torso:[p.torso_L?.crossing_pairs,p.torso_R?.crossing_pairs]}))}))}))},null,2));

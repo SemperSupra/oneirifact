@@ -18,6 +18,7 @@ import struct
 import sys
 import urllib.request
 import zlib
+from pinned_http import open_pinned_url
 
 LOCK = Path(__file__).with_name('wardrobe-source-lock.json')
 N, V, SLOTS = 19158, 13380, 12
@@ -45,7 +46,7 @@ def acquire_member(cache, archive, pin, download):
         start, size = pin['local_offset'], pin['compressed_bytes']
         end = start + size + 4095
         request = urllib.request.Request(archive['url'], headers={'Range': f'bytes={start}-{end}'})
-        with urllib.request.urlopen(request, timeout=45) as response:
+        with open_pinned_url(request, timeout=45) as response:
             require(response.status == 206 and response.headers.get('Content-Range') == f'bytes {start}-{end}/{archive["archive_bytes"]}', 'bounded source range')
             packed = response.read(size + 4097)
         header = struct.unpack_from('<4s5H3I2H', packed)
@@ -180,7 +181,7 @@ def compile_assets(cache, rig_path, destination, download=False):
     weight_pin = lock['body_weights']; weight_path = cache / 'default_weights.mhw'
     if not weight_path.exists():
         require(download, 'missing helper weights')
-        with urllib.request.urlopen(weight_pin['url'], timeout=45) as response:
+        with open_pinned_url(weight_pin['url'], timeout=45) as response:
             raw = response.read(weight_pin['bytes'] + 1)
         verify(raw, weight_pin); weight_path.write_bytes(raw)
     helper_weights = normalize_weights(json.loads(verify(weight_path.read_bytes(), weight_pin)), N, bone_order)
@@ -189,7 +190,7 @@ def compile_assets(cache, rig_path, destination, download=False):
         require(dict(expected) == dict(helper_weights[i]), 'normalized helper/body weight parity')
 
     requests = [(asset, pin) for asset in lock['assets'] for pin in asset['files']]
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         sources = dict(zip([pin['name'] for _, pin in requests], pool.map(lambda pair: acquire_member(cache, lock['archives'][pair[0]['archive']], pair[1], download), requests)))
     payload = bytearray()
 

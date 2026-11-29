@@ -10,7 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
-import urllib.request
+from pinned_http import open_pinned_url
 
 LOCK = Path(__file__).with_name('life-stage-source-lock.json')
 N = 19158
@@ -59,13 +59,13 @@ def compile_basis(source_dir, output_dir, download=False):
         path = source_dir / (pin['name'] + '.target')
         if not path.exists():
             require(download, 'missing source: ' + pin['name'])
-            with urllib.request.urlopen(root + pin['path'], timeout=45) as response:
+            with open_pinned_url(root + pin['path'], timeout=45) as response:
                 raw = response.read(pin['bytes'] + 1)
             verify(raw, pin)
             path.write_bytes(raw)
         return pin['name'], decode_target(verify(path.read_bytes(), pin))
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         targets = dict(pool.map(acquire, lock['targets']))
     result = array('f')
     for sex in ('female', 'male'):

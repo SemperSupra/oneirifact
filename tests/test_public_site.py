@@ -33,8 +33,8 @@ class PublicSiteTests(unittest.TestCase):
         self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human'})
         self.assertTrue((SITE / "index.html").is_file())
         self.assertFalse((SITE / "index.html").is_symlink())
-        self.assertIn("Browser research previews available", self.parser.text)
-        self.assertIn("The native procedural editor is not yet available.", " ".join(self.parser.text))
+        self.assertIn("Current research review — human models R260 and MotionScore R261", self.parser.text)
+        self.assertIn("MotionScore R261 is an executable semantic score preview", " ".join(self.parser.text))
 
     def test_explicit_renderer_source_boundary(self):
         text = " ".join(self.parser.text)
@@ -81,6 +81,8 @@ class PublicSiteTests(unittest.TestCase):
             "construction/",
             "morph/",
             "motion/",
+            "motion/?activity=pushup-palms",
+            "motion/#motion-language",
         } | {f"gallery/{p}{ext}" for p in profiles for ext in (".png",".blend",".glb",".json")} | {f"inspect/{p}.html" for p in profiles} | {"inspect/index.html","inspect/specs.json.html","inspect/pavilion.py.html","inspect/export_gallery.py.html","inspect/bearing.py.html"})
 
 

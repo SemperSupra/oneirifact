@@ -71,3 +71,14 @@ The original-pack verifier's 17-study/32-preview contract is intentionally
 unchanged. The morphology evaluator's 32-case corner matrix and Activity
 Lab's thirteen generated activities are separate fixed contracts. They are
 not counts of the restored motion catalog.
+
+## Coexistence with the current MotionScore review
+
+The activation preserves the accepted R261 homepage, generated-activity entry
+links, collapsed source collection and MotionScore controls. The exact browser
+gate checks both the 42-study catalog and the semantic stair/style review in one
+combined tree. Recorded native studies and earlier versions share the collection;
+its labels describe both without assigning every R260 recording to the older
+archive. All seven releases also remain available in the no-script links.
+MotionScore plans retain their separate planned/unsolved status; their presence
+does not qualify the source recordings or produce new physical animation.

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../human/human.css">
   <script defer src="../human/human.js"></script>
   <script type="module" src="motion.js"></script>
+  <script type="module" src="motion-language-ui.js"></script>
 </head>
 <body>
   <a class="skip" href="#studio">Skip to motion player</a>
@@ -22,10 +23,25 @@
   <main>
     <section class="intro" aria-labelledby="title">
       <div><p class="eyebrow">MOVEMENT, MADE EXPLORABLE</p><h1 id="title">Motion Studio</h1><p class="lede">Explore the movement. Inspect the source.<br>Carry an editable scene into your own work.</p></div>
-      <div class="intro-note"><p>Actual rendered sequences and source-body animation: daily life, captured motion, aquatic studies, falls, exercise and paired activity prototypes.</p><p class="quiet">Motion realism, physical contact and tissue behavior remain under review.</p><div class="counts" id="counts" aria-label="Available products">Loading the motion catalog…</div></div>
+      <div class="intro-note"><p>Current R260 activities are generated from a preserved reference rig. The recorded collection also includes the new native swimming, support and partner studies, alongside earlier source evidence.</p><p class="quiet">R260 current human models and removable clothing are available in the activity lab. Collision response, organs and tissue mechanics remain held.</p><div class="counts" id="counts" aria-label="Available products">Loading the motion catalog…</div></div>
+    </section>
+    <section class="current-review" id="current-review" aria-labelledby="review-title">
+      <p class="eyebrow">CURRENT HUMAN REVIEW • R260</p>
+      <h2 id="review-title">Start with the latest editable human model</h2>
+      <p>These links build the latest authored body-motion studies on the preserved source rig. Versioned recordings and earlier source packages are available in the collapsed collection below. Clothing and footwear can be hidden without affecting the body, animation clock or camera.</p>
+      <div class="review-actions">
+        <a href="?activity=pushup-palms#studio">Inspect corrected push-up</a>
+        <a href="?activity=swim-front-crawl#studio">Inspect swimming</a>
+        <a href="?activity=partner-handshake#studio">Inspect two actors</a>
+        <a href="../morph/">Edit current body morphology</a>
+        <a href="../anatomy/">Inspect reference anatomy</a>
+        <a href="#source-archive">Browse recorded motion studies</a>
+      </div>
+      <p class="quiet small">A clear numerical replay is not physical acceptance. Known open defects include elbow/finger self-crossings, a returning high-five hand and shoe soles penetrating the floor. Report the exact activity and time in <a href="https://github.com/SemperSupra/oneirifact/issues/new?template=bug-report.yml">GitHub feedback</a>.</p>
     </section>
     <section class="studio" id="studio" aria-labelledby="package-title">
       <div class="stage-panel">
+        <p class="source-notice quiet small">The source model and recorded clip remain available for comparison. The Activity Lab creates revised motion on the selected body.</p>
         <div class="stage-heading"><div><p class="eyebrow" id="package-group">MOTION LIBRARY</p><h2 id="package-title">Loading source products…</h2></div><span class="badge" id="kind-label">Research</span></div>
         <div class="stage" id="stage" data-mode="poster">
           <img id="poster" alt="Selected actual motion render" fetchpriority="high">
@@ -51,6 +67,22 @@
           <p id="contact-status" role="status" aria-live="polite">Surface crossing checks inspect the current exterior geometry. They do not simulate collision response.</p>
           <div style="overflow-x:auto" id="contact-summary" class="contact-summary"></div><div id="activity-downloads" class="downloads"></div>
           <details><summary>Contact coverage and limits</summary><p class="quiet small">The check distinguishes surface crossings, touching and containment, and reports its sampling and search limits. A clear sampled pose does not prove continuous collision-free motion. Intended hand contacts, load transfer, shoe support, cloth interaction and internal tissue forces need separate qualification.</p></details>
+        </section>
+        <section class="human-editor motion-score-panel" id="motion-language" aria-labelledby="motion-score-title">
+          <p class="eyebrow">R261 MOTION LANGUAGE • SEMANTIC REVIEW</p>
+          <h3 id="motion-score-title">Compose the next movement studies</h3>
+          <p class="quiet small">Inspect ten typed motion scores covering partner dancing, ballet, football throw/catch, sword choreography, horseback riding, driving, jumping from a ledge and stair ascent/descent. This is a reviewable semantic timeline, not yet a rendered 3D clip or a physical solver.</p>
+          <div class="score-controls">
+            <label>Scenario<select id="score-scene" aria-label="Motion scenario"></select></label>
+            <label id="score-style-label" for="score-style">Style</label><select id="score-style" aria-label="Expressive quality"></select>
+            <label>Language<select id="score-language"><option value="en">English</option><option value="de">Deutsch</option><option value="th">ไทย</option></select></label>
+          </div>
+          <p id="score-status" role="status" aria-live="polite"></p>
+          <label class="score-scrub">Inspect motion time<input id="score-seek" type="range" min="0" max="1" step="0.01" value="0" disabled></label><output id="score-time" for="score-seek">0 / 0 s</output>
+          <p id="score-active" class="quiet small" aria-live="polite"></p>
+          <div class="score-scroll"><table id="score-table" aria-label="Compiled motion phrase score"></table></div>
+          <div class="score-actions"><a id="score-download" href="#">Download score</a><a id="score-feedback" href="https://github.com/SemperSupra/oneirifact/issues/new">Review motion plan</a></div>
+          <details><summary>Compiler status and anatomical scope</summary><p class="quiet small">Phrase/event composition, relative timing, actor and prop identities, channels and quality modifiers are validated. Physical props and environment meshes are not yet built. No new score here is an accepted 3D animation. Once kinematic baking is added, the existing rig-based anatomy overlay must follow every channel, and organ/soft-tissue dynamics will need separate forces, contact and deformation qualification.</p></details>
         </section>
         <details class="human-editor" id="human-morphology-editor"><summary>Life stage, body proportions and anatomy</summary>
           <p class="quiet small">Refit the selected human and map the existing activity onto the revised rig. Still images and videos continue to show the original study.</p>
@@ -113,15 +145,16 @@
     <section id="surface-review" class="surface-review" hidden aria-labelledby="surface-title"><h2 id="surface-title">Recorded source contact review</h2><p id="surface-summary" class="quiet"></p><p id="surface-current-scope" class="quiet"></p><div class="surface-table-wrap"><table><thead><tr><th scope="col">Inspect time</th><th scope="col">Self crossings</th><th scope="col">Self pairs absent at rest</th><th scope="col">Between actors</th><th scope="col">Body / object</th></tr></thead><tbody id="surface-times"></tbody></table></div><p class="quiet small">Select a recorded time to inspect it. Use the Activity Lab above to check the current revised body or generated activity. Zero sampled crossings does not establish safe contact, grip or continuous separation. Original source-rest crossings remain included in the self column.</p></section>
     <section class="detail-grid" aria-label="Selected product details">
       <article><h2>What you’re seeing</h2><p id="actor-summary"></p><div id="qualification" class="qualifications"></div><p id="contact-note" class="contact-note" hidden></p><p id="scope-note" class="quiet"></p><section id="measurements" class="measurements" aria-labelledby="measurements-title" hidden><h3 id="measurements-title">Measured limits</h3><p class="quiet" id="measurement-note"></p><dl id="measurement-grid"></dl></section><details><summary>Layers and evaluation scope</summary><div id="layers"></div></details></article>
-      <article><h2>Keep the editable source</h2><p class="quiet">Original files, exact producer receipts and source notices. Downloads are public and need no account.</p><div id="downloads" class="downloads"></div><details id="diagnostic-details" hidden><summary>Fitting, contact and replay observations</summary><div id="diagnostic-files" class="downloads"></div></details><details><summary>Provenance and exact hashes</summary><div id="provenance" class="provenance"></div></details></article>
+      <article><h2>Keep the editable source</h2><p class="quiet">The reference source files and exact producer receipts are retained for reproducibility; older 3D iterations are no longer the default demonstration. The revised activity export saves the currently generated study.</p><div id="downloads" class="downloads"></div><details id="diagnostic-details" hidden><summary>Fitting, contact and replay observations</summary><div id="diagnostic-files" class="downloads"></div></details><details><summary>Provenance and exact hashes</summary><div id="provenance" class="provenance"></div></details></article>
     </section>
-    <section class="library" aria-labelledby="library-title">
-      <div class="library-heading"><div><p class="eyebrow">THE SOURCE COLLECTION</p><h2 id="library-title">Find your next study</h2></div><p id="result-count" class="quiet" aria-live="polite"></p></div>
+    <details class="library" id="source-archive" aria-labelledby="library-title">
+      <summary class="source-summary">Browse recorded native studies and earlier source evidence</summary>
+      <div class="library-heading"><div><p class="eyebrow">PINNED SOURCE VERSIONS</p><h2 id="library-title">Recorded 3D source studies</h2></div><p id="result-count" class="quiet" aria-live="polite"></p></div>
       <div class="filters"><label class="search-label">Search<input type="search" id="search" placeholder="Try walking, stiletto, female…" autocomplete="off"></label><label>Collection<select id="group"><option value="">All collections</option></select></label><label>Motion source<select id="source"><option value="">Authored &amp; captured</option><option value="authored">Authored prototypes</option><option value="captured">Captured baselines</option></select></label><button id="clear-filters">Reset filters</button></div>
       <div id="cards" class="cards"></div><p id="empty" hidden>No studies match these filters. Try another movement or reset the filters.</p>
-    </section>
-    <section class="about" aria-labelledby="about-title"><div><h2 id="about-title">Evidence travels with the motion.</h2><p>These are actual research products created on public CPU runners. Authored sequences are kinematic prototypes; captured sequences are donor baselines whose retargeting quality remains held. Successful replay does not establish natural movement, physical contact or realistic anatomy.</p></div><div><h3>One source, several ways to inspect it</h3><p>Videos retain the original scene context. The optional browser view uses the unchanged GLB, including every source skin influence. Props, comparison skeletons and aquatic context omitted from an export are listed above. Anatomical reference layers can be loaded separately and filtered during 3D motion. Their source and derived binding remain separate from the original animation; realistic tissue dynamics are not yet simulated.</p><div id="pack-downloads" class="pack-downloads"></div></div></section>
-    <noscript><p class="error">The catalog and player require JavaScript. Public release downloads: <a href="https://github.com/SemperSupra/oneirifact/releases/tag/motion-r253-v2">daily, captured and aquatic studies</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-support-events-v2">falls and support events</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-acrobatics-combat-v2">acrobatics and paired studies</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-exercise-dance-v2">exercise, dance and diagnostic poses</a>. Each includes original videos, images, editable scenes, qualification records and notices.</p></noscript>
+    </details>
+    <section class="about" aria-labelledby="about-title"><div><h2 id="about-title">Evidence travels with the motion.</h2><p>These recorded source products include the current native studies and earlier versions, with their original assets retained for exact comparisons. Current interactive activity studies are generated above. Authored sequences are kinematic prototypes; captured sequences are donor baselines whose retargeting quality remains held. Successful replay does not establish natural movement, physical contact or realistic anatomy.</p></div><div><h3>One source, several ways to inspect it</h3><p>Videos retain the original scene context. The optional browser view uses the unchanged GLB, including every source skin influence. Props, comparison skeletons and aquatic context omitted from an export are listed above. Anatomical reference layers can be loaded separately and filtered during 3D motion. Their source and derived binding remain separate from the original animation; realistic tissue dynamics are not yet simulated.</p><div id="pack-downloads" class="pack-downloads"></div></div></section>
+    <noscript><p class="error">The catalog and player require JavaScript. Public release downloads: <a href="https://github.com/SemperSupra/oneirifact/releases/tag/motion-r253-v2">daily, captured and aquatic studies</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-support-events-v2">falls and support events</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-acrobatics-combat-v2">acrobatics and paired studies</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r255-exercise-dance-v2">exercise, dance and diagnostic poses</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r260-swimming-strokes-v1">native swimming strokes</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r260-technique-exercise-v1">native support techniques</a>; <a href="https://github.com/SemperSupra/oneirifact/releases/tag/r260-partner-contact-studies-v1">native partner approaches</a>. Each includes original videos, images, editable scenes, qualification records and notices.</p></noscript>
   </main>
   <footer><a class="brand" href="../">Oneirifact</a><span>Dreams Made Digital</span><a href="https://github.com/SemperSupra/oneirifact/issues">Questions &amp; feedback</a></footer>
 </body>

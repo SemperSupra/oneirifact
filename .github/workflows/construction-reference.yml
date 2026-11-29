@@ -1,0 +1,78 @@
+name: Qualify unchanged construction reference
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/construction-reference/**'
+      - '.github/workflows/construction-reference.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/construction-reference/**'
+      - '.github/workflows/construction-reference.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: construction-reference-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  reference:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Checkout exact public source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Checkout admitted public donor
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/oneirifact
+          ref: 87c7efaed752f6d0492e71805df72c7f180b94f5
+          path: donor
+          persist-credentials: false
+      - name: Verify source identity and install reference evaluator
+        env:
+          EXPECTED_PUBLIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test '${{ github.repository }}' = 'SemperSupra/oneirifact'
+          test '${{ github.event.repository.private }}' = 'false'
+          test "$(git rev-parse HEAD)" = "$EXPECTED_PUBLIC_SHA"
+          test "$(git -C donor rev-parse HEAD)" = '87c7efaed752f6d0492e71805df72c7f180b94f5'
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends openscad
+          openscad --version
+      - name: Replay preserved source and measure emitted triangles
+        env:
+          EXPECTED_PUBLIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python3 experiments/construction-reference/replay.py \
+            --donor-root donor/experiments/construction-recipes \
+            --current-fixtures gallery/construction-sources/fixtures/rod_hub_frame \
+            --public-source-commit "$EXPECTED_PUBLIC_SHA" \
+            --output "$RUNNER_TEMP/construction-reference" \
+            2>&1 | tee "$RUNNER_TEMP/construction-reference-driver.log"
+      - name: Retain source-bound reference evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: construction-reference-witness
+          path: |
+            ${{ runner.temp }}/construction-reference
+            ${{ runner.temp }}/construction-reference-driver.log
+          retention-days: 30
+          if-no-files-found: warn

@@ -73,6 +73,11 @@ jobs:
           for source_case in male155flat female155flat; do
             "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" -b --factory-startup --threads 2 --python-exit-code 1 --python tests/native_r260_motion_technique.py -- "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/product/source-case-$source_case" --case="$source_case" --export
           done
+      - name: Reproduce superseded surface failures and qualify the bounded source repairs
+        if: matrix.group == 'technique-exercise'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" -b --factory-startup --threads 2 --python-exit-code 1 --python tests/native_r260_surface_refinement.py -- "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/product/surface-refinement"
       - name: Package actual decoded media under a unique replay identity
         if: always()
         run: |

@@ -16,7 +16,10 @@
         "anatomy/",
         "construction/"
       ],
-      "backend": "STATIC_ASSETS_AND_BROWSER_ONLY"
+      "backend": "STATIC_ASSETS_AND_BROWSER_ONLY",
+      "installable_pwa": "NOT_IMPLEMENTED",
+      "offline_support": "NOT_GUARANTEED",
+      "delivery": "STATIC_BROWSER_SITE"
     },
     {
       "id": "native-mobile",
@@ -94,7 +97,10 @@
     "api": "NOT_PROVIDED_BY_PUBLIC_SITE",
     "mcp": "NOT_PROVIDED_BY_PUBLIC_SITE",
     "privileged_filesystem": "UNAVAILABLE_FROM_BROWSER",
-    "long_running_tasks": "NOT_PROVIDED_BY_PUBLIC_SITE"
+    "long_running_tasks": "NOT_PROVIDED_BY_PUBLIC_SITE",
+    "service_worker": "NOT_INSTALLED_BY_THIS_SITE",
+    "browser_backend_selection": "NOT_YET_IMPLEMENTED_AS_TIER_CAPABILITY_GATE",
+    "native_gpu_backend": "NOT_AVAILABLE_IN_PUBLIC_BROWSER"
   },
   "scientific_gates": {
     "anatomical_completeness": "HELD",

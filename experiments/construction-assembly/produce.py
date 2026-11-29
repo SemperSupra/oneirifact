@@ -179,9 +179,11 @@ def setup_studio():
         obj.location = location
         camera_target(obj, (0, 0, .025))
 
-    area("Key", (.08, -.10, .14), 35, .18)
-    area("Fill", (-.09, .08, .18), 23, .22)
-    area("Edge", (.09, .10, .16), 26, .16)
+    # Original 35/23/26-W miniature lights saturated 50% of actual PNG pixels.
+    # Correct physical light energy at the source's 0.1-metre scene scale.
+    area("Key", (.08, -.10, .14), .75, .18)
+    area("Fill", (-.09, .08, .18), .40, .22)
+    area("Edge", (.09, .10, .16), .55, .16)
 
     camera_data = bpy.data.cameras.new("OrthoCamera")
     camera = bpy.data.objects.new("OrthoCamera", camera_data)
@@ -193,6 +195,28 @@ def setup_studio():
     scene.camera = camera
     scene.render.filepath = ""
     return scene
+
+
+def measured_visual_contrast(path):
+    """Read actual Blender-rendered PNG pixels; no synthetic visual PASS."""
+    im = bpy.data.images.load(str(path), check_existing=False)
+    try:
+        w, h = tuple(im.size)
+        require((w, h) == (1000, 750), "ACTUAL_IMAGE_DIMENSIONS_CHANGED")
+        p = im.pixels
+        total = white = color = 0
+        for index in range(0, w * h, 64):
+            i = 4 * index
+            rgb = (p[i], p[i+1], p[i+2])
+            total += 1
+            if min(rgb) > .92:
+                white += 1
+            if max(rgb) > .11 and max(rgb)-min(rgb) > .09:
+                color += 1
+        return {"sample_count": total, "near_white_fraction": round(white/total, 5),
+                "colored_fraction": round(color/total, 5)}
+    finally:
+        bpy.data.images.remove(im)
 
 
 def staged_location(final_location, instance_id, index):
@@ -319,8 +343,11 @@ def execute(parts_dir, scene_path, reference_path, out, source_sha):
         image = image_file.read_bytes()
         require(image.startswith(b"\x89PNG\r\n\x1a\n") and len(image) > 5000,
                 "PNG_RENDER_INVALID")
+        visual = measured_visual_contrast(image_file)
+        require(visual["near_white_fraction"] < .12 and visual["colored_fraction"] > .002,
+                "ACTUAL_CYCLES_IMAGE_WASHOUT_OR_CONTRAST_FAIL")
         stills.append({"frame": frame, "file": image_file.name, "sha256": sha(image),
-                       "bytes": len(image)})
+                       "bytes": len(image), "visual_qa": visual})
 
     # Fresh .blend reopen is independent of authoring object references.
     bpy.ops.wm.open_mainfile(filepath=str(blend))

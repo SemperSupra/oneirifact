@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import zlib
 
 
 def require(ok, why):
@@ -76,6 +77,79 @@ def check_raw_png(raw):
     return width, height
 
 
+
+def png_independent_color_metrics(raw):
+    """Decode original 8-bit RGB(A) PNG IDAT and all PNG row filter types.
+
+    Stdlib-only, no image mocking, Blender session, or vendor decoder.
+    """
+    require(len(raw) < 20_000_000 and raw[:8] == b"\x89PNG\r\n\x1a\n",
+            "PNG_INPUT_BOUND_OR_SIGNATURE")
+    pos, idat, width, height, depth, color = 8, [], None, None, None, None
+    while pos < len(raw):
+        require(pos+12 <= len(raw), "PNG_TRUNCATED_CHUNK")
+        size = struct.unpack_from(">I", raw, pos)[0]
+        kind = raw[pos+4:pos+8]
+        require(size <= 20_000_000 and pos+12+size <= len(raw), "PNG_OVERSIZE_CHUNK")
+        data = raw[pos+8:pos+8+size]
+        crc = struct.unpack_from(">I", raw, pos+8+size)[0]
+        require((zlib.crc32(kind+data) & 0xffffffff) == crc, "PNG_CRC_INVALID")
+        pos += size+12
+        if kind == b"IHDR":
+            width, height, depth, color, _, _, _ = struct.unpack(">IIBBBBB", data)
+        elif kind == b"IDAT":
+            idat.append(data)
+        elif kind == b"IEND":
+            break
+    require(pos == len(raw) and (width, height) == (1000, 750) and depth == 8
+            and color in (2, 6) and bool(idat), "PNG_UNSUPPORTED_SOURCE_FORMAT")
+    bpp = 3 if color == 2 else 4
+    stride = width * bpp
+    decoded = zlib.decompress(b"".join(idat))
+    require(len(decoded) == height * (stride+1), "PNG_DECOMPRESSED_SIZE")
+    white = colored = count = cursor = 0
+    previous = bytearray(stride)
+    for y in range(height):
+        filter_type = decoded[cursor]
+        row = bytearray(decoded[cursor+1:cursor+1+stride])
+        cursor += 1+stride
+        require(filter_type in (0, 1, 2, 3, 4), "PNG_UNKNOWN_FILTER")
+        if filter_type:
+            for i in range(stride):
+                left = row[i-bpp] if i >= bpp else 0
+                up = previous[i]
+                above_left = previous[i-bpp] if i >= bpp else 0
+                if filter_type == 1:
+                    predictor = left
+                elif filter_type == 2:
+                    predictor = up
+                elif filter_type == 3:
+                    predictor = (left + up)//2
+                else:
+                    p = left+up-above_left
+                    a, b, c = abs(p-left), abs(p-up), abs(p-above_left)
+                    predictor = left if a <= b and a <= c else (up if b <= c else above_left)
+                row[i] = (row[i] + predictor) & 255
+        if y % 8 == 0:
+            for x in range(0, width, 16):
+                i = x * bpp
+                rgb = row[i:i+3]
+                count += 1
+                if min(rgb) >= 245:
+                    white += 1
+                if max(rgb) >= 70 and max(rgb)-min(rgb) >= 35:
+                    colored += 1
+        previous = row
+    return {"sample_count": count,
+            "near_white_fraction": round(white/count, 5),
+            "colored_fraction": round(colored/count, 5)}
+
+
+def require_visual_readability(stats):
+    require(stats["near_white_fraction"] < .12 and stats["colored_fraction"] > .002,
+            "INDEPENDENT_REAL_PNG_WASHOUT_OR_LOW_CONTRAST")
+
+
 def execute(out, scene, reference, source_sha):
     receipt_raw = (out / "r280-receipt.json").read_bytes()
     receipt = json.loads(receipt_raw)
@@ -104,10 +178,19 @@ def execute(out, scene, reference, source_sha):
     glb = check_animation(glb_raw, ids)
     images = receipt["stills"]
     require({x["frame"] for x in images} == {1, 44, 93, 170}, "REVIEW_FRAME_SET_CHANGED")
+    verified_pngs = []
     for image in images:
         raw = (out / image["file"]).read_bytes()
         require(len(raw) == image["bytes"] and digest(raw) == image["sha256"], "REVIEW_PNG_HASH_INVALID")
         check_raw_png(raw)
+        observed = png_independent_color_metrics(raw)
+        require_visual_readability(observed)
+        claimed = image.get("visual_qa", {})
+        require(claimed.get("sample_count", 0) >= 1000 and
+                claimed.get("near_white_fraction", 1) < .12 and
+                claimed.get("colored_fraction", 0) > .002,
+                "PRODUCER_VISUAL_QA_RECEIPT_MISSING")
+        verified_pngs.append({"frame": image["frame"], "observed": observed, "producer": claimed})
     # Independently prove negatives fail, without altering immutable evidence:
     checks = []
     for label, raw in (
@@ -127,7 +210,13 @@ def execute(out, scene, reference, source_sha):
         checks.append("invalid_png")
     else:
         raise AssertionError("PNG negative escaped")
-    require(len(checks) == 4, "EXPECTED_NEGATIVE_COUNT")
+    try:
+        require_visual_readability({"near_white_fraction": .95, "colored_fraction": .0001})
+    except ValueError:
+        checks.append("saturated_image_rejected")
+    else:
+        raise AssertionError("Synthetic known-white visual negative escaped")
+    require(len(checks) == 5, "EXPECTED_NEGATIVE_COUNT")
     readback = {
         "schema": "oneirifact.r280.independent-readback/v1",
         "status": "PASS",
@@ -136,6 +225,7 @@ def execute(out, scene, reference, source_sha):
         "checks": glb,
         "exact_source_stage": "PASS",
         "actual_four_png_review_frames": "PASS",
+        "independent_pixel_color_readback": verified_pngs,
         "exact_original_blend_and_glb_sha": "PASS",
         "negative_controls": checks,
         "scope_limits": "Public synthetic source-first animation only, not physical collision, continuous assembly clearance, human anatomy or private engine source."

@@ -48,4 +48,17 @@ try{
   }
   await writeFile(join(out,"receipt.json"),JSON.stringify({source:"public-oneirifact-main-or-pr",browser:"real Chromium CDP",state:"PASS_SCREENSHOT_INVENTORY_ONLY",screenshots:receipts},null,2)+"\n");
   console.log("R268_ACTUAL_COVERAGE_SCREENSHOTS_PASS",JSON.stringify(receipts));
-}finally{try{ws?.close()}catch{}try{browser?.kill()}catch{}await new Promise(r=>srv.close(r));await rm(profile,{recursive:true,force:true})}
+}finally{
+  try{ws?.close()}catch{}
+  if(browser){
+    const closed=new Promise(resolve=>{
+      if(browser.exitCode!==null||browser.signalCode!==null)resolve();
+      else browser.once("close",resolve);
+    });
+    browser.kill();
+    await Promise.race([closed,wait(2000)]);
+    if(browser.exitCode===null&&browser.signalCode===null)browser.kill("SIGKILL");
+  }
+  await new Promise(resolve=>srv.close(resolve));
+  await rm(profile,{recursive:true,force:true,maxRetries:6,retryDelay:250});
+}

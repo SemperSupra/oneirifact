@@ -1,0 +1,129 @@
+name: R280 actual Blender source-assembly animation and visuals
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/construction-assembly/**'
+      - '.github/workflows/r280-assembly-motion.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/construction-assembly/**'
+      - '.github/workflows/r280-assembly-motion.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: construction-assembly-r280-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  producer:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      QT_QPA_PLATFORM: offscreen
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - name: Source exact public checkout, no retained token
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Checkout frozen independently admitted public geometry donor
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/oneirifact
+          ref: 87c7efaed752f6d0492e71805df72c7f180b94f5
+          path: donor
+          persist-credentials: false
+
+      - name: Fail closed on source identity, public rights membrane and environment
+        run: |
+          set -euo pipefail
+          test '${{ github.event.repository.private }}' = 'false'
+          test '${{ github.repository }}' = 'SemperSupra/oneirifact'
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD_SHA"
+          test "$(git -C donor rev-parse HEAD)" = '87c7efaed752f6d0492e71805df72c7f180b94f5'
+          python3 -m py_compile experiments/construction-assembly/produce.py
+          python3 -m py_compile experiments/construction-assembly/verify.py
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends openscad
+          openscad --version
+
+      - name: Real source-locked OpenSCAD component mesh production
+        run: |
+          set -euo pipefail
+          python3 experiments/construction-reference/replay.py \
+            --donor-root donor/experiments/construction-recipes \
+            --current-fixtures gallery/construction-sources/fixtures/rod_hub_frame \
+            --public-source-commit "$SOURCE_HEAD_SHA" \
+            --output "$RUNNER_TEMP/r280-source-replay" \
+            2>&1 | tee "$RUNNER_TEMP/r280-source.log"
+
+      - name: Install checksum-pinned official Blender 5.2.4 LTS binary
+        run: |
+          set -euo pipefail
+          archive=blender-5.2.4-linux-x64.tar.xz
+          expected=2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86
+          mkdir -p "$RUNNER_TEMP/r280-blender"
+          for origin in https://download.blender.org https://mirror.blender.org https://mirror.nju.edu.cn/blender; do
+            if timeout 110s curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error --connect-timeout 12 --max-time 95 \
+              "$origin/release/Blender5.2/$archive" -o "$RUNNER_TEMP/r280-blender/$archive"; then
+              echo "$expected  $RUNNER_TEMP/r280-blender/$archive" | sha256sum -c -
+              break
+            fi
+          done
+          echo "$expected  $RUNNER_TEMP/r280-blender/$archive" | sha256sum -c -
+          timeout 150s tar -xf "$RUNNER_TEMP/r280-blender/$archive" -C "$RUNNER_TEMP/r280-blender"
+          "$RUNNER_TEMP/r280-blender/blender-5.2.4-linux-x64/blender" --version | head -n 3
+
+      - name: Real CPU mesh-preserving 10-object assembly with editable scene GLB and rendered stills
+        run: |
+          set -euo pipefail
+          timeout 780s "$RUNNER_TEMP/r280-blender/blender-5.2.4-linux-x64/blender" \
+            -b --factory-startup --threads 2 --python-exit-code 1 \
+            --python experiments/construction-assembly/produce.py -- \
+            "$RUNNER_TEMP/r280-source-replay/replay/rod_hub_frame/parts" \
+            gallery/construction-sources/fixtures/rod_hub_frame/spec.json \
+            "$RUNNER_TEMP/r280-source-replay/reference-report.json" \
+            "$RUNNER_TEMP/r280-production" "$SOURCE_HEAD_SHA" \
+            2>&1 | tee "$RUNNER_TEMP/r280-blender-producer.log"
+
+      - name: Independent source-bound GLB, saved Blender, image and negative checks
+        run: |
+          set -euo pipefail
+          python3 experiments/construction-assembly/verify.py \
+            --scene gallery/construction-sources/fixtures/rod_hub_frame/spec.json \
+            --reference "$RUNNER_TEMP/r280-source-replay/reference-report.json" \
+            --output "$RUNNER_TEMP/r280-production" \
+            --source-sha "$SOURCE_HEAD_SHA" \
+            2>&1 | tee "$RUNNER_TEMP/r280-independent.log"
+          (cd "$RUNNER_TEMP/r280-production" && sha256sum -- * > SHA256SUMS)
+          test -s "$RUNNER_TEMP/r280-production/r280-animated-assembly.glb"
+          test -s "$RUNNER_TEMP/r280-production/r280-construction-assembly.blend"
+
+      - name: Preserve actual editable Blender animation, GLB, 4 PNGs and all provenance
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r280-real-construction-assembly-animation
+          path: |
+            ${{ runner.temp }}/r280-production/
+            ${{ runner.temp }}/r280-source-replay/reference-report.json
+            ${{ runner.temp }}/r280-source-replay/replay/replay-receipt.json
+            ${{ runner.temp }}/r280-source.log
+            ${{ runner.temp }}/r280-blender-producer.log
+            ${{ runner.temp }}/r280-independent.log
+          retention-days: 30
+          if-no-files-found: warn

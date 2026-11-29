@@ -19,7 +19,10 @@ const files={};for(const n of ['basis.bin','faces.bin','rig.json'])files[n]=awai
 const basis=await decodeParametricBasis(files);
 const lifeBasis=await decodeLifeStageBasis(await fs.readFile(path.join(site,'human/data/life-stage-basis.bin')));
 const taxonomy=JSON.parse(await fs.readFile(path.join(site,'human/anatomy-taxonomy.json'),'utf8'));
-const fetchImpl=async url=>({ok:true,arrayBuffer:async()=>buf(await fs.readFile(path.join(site,'anatomy/data',new URL(url).pathname.split('/').at(-1)))});
+const fetchImpl=async url=>{
+ const name=new URL(url).pathname.split('/').at(-1);
+ return {ok:true,arrayBuffer:async()=>buf(await fs.readFile(path.join(site,'anatomy/data',name)))};
+};
 const refs={};
 async function atlas(sex){return refs[sex]??=await loadAnatomyReference(sex,{catalogURL:'https://source.invalid/catalog.json',fetchImpl,taxonomy})}
 const fixture=sex=>'r245-'+sex+(sex==='male'?'185':'155')+'flat';

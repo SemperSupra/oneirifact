@@ -1,0 +1,86 @@
+name: Qualify original iOS source-only shell
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-mobile-ios/**'
+      - '.github/workflows/qualify-tier-ios.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/tier-mobile-ios/**'
+      - '.github/workflows/qualify-tier-ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: original-ios-shell-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  simulator-build:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: macos-15
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: experiments/tier-mobile-ios
+    steps:
+      - name: Checkout exact admitted original source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify actual Apple SDK availability and exact source
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          xcodebuild -version
+          swift --version
+          xcrun --sdk iphonesimulator --show-sdk-path
+          python3 scripts/verify-source.py
+      - name: Execute source byte-custody tests on real macOS Swift
+        run: |
+          set -euo pipefail
+          xcrun swiftc -swift-version 5 -parse-as-library \
+            -sdk "$(xcrun --sdk macosx --show-sdk-path)" \
+            Sources/PortableProject.swift Tests/PortableProjectTests.swift \
+            -o "$RUNNER_TEMP/r267-swift-tests"
+          "$RUNNER_TEMP/r267-swift-tests"
+      - name: Build and ad-hoc sign actual iOS Simulator app bundle
+        run: |
+          set -euo pipefail
+          bash scripts/build-ios.sh "$RUNNER_TEMP/r267-ios"
+          xcrun simctl list devices available > "$RUNNER_TEMP/r267-ios/simulator-census.txt"
+          ditto -c -k --keepParent "$RUNNER_TEMP/r267-ios/OneirifactTierProbe.app" \
+            "$RUNNER_TEMP/r267-ios/oneirifact-ios-simulator-shell.zip"
+          python3 - "$RUNNER_TEMP/r267-ios" <<'PY'
+          import hashlib,json,pathlib,sys,zipfile
+          p=pathlib.Path(sys.argv[1]); r=json.loads((p/'receipt.json').read_text())
+          assert r['scope']=='SOURCE_FREE_SIMULATOR_BUILD_NOT_DEVICE_HIL'
+          assert r['target']=='arm64-apple-ios17.0-simulator'
+          assert r['ad_hoc_codesign']=='PASS' and r['actual_simulator_launch']=='NOT_RUN'
+          assert r['actual_private_foundry']=='NOT_INCLUDED'
+          with zipfile.ZipFile(p/'oneirifact-ios-simulator-shell.zip') as z:
+              assert z.testzip() is None
+              assert any(x.endswith('/OneirifactTierProbe') for x in z.namelist())
+          print('R267_IOS_NATIVE_SIMULATOR_PACKAGE_PASS',len(r['files']))
+          PY
+          { xcodebuild -version; swift --version; echo "head=$(git rev-parse HEAD)"; } > "$RUNNER_TEMP/r267-ios/toolchain.txt"
+      - name: Retain source-exact iOS simulator build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r267-original-ios-simulator-shell
+          path: |
+            ${{ runner.temp }}/r267-ios/receipt.json
+            ${{ runner.temp }}/r267-ios/simulator-census.txt
+            ${{ runner.temp }}/r267-ios/toolchain.txt
+            ${{ runner.temp }}/r267-ios/oneirifact-ios-simulator-shell.zip
+          retention-days: 14
+          if-no-files-found: warn

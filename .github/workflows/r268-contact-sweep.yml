@@ -1,0 +1,46 @@
+name: R268 parallel full-weight motion contact stress evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/r268_contact_sweep.mjs'
+      - '.github/workflows/r268-contact-sweep.yml'
+      - 'docs/r268-contact-sweep.md'
+  push:
+    branches: [main]
+    paths:
+      - 'tests/r268_contact_sweep.mjs'
+      - '.github/workflows/r268-contact-sweep.yml'
+      - 'docs/r268-contact-sweep.md'
+permissions:
+  contents: read
+jobs:
+  independent-source-cells:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        contact_cell: [wrist, partner, aquatic]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          persist-credentials: false
+      - name: Check public release boundary and script syntax
+        run: |
+          test "${{ github.event.repository.private }}" = "false"
+          node --check tests/r268_contact_sweep.mjs
+      - name: Restore public source-locked full-weight human motion
+        run: python3 gallery/restore_motion_release.py
+      - name: Evaluate real source frames independently
+        run: node tests/r268_contact_sweep.mjs site/motion/data "$RUNNER_TEMP/r268-contact" "${{ matrix.contact_cell }}"
+      - name: Save exact source identity, negative witnesses and vector review images
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r268-fullweight-contact-${{ matrix.contact_cell }}
+          path: ${{ runner.temp }}/r268-contact/**
+          if-no-files-found: warn
+          retention-days: 30

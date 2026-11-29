@@ -1,0 +1,149 @@
+name: Qualify source-free local tier journal
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-matrix/**'
+      - '.github/workflows/qualify-tier-local-jobs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/tier-matrix/**'
+      - '.github/workflows/qualify-tier-local-jobs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tier-local-journal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  local-journal:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: experiments/tier-matrix
+    steps:
+      - name: Checkout pinned public source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Setup pinned Go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Full local-state tests and actual filesystem recovery
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          go version
+          go vet ./...
+          go test -count=2 ./...
+          go run ./cmd/tiersession > "$RUNNER_TEMP/tier-local-journal.json"
+          python3 - "$RUNNER_TEMP/tier-local-journal.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1],encoding='utf-8') as fh: r=json.load(fh)
+          assert r['schema']=='oneirifact.synthetic-local-session/v1'
+          assert r['scope']=='SYNTHETIC_SINGLE_PROCESS_ONLY_NOT_PRODUCT_OR_REMOTE'
+          assert r['source_bound'] and r['output_roundtrip_equal']
+          assert r['stale_worker_rejected'] and r['epoch_increased']
+          assert r['restart_state']=='COMPLETE' and r['journal_revision']==4
+          assert len(r['source_digest'])==64 and len(r['output_digest'])==64
+          PY
+          python3 - "$RUNNER_TEMP/tier-local-journal.json" "$RUNNER_TEMP/tier-local-receipt.json" <<'PY'
+          import hashlib,json,subprocess,sys
+          body=open(sys.argv[1],'rb').read()
+          report={'schema':'oneirifact.synthetic-tier-journal-ci/v1',
+                  'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+                  'journal_sha256':hashlib.sha256(body).hexdigest(),
+                  'scope':'PUBLIC_ORIGINAL_ONLY_NOT_PRODUCT'}
+          with open(sys.argv[2],'w',encoding='utf-8') as fh: json.dump(report,fh,sort_keys=True,indent=2)
+          PY
+      - name: Linux race verification
+        if: matrix.os == 'ubuntu-24.04'
+        env:
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: go test -race -count=3 ./...
+      - name: Retain immutable host journal evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tier-local-journal-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/tier-local-journal.json
+            ${{ runner.temp }}/tier-local-receipt.json
+          retention-days: 14
+          if-no-files-found: warn
+
+  portable-compilation:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: experiments/tier-matrix
+    steps:
+      - name: Checkout pinned public source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Setup Go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Build local journal CLI for native and constrained target classes
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          CGO_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p "$RUNNER_TEMP/tier-local-cross"
+          for target in 'linux amd64' 'linux arm64' 'windows amd64' 'darwin arm64' 'android arm64' 'js wasm'; do
+            read -r goos goarch <<< "$target"
+            suffix=''
+            case "$goos" in windows) suffix='.exe';;js) suffix='.wasm';;esac
+            GOOS="$goos" GOARCH="$goarch" go build -trimpath \
+              -o "$RUNNER_TEMP/tier-local-cross/tiersession_${goos}_${goarch}${suffix}" ./cmd/tiersession
+          done
+          (cd "$RUNNER_TEMP/tier-local-cross" && sha256sum tiersession_* > SHA256SUMS)
+          { go version; echo "commit=$EXPECTED_HEAD"; } > "$RUNNER_TEMP/tier-local-cross/toolchain.txt"
+      - name: Retain cross-target build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tier-local-cross-build
+          path: ${{ runner.temp }}/tier-local-cross
+          retention-days: 14
+          if-no-files-found: warn

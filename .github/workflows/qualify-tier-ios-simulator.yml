@@ -1,0 +1,105 @@
+name: Qualify original iOS simulator launch
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-mobile-ios/**'
+      - '.github/workflows/qualify-tier-ios-simulator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: original-ios-runtime-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  installed-simulator:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: macos-15
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: experiments/tier-mobile-ios
+    steps:
+      - name: Checkout exact admitted original public source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Prepare exact-source simulator app on installed Apple SDK
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python3 scripts/verify-source.py
+          bash scripts/build-ios.sh "$RUNNER_TEMP/r267-ios-runtime"
+          xcrun simctl list -j devices available > "$RUNNER_TEMP/r267-ios-runtime/devices.json"
+      - name: Boot real iOS simulator, install, launch and capture screenshot
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/r267-ios-runtime" "$EXPECTED_HEAD" <<'PY'
+          import json,pathlib,subprocess,sys,time,hashlib
+          output=pathlib.Path(sys.argv[1]);head=sys.argv[2]
+          devices=json.loads((output/'devices.json').read_text())['devices']
+          eligible=[]
+          for runtime,rows in devices.items():
+              if 'iOS' not in runtime and 'iOS' not in runtime.replace('com.apple.CoreSimulator.SimRuntime.', ''):
+                  continue
+              for row in rows:
+                  if row.get('isAvailable') and row.get('name','').startswith('iPhone 16 Pro'):
+                      eligible.append((runtime,row))
+          if not eligible:raise RuntimeError('NO_ADMITTED_IOS_SIMULATOR')
+          runtime,selected=eligible[0];device=selected['udid']
+          app=output/'OneirifactTierProbe.app'
+          report={'schema':'oneirifact.original-ios-simulator-hil/v1','source_sha':head,
+                  'scope':'ORIGINAL_SOURCE_FREE_SIMULATOR_RUNTIME_ONLY',
+                  'device_name':selected['name'],'device_id':device,'runtime':runtime,
+                  'physical_iphone':'NOT_RUN','private_foundry':'NOT_INCLUDED','human_touch_hil':'NOT_RUN'}
+          def action(*cmd, timeout=120):
+              print('RUN', ' '.join(cmd),flush=True)
+              x=subprocess.run(cmd,check=True,timeout=timeout,text=True,capture_output=True)
+              print(x.stdout.strip()[:1000],flush=True)
+              return x.stdout
+          try:
+              action('xcrun','simctl','boot',device,timeout=90)
+              action('xcrun','simctl','bootstatus',device,'-b',timeout=240)
+              action('xcrun','simctl','install',device,str(app),timeout=240)
+              result=action('xcrun','simctl','launch',device,'org.oneirifact.tierprobe',timeout=90)
+              if 'org.oneirifact.tierprobe' not in result:raise RuntimeError('UNCONFIRMED_LAUNCH')
+              time.sleep(3)
+              png=output/'simulator-launch.png'
+              action('xcrun','simctl','io',device,'screenshot',str(png),timeout=90)
+              if png.stat().st_size<1000 or png.read_bytes()[:8]!=b'\x89PNG\r\n\x1a\n':
+                  raise RuntimeError('INVALID_REAL_SCREENSHOT')
+              report['launch_status']='PASS'
+              report['screenshot_bytes']=png.stat().st_size
+              report['screenshot_sha256']=hashlib.sha256(png.read_bytes()).hexdigest()
+              report['source_state']='NO_SOURCE_LOADED'
+          except Exception as error:
+              report['launch_status']='FAIL'
+              report['failed_type']=type(error).__name__
+              report['failure']=str(error)[:1800]
+              (output/'simulator-runtime-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+              raise
+          finally:
+              subprocess.run(['xcrun','simctl','shutdown',device],timeout=60,check=False)
+          (output/'simulator-runtime-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+          print('R267_REAL_IOS_SIMULATOR_LAUNCH_PASS',report['screenshot_sha256'])
+          PY
+      - name: Preserve actual simulator evidence, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r267-original-ios-simulator-hil
+          path: |
+            ${{ runner.temp }}/r267-ios-runtime/receipt.json
+            ${{ runner.temp }}/r267-ios-runtime/simulator-runtime-receipt.json
+            ${{ runner.temp }}/r267-ios-runtime/simulator-launch.png
+          retention-days: 14
+          if-no-files-found: warn

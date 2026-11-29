@@ -44,6 +44,39 @@
       "unpacked_bytes": 32446019,
       "packages": 4,
       "previews": 4
+    },
+    {
+      "pack_id": "r260-swimming-strokes-v1",
+      "repository": "SemperSupra/oneirifact",
+      "tag": "r260-swimming-strokes-v1",
+      "asset": "r260-swimming-strokes-v1.zip",
+      "sha256": "951843ab28f4711d3a49ac2e4154e01225993449849a04cc4f5e0e30e4d76a31",
+      "files": 86,
+      "unpacked_bytes": 26067398,
+      "packages": 4,
+      "previews": 4
+    },
+    {
+      "pack_id": "r260-partner-contact-studies-v1",
+      "repository": "SemperSupra/oneirifact",
+      "tag": "r260-partner-contact-studies-v1",
+      "asset": "r260-partner-contact-studies-v1.zip",
+      "sha256": "a64405c78dbbe41d02f2c5a4f0045384e329ff347f1b3335dd560f0d0ad965fb",
+      "files": 98,
+      "unpacked_bytes": 68352619,
+      "packages": 5,
+      "previews": 5
+    },
+    {
+      "pack_id": "r260-technique-exercise-v1",
+      "repository": "SemperSupra/oneirifact",
+      "tag": "r260-technique-exercise-v1",
+      "asset": "r260-technique-exercise-v1.zip",
+      "sha256": "bf222d21446e60a3d373f63b47c353b3ef0db1283dbcfd528ca81265a34aad96",
+      "files": 90,
+      "unpacked_bytes": 77432522,
+      "packages": 3,
+      "previews": 3
     }
   ]
 }

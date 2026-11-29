@@ -10,6 +10,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {decodeIndependentGLB,evaluateIndependentGLB} from './independent_gltf.mjs';
+import {observeBrowserClosure,closeBrowserProfile,cleanupFailure} from './browser_process_cleanup.mjs';
 
 const root=resolve(process.argv[2]||'site'),out=resolve(process.argv[3]||join(tmpdir(),'motion-wardrobe-browser'));
 await mkdir(out,{recursive:true});
@@ -19,11 +20,11 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
 const errors=[],report={schema:'oneirifact.motion-wardrobe-browser/v2',status:'RUNNING',source_commit:execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),checks:[],limits:['This qualifies source preservation, state transitions and numerical transport. It does not qualify body/garment contact, cloth physics, pediatric internal anatomy or age-specific motion technique.']};
 for(const name of ['motion/motion.js','motion/motion-activity-ui.js','motion/motion-contact-ui.js','motion/motion-renderer.js','human/body-shape-studio.js']){report.source_files??={};report.source_files[name]=sha(await readFile(join(root,name)));}
 const server=createServer(async(req,res)=>{try{const p=new URL(req.url,'http://127.0.0.1').pathname;if(p==='/favicon.ico'){res.writeHead(204);res.end();return;}const oracle=p.startsWith('/__wardrobe_oracle__/'),prefix=oracle?'/__wardrobe_oracle__/':'/oneirifact/';assert(p.startsWith(prefix));let rel=p.slice(prefix.length)||'index.html';if(rel.endsWith('/'))rel+='index.html';const base=oracle?out:root,file=resolve(base,rel);assert(file.startsWith(base+'/'));const bytes=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);}catch(e){errors.push({request:req.url,error:e.message});res.writeHead(404);res.end();}});
-const profile=await mkdtemp(join(tmpdir(),'motion-wardrobe-'));let browser,ws,call,stderr='';
+const profile=await mkdtemp(join(tmpdir(),'motion-wardrobe-'));let browser,browserClosure,primaryError,ws,call,stderr='';
 try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/oneirifact/';
   const binary=[process.env.MOTION_BROWSER_BINARY,process.env.ONEIRIFACT_CHROMIUM,'/usr/bin/google-chrome','/usr/bin/chromium'].filter(Boolean).find(existsSync);assert(binary,'Chromium required');
-  browser=spawn(binary,['--headless','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});browser.stderr.on('data',b=>stderr=(stderr+b).slice(-12000));let port;
+  browser=spawn(binary,['--headless','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});browserClosure=observeBrowserClosure(browser);browser.stderr.on('data',b=>stderr=(stderr+b).slice(-12000));let port;
   for(let i=0;i<250;i++){try{port=(await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];if(port)break;}catch{}if(browser.exitCode!==null)break;await pause(100);}assert(port,'Browser startup: '+stderr);
   const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(targets.find(x=>x.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true});});let id=0;const pending=new Map();
   ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(pending.has(m.id)){const [r,j]=pending.get(m.id);pending.delete(m.id);m.error?j(Error(m.error.message)):r(m.result);}if(m.method==='Runtime.exceptionThrown')errors.push({runtime:m.params.exceptionDetails});});
@@ -112,23 +113,15 @@ try{
   assert.deepEqual(await value("JSON.parse(localStorage.getItem('oneirifact-human-design-v1'))"),child);assert.equal(await value("Number(document.getElementById('shape-age_years').value)"),4);assert.equal(await value("document.querySelectorAll('#activity-choice option').length"),13);
   report.navigation={motion_to_existing_studio:true,studio_v2_transfer_back_to_motion:true,generated_activities_retained:13};
   assert.deepEqual(errors,[]);report.status='PASS';
-}catch(error){report.status='FAIL';report.error=error.stack;report.browser_errors=errors;report.stderr=stderr;throw error;}
+}catch(error){primaryError=error;report.status='FAIL';report.error=error.stack;report.browser_errors=errors;report.stderr=stderr;throw error;}
 finally{
-  // Chromium writes cache files from subprocesses after its top-level window closes.
-  // Wait for the browser process, then bounded-retry recursive cleanup so a cache
-  // writer cannot turn a passing physical/DOM oracle into an unrelated ENOTEMPTY.
-  await writeFile(join(out,'motion-wardrobe-browser.json'),JSON.stringify(report,null,2)+'\n');
-  ws?.close();
-  if(browser){
-    const exited=new Promise(resolve=>{
-      if(browser.exitCode!==null||browser.signalCode!==null)return resolve();
-      browser.once('exit',resolve);
-    });
-    browser.kill();
-    await Promise.race([exited,pause(5000)]);
-    if(browser.exitCode===null&&browser.signalCode===null)browser.kill('SIGKILL');
-  }
-  await new Promise(resolve=>server.close(resolve));
-  await rm(profile,{recursive:true,force:true,maxRetries:20,retryDelay:250});
+  report.functional_status=report.status;
+  const cleanupErrors=[];
+  try{ws?.close();}catch(error){cleanupErrors.push(error);}
+  try{report.cleanup=await closeBrowserProfile(browserClosure,profile);}catch(error){cleanupErrors.push(error);report.cleanup={status:'FAILED',error:error.stack};}
+  try{await new Promise(r=>server.close(r));}catch(error){cleanupErrors.push(error);}
+  if(cleanupErrors.length){report.status='FAIL';report.cleanup_errors=cleanupErrors.map(error=>error.stack);}
+  try{await writeFile(join(out,'motion-wardrobe-browser.json'),JSON.stringify(report,null,2)+'\n');}catch(error){cleanupErrors.push(error);}
+  if(cleanupErrors.length)throw cleanupFailure(primaryError,cleanupErrors);
   console.log(JSON.stringify({status:report.status,report:join(out,'motion-wardrobe-browser.json'),error:report.error?.split('\n')[0]}));
 }

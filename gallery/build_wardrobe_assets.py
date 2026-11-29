@@ -17,6 +17,8 @@ from pathlib import Path
 import struct
 import sys
 import urllib.request
+import urllib.error
+import time
 import zlib
 
 LOCK = Path(__file__).with_name('wardrobe-source-lock.json')
@@ -38,6 +40,27 @@ def verify(raw, pin):
     return raw
 
 
+def pinned_range_read(request, archive, pin):
+    # Respect provider throttling without broadening source rights or fetching
+    # an unpinned whole archive. Only 429 is retried, with a bounded delay.
+    # Deterministic per-member staggering prevents identical runner retries.
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(request, timeout=45) as response:
+                start, size = pin['local_offset'], pin['compressed_bytes']
+                end = start + size + 4095
+                require(response.status == 206 and response.headers.get('Content-Range') == f'bytes {start}-{end}/{archive["archive_bytes"]}', 'bounded source range')
+                return response.read(size + 4097)
+        except urllib.error.HTTPError as error:
+            if error.code != 429 or attempt == 3:
+                raise
+            retry_after = error.headers.get('Retry-After', '') if error.headers else ''
+            wait = min(15, max(1, int(retry_after))) if retry_after.isdecimal() else 2 ** (attempt + 1)
+            wait += (zlib.crc32(pin['name'].encode()) % 100) / 400
+            time.sleep(wait)
+    raise RuntimeError('unreachable bounded range retry')
+
+
 def acquire_member(cache, archive, pin, download):
     path = cache / pin['name']
     if not path.exists():
@@ -45,9 +68,7 @@ def acquire_member(cache, archive, pin, download):
         start, size = pin['local_offset'], pin['compressed_bytes']
         end = start + size + 4095
         request = urllib.request.Request(archive['url'], headers={'Range': f'bytes={start}-{end}'})
-        with urllib.request.urlopen(request, timeout=45) as response:
-            require(response.status == 206 and response.headers.get('Content-Range') == f'bytes {start}-{end}/{archive["archive_bytes"]}', 'bounded source range')
-            packed = response.read(size + 4097)
+        packed = pinned_range_read(request, archive, pin)
         header = struct.unpack_from('<4s5H3I2H', packed)
         require(header[0] == b'PK\x03\x04' and header[3] == pin['method'], 'ZIP local header')
         require(packed[30:30 + header[-2]].decode() == pin['name'], 'ZIP member identity')
@@ -189,7 +210,7 @@ def compile_assets(cache, rig_path, destination, download=False):
         require(dict(expected) == dict(helper_weights[i]), 'normalized helper/body weight parity')
 
     requests = [(asset, pin) for asset in lock['assets'] for pin in asset['files']]
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         sources = dict(zip([pin['name'] for _, pin in requests], pool.map(lambda pair: acquire_member(cache, lock['archives'][pair[0]['archive']], pair[1], download), requests)))
     payload = bytearray()
 

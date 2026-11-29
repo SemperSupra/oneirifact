@@ -99,7 +99,7 @@ function poseBuilder(model,rig){
    for(let f=1;f<=5;f++)for(let s=1;s<=3;s++){
      const name=`finger${f}-${s}.${side}`,rest=rig.restWorld.get(rig.n(name)),from=s<3?sub(rig.p(`finger${f}-${s+1}.${side}`),rig.p(name)):Array.from(rest.subarray(4,7));let to,normal;
      if(f===1&&kind==='fist'){const coefficients=[[1,1.6,-.05],[.8,1.3,-.10],[.3,.3,-.9]][s-1];to=unit(add(add(mul(F,coefficients[0]),mul(N,coefficients[1])),mul(R,coefficients[2])));normal=N}
-     else {const theta=(kind==='fist'?[70,145,205]:[20,35,20])[s-1]*Math.PI/180,spread=f===1?.5:(3-f)*.045,base=unit(add(F,mul(R,spread)));to=add(mul(base,Math.cos(theta)),mul(N,Math.sin(theta)));normal=sub(mul(N,Math.cos(theta)),mul(base,Math.sin(theta)))}
+     else {const gentle=kind==='wash'||kind==='relaxed',theta=(kind==='fist'?[70,145,205]:gentle?[12,20,14]:[20,35,20])[s-1]*Math.PI/180,spread=f===1?(kind==='wash'?.85:kind==='relaxed'?.68:.5):(3-f)*(gentle?.065:.045),base=unit(add(F,mul(R,spread)));to=add(mul(base,Math.cos(theta)),mul(N,Math.sin(theta)));normal=sub(mul(N,Math.cos(theta)),mul(base,Math.sin(theta)))}
      setWorld(name,qm(frameRotation(from,rig.hands[side].normal,to,normal),rig.q(name)));
    }
  }

@@ -1,0 +1,38 @@
+name: R276 Motion local design route and identity regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/motion/motion-route.js'
+      - 'site/motion/motion.js'
+      - 'tests/test_motion_route_query.mjs'
+      - 'tests/smoke_body_shape_studio.mjs'
+      - '.github/workflows/r276-motion-route.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/motion/motion-route.js'
+      - 'site/motion/motion.js'
+      - 'tests/test_motion_route_query.mjs'
+      - 'tests/smoke_body_shape_studio.mjs'
+      - '.github/workflows/r276-motion-route.yml'
+permissions:
+  contents: read
+jobs:
+  exact-source-query:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          persist-credentials: false
+      - name: Confirm source boundary and syntax
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          node --check site/motion/motion-route.js
+          node --check site/motion/motion.js
+          node --check tests/smoke_body_shape_studio.mjs
+      - name: Qualify source-code route state with synthetic hostile URL values
+        run: node --test tests/test_motion_route_query.mjs

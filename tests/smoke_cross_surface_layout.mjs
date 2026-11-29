@@ -53,6 +53,11 @@ try{
    if(page==='home')assert.equal(row.productCards,4);
    if(page==='anatomy')assert(row.anatomyViewer&&row.anatomyControls);
    if(page==='construction')assert(row.constructionView&&row.constructionBuild&&row.constructionTree);
+   if(page==='construction'&&width<=390){
+    const links=await value("(()=>[...document.querySelectorAll('.topbar nav>a')].map(e=>({href:e.getAttribute('href'),visible:getComputedStyle(e).display!=='none',height:e.getBoundingClientRect().height})))()");
+    assert(links.length>=2&&links.every(x=>x.visible&&x.height>=40),'Mobile construction must not hide cross-workspace links: '+JSON.stringify(links));
+    row.navigation=links;
+   }
    if(page==='morph')assert(row.studioView&&row.studioControls&&row.studioFields);
    await image(label+'-'+page);
    console.log('R263_CROSS_VIEW',label,page,'main',Math.round(row.main.w),'scroll',row.scroll);

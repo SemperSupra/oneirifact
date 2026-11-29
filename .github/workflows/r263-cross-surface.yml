@@ -34,7 +34,7 @@ jobs:
           python3 gallery/restore_adult_design_release.py
           python3 gallery/restore_anatomy_release.py
           python3 gallery/restore_construction_release.py
-          python3 gallery/build_inspector.py
+          python3 -c 'from pathlib import Path; import sys; sys.path.insert(0,"gallery"); from build_inspector import vendor; p=Path("site/inspect"); p.mkdir(); vendor(p)'
           python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/human-source" --download
       - name: Inspect and render actual Home, Morph, Anatomy and Construction layouts
         run: node tests/smoke_cross_surface_layout.mjs site "$RUNNER_TEMP/r263-cross-surface"

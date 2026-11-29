@@ -91,13 +91,19 @@ export const MOTION_STUDIES=Object.freeze([
     P('recover',.8,[A('jumper','body','rise')])
   ),['ledge-height','gravity','impact-absorption','fall-risk']),
  study('stairs-up','Stairs · ascend',['walker'],['stairs'],
-  S(repeat(4,S(P('lift',.45,[A('walker','foot.L','lift'),A('walker','body','weight-shift')]),
-    P('plant-rise',.55,[A('walker','foot.L','stair-tread','stairs'),A('walker','body','rise')],[{type:'FOOT_PLANT',at_s:.42,roles:['walker','stairs']}])))),
-  ['step-rise','tread-depth','alternating-foot-contact','balance']),
+  repeat(2,sequence(
+    phrase('left-lift',.45,[action('walker','foot.L','lift'),action('walker','body','weight-shift')]),
+    phrase('left-plant',.55,[action('walker','foot.L','stair-tread','stairs'),action('walker','body','rise')],[{type:'FOOT_PLANT',at_s:.42,roles:['walker','stairs']}]),
+    phrase('right-lift',.45,[action('walker','foot.R','lift'),action('walker','body','weight-shift')]),
+    phrase('right-plant',.55,[action('walker','foot.R','stair-tread','stairs'),action('walker','body','rise')],[{type:'FOOT_PLANT',at_s:.42,roles:['walker','stairs']}])
+  )),['step-rise','tread-depth','alternating-foot-contact','balance']),
  study('stairs-down','Stairs · descend',['walker'],['stairs'],
-  S(repeat(4,S(P('step-over',.55,[A('walker','foot.R','lift'),A('walker','body','weight-shift')]),
-    P('controlled-lower',.45,[A('walker','foot.R','stair-tread','stairs'),A('walker','body','lean')],[{type:'FOOT_PLANT',at_s:.4,roles:['walker','stairs']}])))),
-  ['step-drop','tread-depth','alternating-foot-contact','balance'])
+  repeat(2,sequence(
+    phrase('left-over',.55,[action('walker','foot.L','lift'),action('walker','body','weight-shift')]),
+    phrase('left-lower',.45,[action('walker','foot.L','stair-tread','stairs'),action('walker','body','lean')],[{type:'FOOT_PLANT',at_s:.40,roles:['walker','stairs']}]),
+    phrase('right-over',.55,[action('walker','foot.R','lift'),action('walker','body','weight-shift')]),
+    phrase('right-lower',.45,[action('walker','foot.R','stair-tread','stairs'),action('walker','body','lean')],[{type:'FOOT_PLANT',at_s:.40,roles:['walker','stairs']}])
+  )),['step-drop','tread-depth','alternating-foot-contact','balance'])
 ]);
 function validateAction(x,actors,props){
  requireValid(x&&typeof x==='object'&&!Array.isArray(x),'action must be an object');

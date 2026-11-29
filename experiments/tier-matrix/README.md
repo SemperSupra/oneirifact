@@ -76,3 +76,11 @@ private repository's earlier synthetic `tools/rdte/tiered-delivery-contracts`
 and makes no claim to replace its oracles or source approval. Scope must be
 reconciled before any common-core integration. Publication of actual private
 product source requires an explicit first-party license/file-rights decision.
+
+## R265 original local-first journal
+
+See [LOCAL-JOBS.md](LOCAL-JOBS.md) for the separately qualified source-bound
+local filesystem journal, fencing generations, idempotent submit/recovery,
+actual Windows/macOS/Linux native execution and Android/WASM compilation.
+This is **NOT** a source-authoritative product engine, distributed job server,
+or completed mobile/desktop application.

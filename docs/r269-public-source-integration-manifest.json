@@ -1,0 +1,247 @@
+{
+  "schema": "oneirifact.r269.public-workcell-integration/v1",
+  "purpose": "Source-safe public prototype convergence; not native Foundry publication",
+  "base": "1d872ce1a4a15178dd1561091aa1ab086a233fb2",
+  "workcells": [
+    {
+      "pr": 139,
+      "head": "ca595d51d951d489e555fc7db3eef231cbb7829a",
+      "source_paths": [
+        {
+          "path": ".github/workflows/qualify-tier-local-jobs.yml",
+          "mode": "100644",
+          "blob_sha": "0c3b2c7d2626cc48f6af8f070ba2b218caad724f"
+        },
+        {
+          "path": "experiments/tier-matrix/LOCAL-JOBS.md",
+          "mode": "100644",
+          "blob_sha": "53ebe4a1e92a6fb4e20dda6c3d2bf47b6cde089c"
+        },
+        {
+          "path": "experiments/tier-matrix/README.md",
+          "mode": "100644",
+          "blob_sha": "78aec86f75e35836c11e397f47e0834bcc223cd7"
+        },
+        {
+          "path": "experiments/tier-matrix/cmd/tiersession/main.go",
+          "mode": "100644",
+          "blob_sha": "919d050f47c998c803b7f7b0d9578cf8e8b05886"
+        },
+        {
+          "path": "experiments/tier-matrix/local_jobs.go",
+          "mode": "100644",
+          "blob_sha": "a8f69ce981385b0ccc8ff1513bdc3a46c3793b91"
+        },
+        {
+          "path": "experiments/tier-matrix/local_jobs_test.go",
+          "mode": "100644",
+          "blob_sha": "9e92f7c3ed5f03b836ee8ce89a40ae52f4b52c3c"
+        }
+      ]
+    },
+    {
+      "pr": 140,
+      "head": "a95d0f5b3187a4a9d610bad842c164da57d886c9",
+      "source_paths": [
+        {
+          "path": ".github/workflows/qualify-tier-android.yml",
+          "mode": "100644",
+          "blob_sha": "0a5abbda6bb29398a3068fcebc4f5bfbe5739946"
+        },
+        {
+          "path": "experiments/tier-mobile-android/AndroidManifest.xml",
+          "mode": "100644",
+          "blob_sha": "3c3161edf098ad355657c86d2918304f335e2e94"
+        },
+        {
+          "path": "experiments/tier-mobile-android/README.md",
+          "mode": "100644",
+          "blob_sha": "e1974234bd8844a01e2172b099c5e621d6ef397e"
+        },
+        {
+          "path": "experiments/tier-mobile-android/res/values-de/strings.xml",
+          "mode": "100644",
+          "blob_sha": "e3af1297c14744ddd43048a25f4ddc80cb9ca9d7"
+        },
+        {
+          "path": "experiments/tier-mobile-android/res/values-th/strings.xml",
+          "mode": "100644",
+          "blob_sha": "5582bcb614cdc717bec6c7d6657ad670a63640cb"
+        },
+        {
+          "path": "experiments/tier-mobile-android/res/values/strings.xml",
+          "mode": "100644",
+          "blob_sha": "6b34902cab715e9a9bb5d23689bc60c5362b99ac"
+        },
+        {
+          "path": "experiments/tier-mobile-android/scripts/build-android.sh",
+          "mode": "100644",
+          "blob_sha": "3141bedd428f99174450672b932310e7af59fd6b"
+        },
+        {
+          "path": "experiments/tier-mobile-android/scripts/verify-source.py",
+          "mode": "100644",
+          "blob_sha": "66546d758235dc753b61fe5ed64ee421815f57d4"
+        },
+        {
+          "path": "experiments/tier-mobile-android/src/org/oneirifact/tierprobe/MainActivity.java",
+          "mode": "100644",
+          "blob_sha": "8c516b0e87771f95a7a4814b4d2da6a6ff028cdb"
+        },
+        {
+          "path": "experiments/tier-mobile-android/src/org/oneirifact/tierprobe/RawProject.java",
+          "mode": "100644",
+          "blob_sha": "7ff0a9c4ef832686eb6f0ca8451a16d0e141a980"
+        },
+        {
+          "path": "experiments/tier-mobile-android/tests/RawProjectTest.java",
+          "mode": "100644",
+          "blob_sha": "c049a7c15eef3630000ae499de1d25db762a3ddf"
+        }
+      ]
+    },
+    {
+      "pr": 142,
+      "head": "ca10b8562345cf4dbce4e2f0ad124defcdb95a4c",
+      "source_paths": [
+        {
+          "path": ".github/workflows/qualify-tier-ios-simulator.yml",
+          "mode": "100644",
+          "blob_sha": "0ba5c38d46f7cb7ea1be306055125d742a771cd8"
+        },
+        {
+          "path": ".github/workflows/qualify-tier-ios.yml",
+          "mode": "100644",
+          "blob_sha": "86f84ca7b4d217b5e21d10a24620a5481e83366f"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/README.md",
+          "mode": "100644",
+          "blob_sha": "43fad49139c56d16483cf572c56b2daad36ffb56"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/Resources/Info.plist",
+          "mode": "100644",
+          "blob_sha": "025214197a9de9d56004c989d308dba5dfdf09ba"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/Resources/de.lproj/Localizable.strings",
+          "mode": "100644",
+          "blob_sha": "83f4f86a59bfca979a60c7d0b358e2ff2729a480"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/Resources/en.lproj/Localizable.strings",
+          "mode": "100644",
+          "blob_sha": "bd39d11cb54076815c7bb3df9cc75fc75ef45877"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/Resources/th.lproj/Localizable.strings",
+          "mode": "100644",
+          "blob_sha": "1c1f5249b1e501ee3de4561b68122c228cacd9c6"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/Sources/OneirifactApp.swift",
+          "mode": "100644",
+          "blob_sha": "33cd1d139a713157dee63e45121fb6c2c59860e9"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/Sources/PortableProject.swift",
+          "mode": "100644",
+          "blob_sha": "51679a1d7d689d1179bbc4fe47ddf1533df39f4a"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/Tests/PortableProjectTests.swift",
+          "mode": "100644",
+          "blob_sha": "c65329ad2c6303604f2e88f8b95d8948bb8f7538"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/scripts/build-ios.sh",
+          "mode": "100644",
+          "blob_sha": "c0ef26491dcb3d0d27d6b6d7f4532144142a5095"
+        },
+        {
+          "path": "experiments/tier-mobile-ios/scripts/verify-source.py",
+          "mode": "100644",
+          "blob_sha": "ec2eb97ba0b41f6ad220cd97075fa803a0f90b52"
+        }
+      ]
+    },
+    {
+      "pr": 145,
+      "head": "482e4c5ebe5aa23036908f6ef552fad9519bb187",
+      "source_paths": [
+        {
+          "path": ".github/workflows/r268-anatomy-coverage.yml",
+          "mode": "100644",
+          "blob_sha": "c5b0c80b35b3b6274e62c4c452aec3a0144adc85"
+        },
+        {
+          "path": "site/anatomy/coverage-model.mjs",
+          "mode": "100644",
+          "blob_sha": "963d77ecf37735d854338dc46649740580a3cd92"
+        },
+        {
+          "path": "site/anatomy/coverage.css",
+          "mode": "100644",
+          "blob_sha": "b88ad45329ecd41ef8d1e17ac308c598047c8d41"
+        },
+        {
+          "path": "site/anatomy/coverage.html",
+          "mode": "100644",
+          "blob_sha": "b74f7fd3cadfe4099c8ae926ddaa7f275c199f5c"
+        },
+        {
+          "path": "site/anatomy/coverage.mjs",
+          "mode": "100644",
+          "blob_sha": "536536e48b34414e98f76bfdeb01ec45eb537b26"
+        },
+        {
+          "path": "site/anatomy/index.html",
+          "mode": "100644",
+          "blob_sha": "8d7a91dd7d9dd0afc0df1675df7498c5d1196c58"
+        },
+        {
+          "path": "tests/smoke_anatomy_coverage.mjs",
+          "mode": "100644",
+          "blob_sha": "eec6d73586b168e4c28ba565f67ea10cd0f8332b"
+        },
+        {
+          "path": "tests/test_anatomy_coverage.mjs",
+          "mode": "100644",
+          "blob_sha": "319a1b7452914a4545e106c9d027e7b579cc8117"
+        }
+      ]
+    },
+    {
+      "pr": 146,
+      "head": "0f0c6512eb833f01f09aa7c9d2a11e16bfac8fa1",
+      "source_paths": [
+        {
+          "path": ".github/workflows/r268-contact-sweep.yml",
+          "mode": "100644",
+          "blob_sha": "5d5ebcc38bbd423fcd90300ff04f376f1b455873"
+        },
+        {
+          "path": "docs/r268-contact-sweep.md",
+          "mode": "100644",
+          "blob_sha": "57e6862404084a5e37b1baeb83b9758d3617215e"
+        },
+        {
+          "path": "tests/r268_contact_sweep.mjs",
+          "mode": "100644",
+          "blob_sha": "9237ecd1f90045fda7043dc919f4298aeb2b47c1"
+        }
+      ]
+    }
+  ],
+  "gates": {
+    "integrated_original_full_site": "NOT_RUN_ON_CANDIDATE",
+    "native_foundry": "NOT_ADMITTED",
+    "anatomy_complete": "NOT_QUALIFIED",
+    "motion_contact": "DIAGNOSTIC_ONLY",
+    "apk_hardware": "NOT_TESTED",
+    "ios_device": "NOT_TESTED",
+    "remote_compute": "NOT_IMPLEMENTED"
+  },
+  "no_private_source": true
+}

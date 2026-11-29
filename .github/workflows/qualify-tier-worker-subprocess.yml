@@ -1,0 +1,75 @@
+name: Execute original tier subprocess workload
+
+on:
+  push:
+    branches: [main, rdte/r270-public-worker-subprocess]
+    paths:
+      - 'experiments/tier-matrix/cmd/tierworker/**'
+      - '.github/workflows/qualify-tier-worker-subprocess.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  subprocess:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: experiments/tier-matrix
+    steps:
+      - name: Checkout exact public source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Run the actual local job and verify durable readback
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir "$RUNNER_TEMP/tier-evidence"
+          go test -race ./...
+          go vet ./...
+          go build -trimpath -o "$RUNNER_TEMP/tier-evidence/tierworker" ./cmd/tierworker
+          cd "$RUNNER_TEMP/tier-evidence"
+          ./tierworker run run > receipt.json
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import json
+          import os
+
+          receipt = json.loads(Path("receipt.json").read_text())
+          output = Path("run/result.json").read_bytes()
+          assert receipt["status"] == "PASS"
+          assert receipt["output_sha256"] == hashlib.sha256(output).hexdigest()
+          assert Path("run/journal/objects", receipt["output_sha256"]).read_bytes() == output
+          assert receipt["recovered_epoch"] > receipt["first_epoch"]
+          for check in ("idempotent_submit", "killed_worker", "stale_completion_rejected",
+                        "cancelled_worker_killed", "cancelled_completion_rejected",
+                        "oversize_rejected", "reopen_and_artifact_readback"):
+              assert receipt[check] is True, check
+          receipt["source_commit"] = os.environ["EXPECTED_HEAD"]
+          receipt["binary_sha256"] = hashlib.sha256(Path("tierworker").read_bytes()).hexdigest()
+          Path("receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          PY
+          cat receipt.json
+      - name: Retain binary, journal, output and execution receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-tier-subprocess-${{ github.sha }}
+          path: ${{ runner.temp }}/tier-evidence
+          if-no-files-found: error
+          retention-days: 14

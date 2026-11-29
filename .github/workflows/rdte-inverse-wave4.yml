@@ -1,0 +1,142 @@
+name: Qualify specialist wave 4 mask runtime, topology and constrained motion
+on:
+  pull_request:
+    branches: [rdte/inverse-wave3-offline-fix-20261129]
+    paths: ['experiments/inverse-wave4/**','.github/workflows/rdte-inverse-wave4.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mask-kit:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 2
+      SAM2_BUILD_CUDA: 0
+      PYTORCH_ENABLE_MPS_FALLBACK: 0
+      SOURCE_DATE_EPOCH: 1727520000
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Stage pinned public inputs and wheel dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/result" "$RUNNER_TEMP/wheels" "$RUNNER_TEMP/sdist"
+          python3 -m venv "$RUNNER_TEMP/staging"
+          python3 -m venv "$RUNNER_TEMP/offline"
+          source "$RUNNER_TEMP/staging/bin/activate"
+          pip install setuptools==80.9.0 wheel==0.45.1
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15312158148/zip > "$RUNNER_TEMP/masks.zip"
+          python - "$RUNNER_TEMP/masks.zip" "$RUNNER_TEMP/result/expected.txt" "$RUNNER_TEMP/sdist" "$RUNNER_TEMP/result/source-build.json" <<'PY'
+          import hashlib,json,sys,zipfile,urllib.request
+          from pathlib import Path
+          p=Path(sys.argv[1]);assert hashlib.sha256(p.read_bytes()).hexdigest()=="45df4bf6f9f1bdedb94588e50b7ec197fd8ca90264bbf368b112c919994ca1df"
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              rows=z.read("environment.txt").decode().splitlines()
+          rows=[r for r in rows if r and not r.startswith(("#","-e "))]
+          assert all("==" in r for r in rows)
+          rows.append("SAM-2==1.0")
+          Path(sys.argv[2]).write_text("\n".join(rows)+"\n")
+          # ANTLR 4.9.3 is distributed as source; verify publisher-declared hash before wheel build.
+          with urllib.request.urlopen("https://pypi.org/pypi/antlr4-python3-runtime/4.9.3/json",timeout=30) as r: d=json.load(r)
+          a=[x for x in d["urls"] if x["packagetype"]=="sdist"];assert len(a)==1
+          a=a[0];assert a["url"].startswith("https://files.pythonhosted.org/")
+          with urllib.request.urlopen(a["url"],timeout=60) as r: data=r.read(5_000_001)
+          assert len(data)<=5_000_000 and hashlib.sha256(data).hexdigest()==a["digests"]["sha256"]
+          Path(sys.argv[3],a["filename"]).write_bytes(data)
+          Path(sys.argv[4]).write_text(json.dumps({"antlr_sdist":a["filename"],"sha256":a["digests"]["sha256"],"sam2_source_commit":"2b90b9f5ceec907a1c18123530e92e794ad901a4","source_date_epoch":1727520000,"wheel_build":"no CUDA extension; locally built wheel hashes measured, not guaranteed reproducible across builders"},indent=2))
+          PY
+          grep -E '^(torch|torchvision)==' "$RUNNER_TEMP/result/expected.txt" > "$RUNNER_TEMP/torch.txt"
+          grep -Ev '^(torch|torchvision|SAM-2|antlr4-python3-runtime)==' "$RUNNER_TEMP/result/expected.txt" > "$RUNNER_TEMP/pypi.txt"
+          pip download --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu -d "$RUNNER_TEMP/wheels" -r "$RUNNER_TEMP/torch.txt"
+          pip download --no-deps --only-binary=:all: --index-url https://pypi.org/simple -d "$RUNNER_TEMP/wheels" -r "$RUNNER_TEMP/pypi.txt"
+          pip wheel --no-deps --no-build-isolation --no-index -w "$RUNNER_TEMP/wheels" "$RUNNER_TEMP"/sdist/*.tar.gz
+          git init "$RUNNER_TEMP/sam2-source"
+          git -C "$RUNNER_TEMP/sam2-source" fetch --depth 1 https://github.com/facebookresearch/sam2.git 2b90b9f5ceec907a1c18123530e92e794ad901a4
+          git -C "$RUNNER_TEMP/sam2-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/sam2-source" rev-parse HEAD)" = 2b90b9f5ceec907a1c18123530e92e794ad901a4
+          cp "$RUNNER_TEMP/sam2-source/LICENSE" "$RUNNER_TEMP/result/SAM2-LICENSE.txt"
+          pip wheel --no-deps --no-build-isolation --no-index -w "$RUNNER_TEMP/wheels" "$RUNNER_TEMP/sam2-source"
+          curl -fL --retry 2 --max-time 120 https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_tiny.pt -o "$RUNNER_TEMP/model.pt"
+      - name: Exact cache verification and fresh offline inference
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/staging/bin/activate"
+          python experiments/inverse-wave4/sam_kit.py qualify "$RUNNER_TEMP/model.pt" "$RUNNER_TEMP/masks.zip" "$RUNNER_TEMP/result" --wheels "$RUNNER_TEMP/wheels" --expected "$RUNNER_TEMP/result/expected.txt" --offline-python "$RUNNER_TEMP/offline/bin/python"
+          mkdir -p "$RUNNER_TEMP/result/recipe/experiments/inverse-wave4" "$RUNNER_TEMP/result/recipe/experiments/inverse-wave3"
+          cp experiments/inverse-wave4/sam_kit.py "$RUNNER_TEMP/result/recipe/experiments/inverse-wave4/"
+          cp experiments/inverse-wave3/offline_kit.py "$RUNNER_TEMP/result/recipe/experiments/inverse-wave3/"
+          cp .github/workflows/rdte-inverse-wave4.yml "$RUNNER_TEMP/result/recipe/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-wave4-mask-kit
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error
+  topology:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 2
+      HF_HUB_OFFLINE: 1
+      TRANSFORMERS_OFFLINE: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Oriented torus and sleeve recovery from calibrated views
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/result" "$RUNNER_TEMP/model"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy==2.2.6 scipy==1.15.3 Pillow==11.2.1 trimesh==4.6.8 transformers==4.53.3 safetensors==0.5.3 opencv-python-headless==4.12.0.88 scikit-image==0.25.2
+          for f in model.safetensors config.json preprocessor_config.json README.md; do
+            curl -fL --retry 2 --max-time 120 "https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf/resolve/5426e4f0f36572d16453bbda7a8389317b1bef99/$f" -o "$RUNNER_TEMP/model/$f"
+          done
+          pip freeze > "$RUNNER_TEMP/result/environment.txt"
+          python experiments/inverse-wave4/topology.py "$RUNNER_TEMP/model" "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-wave4-topology
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error
+  constrained-motion:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Constrained motion and gap-conditioned error envelopes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/result"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install numpy==2.2.6 scipy==1.15.3 Pillow==11.2.1 opencv-python-headless==4.12.0.88 trimesh==4.6.8 imageio-ffmpeg==0.6.0
+          pip freeze > "$RUNNER_TEMP/result/environment.txt"
+          python experiments/inverse-wave4/constrained.py "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: specialist-wave4-motion
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error

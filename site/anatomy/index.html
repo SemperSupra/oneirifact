@@ -20,8 +20,7 @@
 <header id="human-header"><a href="../">Oneirifact</a><label for="theme">Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></header>
 <main>
 <h1>Anatomy Explorer</h1>
-<details class="help-explain" data-help-key="anatomy-about" data-help-for="anatomy"><summary>About the anatomical references</summary><p class="intro">Explore source anatomical reference models and reconstruction evidence without an installation or account. These are incomplete reference meshes rather than individualized or clinically validated anatomy.</p></details>
-<p class="notice">Research preview: incomplete donor anatomy, not a medical tool or a native articulated Oneirifact model. Browser display meshes may be simplified; original source identities and evidence are preserved.</p>
+<p class="notice">Research preview: incomplete reference anatomy, not a medical tool. Display geometry is simplified; source and qualification records remain available.</p>
 <nav aria-label="Explorer views"><button id="explore-tab" aria-pressed="true">3D explorer</button><button id="evidence-tab" aria-pressed="false">Qualification evidence</button></nav>
 <div class="panel-workspace-bar" data-viewer-panels="anatomy" data-layout-id="anatomy-layout" role="group" aria-label="Anatomy viewing layout and help">
 <button type="button" data-panel="controls" data-panel-label="structures" aria-expanded="true" aria-controls="anatomy-structures">Hide structures</button>
@@ -48,6 +47,7 @@
 <details open id="inventory-panel"><summary>Named anatomical structures</summary><label for="search">Search this layer</label><input id="search" type="search" placeholder="e.g. femur, heart, FMA"><p id="count" class="muted"></p><ul id="inventory"></ul><button id="more" hidden>Show more</button></details>
 </section></div>
 </section>
+<details class="help-explain" data-help-key="anatomy-about" data-help-for="anatomy"><summary>About the anatomical references</summary><p class="intro">Explore source anatomical reference models and reconstruction evidence without an installation or account. These are incomplete reference meshes rather than individualized or clinically validated anatomy.</p></details>
 <section id="evidence" hidden aria-label="Qualification evidence"><h2>Registration and identity evidence</h2><p>Held-out centres are not surface or joint qualification. Candidate labels are not admitted anatomy.</p><div id="evidence-content" role="status">Select this tab to load the qualification receipts.</div></section>
 <noscript>The interactive browser requires JavaScript. The gallery's rendered images are available on the main Oneirifact page.</noscript>
 </main>

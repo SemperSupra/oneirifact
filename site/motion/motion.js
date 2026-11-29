@@ -1,4 +1,5 @@
 import {createAnatomyControls} from './motion-anatomy-ui.js';
+import {motionRouteQuery} from './motion-route.js';
 import {createDetailUI} from './motion-detail-ui.js';
 import {createMorphologyUI} from './motion-morphology-ui.js';
 import {createActivityUI} from './motion-activity-ui.js';
@@ -31,7 +32,7 @@ function clipDetails(){const c=state.clip,p=state.selected;for(const button of $
   $('poster').src=url(p,c.poster||p.assets.poster);$('poster').alt=p.title+' — '+c.title+', actual Blender render';$('video').poster=$('poster').src;$('video').removeAttribute('src');$('video').load();$('show-video').disabled=!c.preview;$('load-3d').disabled=false;state.time=0;timing();
   if(state.renderer){if(!updatePose())return;const r=state.renderer;if(r.frameScope==='face'&&Number.isInteger(r.faceSkinIndex))r.frameFace(r.faceSkinIndex);else r.frame()}
   if(state.mode==='3d'&&state.renderer){showMode('3d');status('Ready. All '+p.model_inventory.maximum_positive_influences+' source influences are preserved. Choose Play to start.')}else{showMode('poster');status(c.preview?'Choose Watch preview for the rendered sequence, or load the source model.':'This clip has a still and a named source animation. No rendered video is available here.')}
-  const q=new URLSearchParams({package:p.id,clip:c.id});history.replaceState(null,'','?'+q.toString());
+  history.replaceState(null,'',motionRouteQuery(p.id,c.id,location.search));
   document.dispatchEvent(new CustomEvent('oneirifact-clip-changed'));
 }
 function selectClip(id){const c=state.selected.clips.find(x=>x.id===id);if(!c)return;stop();state.clip=c;clipDetails()}

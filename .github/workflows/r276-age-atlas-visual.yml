@@ -1,0 +1,83 @@
+name: R276 age anatomy actual moving source review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r276-age-anatomy/**'
+      - '.github/workflows/r276-age-atlas-visual.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/r276-age-anatomy/**'
+      - '.github/workflows/r276-age-atlas-visual.yml'
+permissions:
+  contents: read
+jobs:
+  original-moving-atlas:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        sex: [male, female]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify public origin and syntax
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          node --check experiments/r276-age-anatomy/render.mjs
+          node --check experiments/r275-age-anatomy/qualify.mjs
+      - name: Restore original pinned morphology motion and anatomy sources
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/r276-source" --download
+      - name: Generate and independently replay original age-by-atlas GLBs
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/r276-${{ matrix.sex }}"
+          node experiments/r275-age-anatomy/qualify.mjs site "$target" "${{ matrix.sex }}-adult"
+          node experiments/r276-age-anatomy/render.mjs "$target" "${{ matrix.sex }}"
+      - name: Produce real Chromium screenshots and verify source bytes
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/r276-${{ matrix.sex }}"
+          browser="$(command -v google-chrome || command -v chromium || true)"
+          test -n "$browser" || { echo "REAL_CHROMIUM_UNAVAILABLE"; exit 7; }
+          for svg in "$target"/*.svg; do
+            png="$(dirname "$svg")/$(basename "$svg" .svg).png"
+            "$browser" --headless --no-sandbox --disable-dev-shm-usage --disable-background-networking --disable-gpu --hide-scrollbars --window-size=1180,1190 --screenshot="$png" "file://$svg" > "$target/browser.log" 2>&1 || { cat "$target/browser.log"; exit 8; }
+          done
+          python3 - "$target" <<'PY'
+          import hashlib,json,pathlib,struct,sys
+          root=pathlib.Path(sys.argv[1])
+          rec=json.loads((root/'r276-visual-receipt.json').read_text())
+          assert len(rec['images'])==2
+          images=[]
+          for row in rec['images']:
+              glb=root/row['glb']; svg=root/row['svg']; png=svg.with_suffix('.png')
+              assert hashlib.sha256(glb.read_bytes()).hexdigest()==row['glb_sha256']
+              assert hashlib.sha256(svg.read_bytes()).hexdigest()==row['svg_sha256']
+              raw=png.read_bytes()
+              assert raw.startswith(b'\x89PNG\r\n\x1a\n')
+              width,height=struct.unpack('>II',raw[16:24])
+              assert width>=1000 and height>=900
+              images.append(dict(svg=svg.name,png=png.name,width=width,height=height,png_bytes=len(raw),png_sha256=hashlib.sha256(raw).hexdigest()))
+          (root/'r276-browser-receipt.json').write_text(json.dumps(dict(browser='real Ubuntu Chromium',screenshots=images),indent=2)+'\n')
+          print('R276_CHROMIUM_SCREENSHOT_PASS',images)
+          PY
+      - name: Preserve actual GLB SVG PNG and failure reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r276-age-atlas-${{ matrix.sex }}
+          path: ${{ runner.temp }}/r276-${{ matrix.sex }}/**
+          retention-days: 30
+          if-no-files-found: warn

@@ -40,6 +40,16 @@ jobs:
           node --check tests/smoke_anatomy_coverage.mjs
       - name: Test real exact source taxonomy and negative controls
         run: node --test tests/test_anatomy_coverage.mjs tests/test_r272_age_organ_coverage.mjs
+      - name: Verify Chromium early-exit is diagnosed and remains fail-closed
+        run: |
+          set -euo pipefail
+          printf "%s\n" "#!/bin/sh" "echo R276_CHROMIUM_EXIT_NEGATIVE >&2" "exit 73" > "$RUNNER_TEMP/r268-fake-chromium"
+          chmod 700 "$RUNNER_TEMP/r268-fake-chromium"
+          if ONEIRIFACT_CHROMIUM="$RUNNER_TEMP/r268-fake-chromium" node tests/smoke_anatomy_coverage.mjs "$RUNNER_TEMP/r268-negative" > "$RUNNER_TEMP/r268-coverage-negative.log" 2>&1; then
+            echo "INVALID_NEGATIVE_CONTROL: browser exited 73 but test accepted"; exit 1
+          fi
+          grep -F "R276_CHROMIUM_EXIT_NEGATIVE" "$RUNNER_TEMP/r268-coverage-negative.log"
+          grep -F '"code":73' "$RUNNER_TEMP/r268-coverage-negative.log"
       - name: Render desktop and mobile coverage evidence with real Chromium
         run: node tests/smoke_anatomy_coverage.mjs "$RUNNER_TEMP/r268-anatomy-coverage"
       - name: Retain actual screenshots and source-bound receipt
@@ -47,6 +57,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
         with:
           name: r268-anatomy-coverage-actual-browser
-          path: ${{ runner.temp }}/r268-anatomy-coverage/**
+          path: |
+            ${{ runner.temp }}/r268-anatomy-coverage/**
+            ${{ runner.temp }}/r268-coverage-negative.log
           if-no-files-found: warn
           retention-days: 30

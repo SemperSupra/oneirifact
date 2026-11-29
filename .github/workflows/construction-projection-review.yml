@@ -87,7 +87,8 @@ jobs:
               raw=(p/view['file']).read_bytes()
               assert b'<polygon ' in raw and b'NOT physical fit' in raw
               assert hashlib.sha256(raw).hexdigest()==view['sha256'] and len(raw)==view['bytes']
-              assert view['drawn_faces'] >= 300
+              assert view['drawn_faces'] >= 22000
+              assert view['sampled_faces_by_instance'] == view['native_part_faces_by_instance']
           print('SOURCE_PINNED_REAL_STL_THREE_IMAGE_READBACK_PASS')
           PY
 

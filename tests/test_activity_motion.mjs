@@ -9,7 +9,7 @@ const directory=process.argv[2]||'site/motion/data',output=process.argv[3],hash=
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),length=a=>Math.hypot(...a),joint=(m,skin,name)=>{const node=m.skins[skin].joints.find(n=>m.doc.nodes[n].name.split('__').at(-1)===name);assert(node!==undefined);return Array.from(m.worlds[node].subarray(12,15))};
 function handPlaneExtent(m,skin,side,plane){const names=new Set(m.skins[skin].joints.map((n,j)=>({name:m.doc.nodes[n].name.split('__').at(-1),j})).filter(x=>(x.name==='wrist.'+side||/^(finger|metacarpal)/.test(x.name))&&x.name.endsWith('.'+side)).map(x=>x.j));let maximum=-Infinity;for(let mi=0;mi<m.meshes.length;mi++){const mesh=m.meshes[mi];if(mesh.skin!==skin)continue;const v=m.vertices(mi);for(let i=0;i<mesh.count;i++){let weight=0;for(let set=0;set<mesh.weightSets;set++)for(let k=0;k<4;k++)if(names.has(mesh.joints[set][i*4+k]))weight+=mesh.weights[set][i*4+k];if(weight>.5)maximum=Math.max(maximum,dot(sub(Array.from(v.subarray(3*i,3*i+3)),plane.point),plane.normal))}}return maximum}
 const sourceTracks=m=>m.animations.map(a=>({name:a.name,duration:a.duration,tracks:a.tracks.map(t=>({node:t.node,path:t.path,times:hash(t.times),values:hash(t.values)}))}));
-assert.equal(new Set(ACTIVITY_CATALOG.map(a=>a.id)).size,13);
+assert.equal(new Set(ACTIVITY_CATALOG.map(a=>a.id)).size,21);
 const failedRaw=await readMotionFixture(directory,'r255-push-up-v2'),failed=new MotionModel(failedRaw),baseline=[];for(const time of [0,1,2,3,4]){failed.pose('push_up',time);const frames=activityHandFrames(failed);assert(frames.L.palmNormal[1]>.99&&frames.R.palmNormal[1]>.99,'The immutable original demonstrates the palm-up failure');baseline.push({time_s:time,left_normal:frames.L.palmNormal,right_normal:frames.R.palmNormal})}rows.push({fixture:'r255-push-up-v2',sha256:hash(new Uint8Array(failedRaw)),status:'EXPECTED_FAIL_PALM_ORIENTATION',samples:baseline});
 for(const fixture of ['r245-male185flat','r245-female155flat']){
  const raw=await readMotionFixture(directory,fixture),m=new MotionModel(raw),bufferHash=hash(new Uint8Array(raw)),source=sourceTracks(m),original=m.animations.length;
@@ -19,6 +19,12 @@ for(const fixture of ['r245-male185flat','r245-female155flat']){
  assert.throws(()=>compileActivityClip(m,'pushup-palms',{duration:NaN}),/budget/);
  assert.throws(()=>compileActivityClip(m,'pushup-palms',{actorIndices:[0,0]}),/participant/);
  assert.throws(()=>compileActivityClip(m,'pushup-palms',{undocumented:true}),/Unknown activity option/);
+ assert.throws(()=>compileActivityClip(m,'pushup-palms',{forearmTwistShare:.95}),/Invalid forearm twist fraction/);
+ assert.throws(()=>compileActivityClip(m,'pushup-palms',{supportElbowPole:{lateral:-1,vertical:.45,anterior:.23}}),/Invalid support elbow pole/);
+ assert.throws(()=>compileActivityClip(m,'pushup-palms',{supportElbowPole:{lateral:.16,vertical:.45,anterior:.23,extra:1}}),/Invalid support elbow pole/);
+ const secondaryWitness=sampleActivityIntent(m,'gait-walk',1).actors[0].secondary;
+ assert.equal(secondaryWitness.schema,'oneirifact.secondary-motion-intent/v1');
+ assert.equal(secondaryWitness.physical_status,'NOT_SIMULATED');
  for(const entry of ACTIVITY_CATALOG.filter(a=>a.participants===1)){
    const result=appendActivityClip(m,entry.id,{fps:12}),clip=result.animation;let minY=Infinity,maxHandNormalError=0,geometrySamples=0;
    assert(result.receipt.target_evaluation.max_target_residual_m<1e-6,'Actual two-segment endpoint must reach the current-morphology target');
@@ -41,7 +47,7 @@ for(const fixture of ['r245-male185flat','r245-female155flat']){
  }
  assert.deepEqual(sourceTracks(m).slice(0,original),source,'No source clip edits');assert.equal(hash(new Uint8Array(raw)),bufferHash,'No source byte edits');assert.equal(m.maximumInfluences,9);assert.equal(m.maximumWeightSets,3);
  // Round-trip the actual generated animation tracks and all nine influences.
- const packed=serializeMotionGLB(m),reloaded=new MotionModel(packed.buffer);assert.equal(Object.keys(reloaded.doc.extras.oneirifact_activity_studies).length,8);let maxError=0;
+ const packed=serializeMotionGLB(m),reloaded=new MotionModel(packed.buffer);assert.equal(Object.keys(reloaded.doc.extras.oneirifact_activity_studies).length,16);let maxError=0;
  for(const id of ['pushup-palms','swim-front-crawl','swim-breaststroke'])for(const t of [.125,1.375,3.875]){m.pose('r260:'+id,t);reloaded.pose('r260:'+id,t);const a=m.vertices(0),b=reloaded.vertices(0);for(let i=0;i<a.length;i++)maxError=Math.max(maxError,Math.abs(a[i]-b[i]));}
  assert(maxError<2e-6,'Generated GLB replay mismatch');rows.push({fixture,export_bytes:packed.byteLength,export_sha256:hash(packed),max_roundtrip_coordinate_error_m:maxError});
 }
@@ -58,5 +64,5 @@ for(const entry of ACTIVITY_CATALOG.filter(a=>a.participants===2)){
 assert.deepEqual(sourceTracks(paired).slice(0,count),source);
 const existing=paired.animations.length;appendActivityClip(paired,'partner-high-five',{fps:12});assert.equal(paired.animations.length,existing,'Repeated selection replaces its own generated clip');
 assert.throws(()=>sampleActivityIntent(paired,'partner-high-five',-1),/outside/);
-const receipt={schema:'oneirifact.activity-motion-tests/v1',status:'PASS_BOUNDED_AUTHORED_KINEMATICS',studies:13,rows,source_clips_and_buffers_preserved:true,full_source_influences:9,negative_tests:7,qualification_scope:'Named endpoint, palm-frame, sampled full-skin floor, deterministic loop/seek and GLB replay tests. No continuous collision, physical support, biological fitness or stroke-technique acceptance.'};
+const receipt={schema:'oneirifact.activity-motion-tests/v1',status:'PASS_BOUNDED_AUTHORED_KINEMATICS',studies:21,rows,source_clips_and_buffers_preserved:true,full_source_influences:9,negative_tests:7,qualification_scope:'Named endpoint, palm-frame, sampled full-skin floor, deterministic loop/seek and GLB replay tests. No continuous collision, physical support, biological fitness or stroke-technique acceptance.'};
 if(output)await fs.writeFile(output,JSON.stringify(receipt,null,2)+'\n');console.log(JSON.stringify(receipt,null,2));

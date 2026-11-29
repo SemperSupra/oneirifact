@@ -1,0 +1,142 @@
+name: Qualify original all-tier contracts
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-matrix/**'
+      - '.github/workflows/qualify-tier-matrix.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/tier-matrix/**'
+      - '.github/workflows/qualify-tier-matrix.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: all-tier-source-free-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: experiments/tier-matrix
+    steps:
+      - name: Checkout admitted original public source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Setup pinned Go toolchain
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Verify exact head and run native source-free tests
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          go version
+          go vet ./...
+          go test -count=2 ./...
+          go run ./cmd/tierprobe > "$RUNNER_TEMP/all-tier-native.json"
+          python3 - "$RUNNER_TEMP/all-tier-native.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as fh:
+              receipt = json.load(fh)
+          assert receipt['scope'] == 'SYNTHETIC_ONLY_NOT_PRODUCT_OR_HIL'
+          assert set(receipt['tiers']) == {'WEB_FREE','MOBILE_ENHANCED','STUDIO_FULL','COMPUTE_OPTIONAL','local_plan','remote_without_consent'}
+          assert receipt['tiers']['COMPUTE_OPTIONAL']['project_state'] == 'READ_ONLY'
+          assert receipt['tiers']['remote_without_consent']['state'] == 'REJECTED'
+          assert all(receipt['tiers'][k]['source_roundtrip_equal'] for k in ('WEB_FREE','MOBILE_ENHANCED','STUDIO_FULL','COMPUTE_OPTIONAL'))
+          PY
+      - name: Linux race verification
+        if: matrix.os == 'ubuntu-24.04'
+        env:
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: go test -race -count=2 ./...
+      - name: Retain native host result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: all-tier-native-${{ matrix.os }}
+          path: ${{ runner.temp }}/all-tier-native.json
+          retention-days: 14
+          if-no-files-found: warn
+
+  cross-build:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: experiments/tier-matrix
+    steps:
+      - name: Checkout exact public source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Setup pinned Go toolchain
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Build all source-free targets and verify native/WASM exact output
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          CGO_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p "$RUNNER_TEMP/tier-build"
+          for target in 'linux amd64' 'linux arm64' 'windows amd64' 'darwin arm64' 'android arm64' 'js wasm'; do
+            read -r goos goarch <<< "$target"
+            suffix=''
+            case "$goos" in windows) suffix='.exe';;js) suffix='.wasm';;esac
+            GOOS="$goos" GOARCH="$goarch" go build -trimpath \
+              -o "$RUNNER_TEMP/tier-build/tierprobe_${goos}_${goarch}${suffix}" ./cmd/tierprobe
+          done
+          "$RUNNER_TEMP/tier-build/tierprobe_linux_amd64" > "$RUNNER_TEMP/tier-build/native.json"
+          node "$(go env GOROOT)/misc/wasm/wasm_exec_node.js" \
+            "$RUNNER_TEMP/tier-build/tierprobe_js_wasm.wasm" > "$RUNNER_TEMP/tier-build/wasm.json"
+          cmp "$RUNNER_TEMP/tier-build/native.json" "$RUNNER_TEMP/tier-build/wasm.json"
+          (cd "$RUNNER_TEMP/tier-build" && sha256sum tierprobe_* native.json wasm.json > SHA256SUMS)
+          { go version; node --version; echo "commit=$EXPECTED_HEAD"; } > "$RUNNER_TEMP/tier-build/toolchain.txt"
+      - name: Retain exact original output and compiled probes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: all-tier-cross-build
+          path: ${{ runner.temp }}/tier-build
+          retention-days: 14
+          if-no-files-found: warn

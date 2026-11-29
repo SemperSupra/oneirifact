@@ -1,0 +1,40 @@
+name: R271 actual motion contact evidence review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/motion/contact-stress*'
+      - 'tests/*r271_contact_review.mjs'
+      - '.github/workflows/r271-contact-review.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/motion/contact-stress*'
+      - 'tests/*r271_contact_review.mjs'
+      - '.github/workflows/r271-contact-review.yml'
+permissions:
+  contents: read
+jobs:
+  source-review:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          persist-credentials: false
+      - name: Verify original source-bound data and reject forged evidence
+        run: |
+          test "${{ github.event.repository.private }}" = "false"
+          node --check site/motion/contact-stress.mjs
+          node --test tests/test_r271_contact_review.mjs
+      - name: Produce actual Chromium desktop and mobile screenshots
+        run: node tests/smoke_r271_contact_review.mjs "$RUNNER_TEMP/r271-review"
+      - name: Preserve screenshots and source-bound receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r271-contact-review-chromium
+          path: ${{ runner.temp }}/r271-review/**
+          retention-days: 30
+          if-no-files-found: warn

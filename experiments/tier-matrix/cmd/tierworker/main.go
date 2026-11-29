@@ -38,11 +38,6 @@ func checked[T any](value T, err error) T {
 	return value
 }
 
-type source struct {
-	Name    string `json:"name"`
-	Samples []int  `json:"samples"`
-}
-
 type result struct {
 	SourceSHA256 string `json:"source_sha256"`
 	Count        int    `json:"count"`
@@ -54,17 +49,36 @@ const defaultSource = `{"name":"original public work sample","samples":[4,7,-2,1
 func summarizeInput(data []byte) result {
 	require(len(data) <= maxSourceBytes, "source exceeds bound")
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	var input source
-	if err := decoder.Decode(&input); err != nil {
+	require(checked(decoder.Token()) == json.Delim('{'), "source must be an object")
+	fields := make(map[string]json.RawMessage, 2)
+	for decoder.More() {
+		key, ok := checked(decoder.Token()).(string)
+		require(ok && (key == "name" || key == "samples"), "unknown source field")
+		_, exists := fields[key]
+		require(!exists, "duplicate source field")
+		var raw json.RawMessage
+		if err := decoder.Decode(&raw); err != nil {
+			panic(err)
+		}
+		fields[key] = raw
+	}
+	require(checked(decoder.Token()) == json.Delim('}'), "unterminated source object")
+	require(decoder.Decode(new(any)) == io.EOF, "trailing source content")
+	require(len(fields) == 2, "missing source field")
+	var name string
+	if err := json.Unmarshal(fields["name"], &name); err != nil {
 		panic(err)
 	}
-	require(decoder.Decode(new(any)) == io.EOF, "trailing source content")
-	require(strings.TrimSpace(input.Name) != "" && len(input.Samples) > 0 && len(input.Samples) <= 64, "invalid source")
-	output := result{SourceSHA256: sha(data), Count: len(input.Samples)}
-	for _, sample := range input.Samples {
-		require(sample >= -1000 && sample <= 1000, "sample exceeds bound")
-		output.Sum += sample
+	var samples []*int
+	if err := json.Unmarshal(fields["samples"], &samples); err != nil {
+		panic(err)
+	}
+	require(strings.TrimSpace(name) != "" && len(samples) > 0 && len(samples) <= 64, "invalid source")
+	output := result{SourceSHA256: sha(data), Count: len(samples)}
+	for _, sample := range samples {
+		require(sample != nil, "sample must be an integer")
+		require(*sample >= -1000 && *sample <= 1000, "sample exceeds bound")
+		output.Sum += *sample
 	}
 	return output
 }

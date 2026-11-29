@@ -2,6 +2,7 @@
  * remain with Motion Studio. No network, privileged filesystem or MCP actions.
  * Accessible manual-activation tabs follow WAI-ARIA APG keyboard semantics.
  */
+import {createViewerExperience} from './viewer-experience.js';
 export const WORKSPACE_PANES=Object.freeze([
  Object.freeze({key:'activity',label:'Activity',selector:'.activity-lab'}),
  Object.freeze({key:'score',label:'MotionScore',selector:'.motion-score-panel'}),
@@ -27,8 +28,8 @@ export function initializeAdaptiveWorkspace({doc=globalThis.document,win=globalT
  const panels=WORKSPACE_PANES.map(spec=>{const panel=studio.querySelector(spec.selector);if(!panel)throw Error('Missing inspector: '+spec.key);return {...spec,panel}});
  const tabs=new Map();const container=doc.getElementById('tool-column');
  if(!container||panels.some(({panel})=>panel.parentElement!==container))throw Error('Inspector panes must retain original ownership');
- let active='activity',focused=false;
- function snapshot(){return Object.freeze({schema:'oneirifact.workspace-ui/v1',activePane:active,focusViewer:focused,viewportClass:doc.documentElement.dataset.workspaceMode,cssWidth:doc.documentElement.clientWidth,cssHeight:win.innerHeight,panelKeys:WORKSPACE_PANES.map(p=>p.key),source:'PRESENTATION_ONLY',runtimeTier:'WEB_RESEARCH_PWA'});}
+ let active='activity',focused=false,experience=null;
+ function snapshot(){return Object.freeze({schema:'oneirifact.workspace-ui/v1',activePane:active,focusViewer:focused,viewportClass:doc.documentElement.dataset.workspaceMode,cssWidth:doc.documentElement.clientWidth,cssHeight:win.innerHeight,panelKeys:WORKSPACE_PANES.map(p=>p.key),source:'PRESENTATION_ONLY',runtimeTier:'WEB_RESEARCH_PWA',...(experience?.getState()||{})});}
  function activate(key,{persist=true}={}){
   const selected=panels.find(p=>p.key===key);if(!selected)throw Error('Unsupported workspace pane: '+key);
   // Returning to a tab never rebuilds the model, changes source assets, camera
@@ -41,6 +42,7 @@ export function initializeAdaptiveWorkspace({doc=globalThis.document,win=globalT
    tab.setAttribute('aria-selected',String(current));tab.tabIndex=current?0:-1;
   }
   if(persist)try{storage?.setItem(WORKSPACE_STORAGE_KEY,key);}catch{}
+  experience?.onPaneChange();
   return snapshot();
  }
  function setFocus(enabled){
@@ -49,6 +51,7 @@ export function initializeAdaptiveWorkspace({doc=globalThis.document,win=globalT
   focused=enabled;studio.classList.toggle('viewer-focused',enabled);
   focus.setAttribute('aria-pressed',String(enabled));focus.textContent=enabled?'Restore workspace':'Focus viewer';
   focus.setAttribute('aria-label',enabled?'Restore motion tools and movement browser':'Maximize motion viewer');
+  experience?.onFocusChange();
   return snapshot();
  }
  function updateViewport(){
@@ -88,7 +91,8 @@ export function initializeAdaptiveWorkspace({doc=globalThis.document,win=globalT
  let saved=null;try{saved=storage?.getItem(WORKSPACE_STORAGE_KEY)}catch{}
  activate(WORKSPACE_PANES.some(p=>p.key===saved)?saved:'activity',{persist:false});
  followHash();
- const api=Object.freeze({getState:snapshot,activatePane:(key)=>activate(key),setFocus,refreshViewport:updateViewport,capabilities:()=>Object.freeze({presentation:'VIEWPORT_ADAPTIVE',selectedModel:'MOTION_STUDIO_OWNER',sourceAndExport:'UNCHANGED',threeD:'ON_DEMAND',nativeDesktop:'NOT_IMPLEMENTED_HERE',cliApiMcpParity:'ROADMAP'})});
+ experience=createViewerExperience({doc,win,storage,studio,activePane:()=>active,setFocus,activatePane:(key)=>activate(key),isFocused:()=>focused});
+ const api=Object.freeze({getState:snapshot,activatePane:(key)=>activate(key),setFocus,refreshViewport:updateViewport,...experience.api,capabilities:()=>Object.freeze({presentation:'VIEWPORT_ADAPTIVE',selectedModel:'MOTION_STUDIO_OWNER',sourceAndExport:'UNCHANGED',threeD:'ON_DEMAND',nativeDesktop:'NOT_IMPLEMENTED_HERE',cliApiMcpParity:'ROADMAP',panelVisibility:'PRESENTATION_ONLY',helpMode:'PROGRESSIVE_DISCLOSURE'})});
  Object.defineProperty(win,'oneirifactWorkspace',{configurable:true,enumerable:false,value:api});
  return api;
 }

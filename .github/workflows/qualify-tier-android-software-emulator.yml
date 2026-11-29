@@ -32,6 +32,24 @@ jobs:
           out="$RUNNER_TEMP/r289-hil"
           mkdir -p "$out"
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$sdk" && test -d "$sdk"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          fi
+          test -x "$sdkmanager"
+          bindir="$(dirname "$sdkmanager")"
+          printf '%s\n' "$bindir" "$sdk/emulator" "$sdk/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$bindir:$sdk/emulator:$sdk/platform-tools:$PATH"
+          printf 'sdk=%s\nsdkmanager=%s\n' "$sdk" "$sdkmanager" > "$out/sdk-install.txt"
+          if [ ! -x "$sdk/emulator/emulator" ] || [ ! -x "$sdk/platform-tools/adb" ]; then
+            timeout 600 "$sdkmanager" --install emulator platform-tools 2>&1 | tee -a "$out/sdk-install.txt"
+          fi
+          test -x "$sdk/emulator/emulator" && test -x "$sdk/platform-tools/adb"
+          command -v emulator
+          command -v adb
+          command -v avdmanager
           {
             echo "head=$EXPECTED_HEAD"
             echo 'emulation=SOFTWARE_CPU_ONLY'
@@ -46,8 +64,7 @@ jobs:
             echo "accel_check_exit=$status"
             emulator -version
             adb version
-          } > "$out/toolchain.txt" 2>&1
-          cat "$out/toolchain.txt"
+          } 2>&1 | tee "$out/toolchain.txt"
           test -n "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
           python3 -m py_compile experiments/tier-mobile-android/scripts/emulator-hil.py
           sha256sum experiments/tier-mobile-android/scripts/emulator-hil.py > "$out/harness.sha256"

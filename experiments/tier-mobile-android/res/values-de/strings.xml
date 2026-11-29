@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <string name="app_name">Oneirifact Tier-Test</string>
+ <string name="headline">Portabler Quelltext: Android-Studie</string>
+ <string name="open_button">Quelltextdatei öffnen</string>
+ <string name="export_button">Quelltext unverändert exportieren</string>
+ <string name="raw_status">Ungeprüfter Quelltext — kein bearbeitbarer Oneirifact-Graph</string>
+ <string name="file_error">Dateivorgang abgelehnt</string>
+</resources>

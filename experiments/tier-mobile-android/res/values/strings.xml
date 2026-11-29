@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <string name="app_name">Oneirifact Tier Probe</string>
+ <string name="headline">Portable Source: Android Study</string>
+ <string name="open_button">Open raw project</string>
+ <string name="export_button">Export unchanged source</string>
+ <string name="raw_status">Unverified source only — not an editable Oneirifact graph</string>
+ <string name="file_error">Source file operation was rejected</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <string name="app_name">ทดสอบ Oneirifact</string>
+ <string name="headline">ซอร์สแบบพกพา: ทดสอบ Android</string>
+ <string name="open_button">เปิดไฟล์ซอร์ส</string>
+ <string name="export_button">ส่งออกซอร์สเดิม</string>
+ <string name="raw_status">ซอร์สยังไม่ผ่านการตรวจสอบ ไม่ใช่กราฟที่แก้ไขได้</string>
+ <string name="file_error">การดำเนินการไฟล์ถูกปฏิเสธ</string>
+</resources>

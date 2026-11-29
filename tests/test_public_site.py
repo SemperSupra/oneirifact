@@ -30,7 +30,7 @@ class PublicSiteTests(unittest.TestCase):
     def test_static_showcase_only(self):
         names={p.name for p in SITE.iterdir()}
         self.assertTrue({'anatomy','construction','index.html','motion'} <= names)
-        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human'})
+        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human','ux-capabilities.json','guide.html','viewer-panel-controls.js','viewer-panel-controls.css'})
         self.assertTrue((SITE / "index.html").is_file())
         self.assertFalse((SITE / "index.html").is_symlink())
         self.assertIn("Current research review — human models R260 and MotionScore R261", self.parser.text)
@@ -83,6 +83,8 @@ class PublicSiteTests(unittest.TestCase):
             "motion/",
             "motion/?activity=pushup-palms",
             "motion/#motion-language",
+            "ux-capabilities.json",
+            "guide.html",
         } | {f"gallery/{p}{ext}" for p in profiles for ext in (".png",".blend",".glb",".json")} | {f"inspect/{p}.html" for p in profiles} | {"inspect/index.html","inspect/specs.json.html","inspect/pavilion.py.html","inspect/export_gallery.py.html","inspect/bearing.py.html"})
 
 

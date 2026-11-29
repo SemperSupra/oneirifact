@@ -18,12 +18,16 @@ The gallery contains original standalone procedural studies, not private Oneirif
 
 ## Run the project showcase locally
 
-From a checkout of this repository, with Python 3.12 or newer, first restore the human assets with the commands below. Reproduce the gallery above for its rendered previews and matching source files. Then run:
+From a fresh checkout, with Python 3.12 or newer and curl, first restore the human assets with the commands below and reproduce the gallery above. Build the static inspector and restore the pinned construction assets before running the checks:
 
 ```sh
+python3 gallery/build_inspector.py
+python3 gallery/restore_construction_release.py
 python3 -m unittest discover -s tests -v
 python3 -m http.server 8000 --directory site
 ```
+
+The inspector builder creates `site/inspect`, which must not already exist, and supplies both the gallery's artifact pages and the pinned Model Viewer dependency used by Anatomy Explorer. Construction assets are required by the complete unit-test suite as well as the construction page; their restore command uses the public release pinned in `gallery/construction-release-lock.json`.
 
 Open http://localhost:8000/ in a browser. To exercise a real browser against a disposable local HTTP server, install Chromium or Google Chrome and run `python3 tests/smoke_site.py`. The smoke check exits nonzero if no supported browser is installed.
 

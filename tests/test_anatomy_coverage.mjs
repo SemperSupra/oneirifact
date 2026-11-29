@@ -22,6 +22,9 @@ test("source-qualified gap notes cannot be mistaken for source row counts",()=>{
   assert.equal(audit.rows.find(r=>r.system==="muscular").female,22);
   assert.equal(filterCoverage(audit.rows,{query:"lymphatic"}).length,1);
   assert.equal(filterCoverage(audit.rows,{query:"thyroid"}).length,1);
+  const reproductive=audit.rows.find(r=>r.system==="reproductive");
+  assert(reproductive.notes.some(n=>n.reference==="female"&&n.area==="external_reproductive"&&n.status==="NO_SEPARATELY_NAMED_COMPONENT_FOUND"));
+  assert(reproductive.notes.some(n=>n.reference==="male"&&n.area==="mammary"));
   assert(filterCoverage(audit.rows,{gapsOnly:true}).length>=2);
 });
 test("unreviewed source drift fails closed",()=>{

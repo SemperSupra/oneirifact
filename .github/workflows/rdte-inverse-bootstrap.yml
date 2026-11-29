@@ -1,0 +1,41 @@
+name: Qualify repetition-aware bootstrap scenes
+on:
+  pull_request:
+    branches: [rdte/inverse-preprocess-video-fix-20261129]
+    paths: ['experiments/inverse-bootstrap/**','.github/workflows/rdte-inverse-bootstrap.yml']
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        scene: [cake, furniture, fixtures, foliage]
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Recover shared scene definitions and exercise editing
+        env:
+          SCENE: ${{ matrix.scene }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install numpy==2.2.6 scipy==1.15.3 scikit-image==0.25.2 Pillow==11.2.1 trimesh==4.6.8 playwright==1.51.0
+          python experiments/inverse-bootstrap/repetition.py "$SCENE" "$RUNNER_TEMP/result"
+          python experiments/inverse-bootstrap/browser_test.py "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: inverse-bootstrap-${{ matrix.scene }}
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error

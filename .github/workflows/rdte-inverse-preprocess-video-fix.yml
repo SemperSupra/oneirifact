@@ -1,0 +1,50 @@
+name: Qualify temporal export correction
+on:
+  pull_request:
+    branches: [rdte/inverse-preprocess-20261129]
+    paths: ['experiments/inverse-preprocess/**','.github/workflows/rdte-inverse-preprocess-video-fix.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preprocessing:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        lane: [video]
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Acquire pinned public R200-derived geometry evidence
+        if: matrix.lane == 'geometry'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/inputs"
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15306352066/zip > "$RUNNER_TEMP/inputs/15306352066.zip"
+      - name: Execute independent preprocessing ablation
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/result"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install numpy==2.2.6 scipy==1.15.3 scikit-image==0.25.2 Pillow==11.2.1 trimesh==4.6.8 opencv-python-headless==4.11.0.86 imageio-ffmpeg==0.6.0
+          python "experiments/inverse-preprocess/$LANE.py" "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: inverse-preprocess-${{ matrix.lane }}
+          path: ${{ runner.temp }}/result
+          retention-days: 30
+          if-no-files-found: error

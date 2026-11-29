@@ -3,10 +3,13 @@
  * helper-coordinate access and an explicitly held kinematic motion binding.
  * It does not infer anatomical configuration from appearance or presentation.
  */
-import {keys,bounds,preset,transition,validateDesign,validateShape} from '../morph/core.mjs';
+import {keys,bounds,preset,transition as adultTransition,validateDesign,validateShape} from '../morph/core.mjs';
 import {MotionModel,IDENTITY,multiply,trs} from '../motion/motion-runtime.js';
+import {validateLifeStageDesign,validateLifeStageShape,evaluateLifeStageRaw,createLifeStageDesign,loadLifeStageBasis,lifeStageDesignReceipt} from './life-stages.js';
+const LIFESPAN_DESIGN_SCHEMA='oneirifact.shared-human-design/v2',LIFESPAN_SHAPE_SCHEMA='oneirifact.shared-human-morphology/v2';
 
-export {keys,bounds,preset,transition};
+export {keys,bounds,preset};
+export {LIFE_STAGES,LIFE_STAGE_BOUNDS,FUNCTIONAL_CAPABILITIES,lifeStageForAge,lifeStageDesignReceipt,loadLifeStageBasis} from './life-stages.js';
 export const DESIGN_STORAGE_KEY='oneirifact-human-design-v1';
 export const PARAMETRIC_ASSETS=Object.freeze({
   release:'shared-design-r237-v1',
@@ -29,7 +32,21 @@ const conjugate=q=>[-q[0],-q[1],-q[2],q[3]];
 export function parseHumanDesign(input){
   const text=typeof input==='string'?input:JSON.stringify(input);
   require(typeof text==='string'&&text.length<=65536,'DESIGN_BUDGET','A saved human design must be at most 64 KiB.');
-  return copy(validateDesign(JSON.parse(text)));
+  const value=JSON.parse(text);return copy(value.schema===LIFESPAN_DESIGN_SCHEMA?validateLifeStageDesign(value):validateDesign(value));
+}
+
+export function transition(input,patch){
+  if(input.schema!==LIFESPAN_DESIGN_SCHEMA)return adultTransition(input,patch);
+  const design=parseHumanDesign(input),{life_profile,...legacy}=design;
+  legacy.schema='oneirifact.shared-human-design/v1';legacy.shape={...design.shape,schema:'oneirifact.shared-adult-morphology/v1',common:{...design.shape.common,age_years:Math.max(25,design.shape.common.age_years),height_m:Math.min(2,Math.max(1.45,design.shape.common.height_m))}};
+  const adult=adultTransition(legacy,patch);
+  return parseHumanDesign({...adult,schema:LIFESPAN_DESIGN_SCHEMA,life_profile,shape:{...design.shape,appearance_mix:adult.shape.appearance_mix,anatomical_configuration:adult.shape.anatomical_configuration}});
+}
+
+export async function lifespanPreset(sex,stage,{basis,lifeBasis}={}){
+  basis=basis||await loadParametricBasis();lifeBasis=lifeBasis||await loadLifeStageBasis();
+  const source=storage.get(basis);require(source,'UNVERIFIED_BASIS');
+  return parseHumanDesign(createLifeStageDesign(preset(sex),{stage},{adultData:source.data,lifeBasis}));
 }
 
 export async function decodeParametricBasis(files){
@@ -60,15 +77,21 @@ export async function loadParametricBasis(){
 
 // Arithmetic and ordering deliberately match the exact original R237 evaluate.
 // The independent witness compares every visible output against that function.
-export function evaluateHumanShape(designOrShape,basis){
+export function evaluateHumanShape(designOrShape,basis,{lifeBasis}={}){
   const source=storage.get(basis);require(source,'UNVERIFIED_BASIS');
   const {data,rig}=source;
-  const spec=designOrShape.schema==='oneirifact.shared-human-design/v1'?parseHumanDesign(designOrShape).shape:copy(validateShape(designOrShape));
+  const designInput=['oneirifact.shared-human-design/v1',LIFESPAN_DESIGN_SCHEMA].includes(designOrShape.schema);
+  const spec=designInput?parseHumanDesign(designOrShape).shape:copy(designOrShape.schema===LIFESPAN_SHAPE_SCHEMA?validateLifeStageShape(designOrShape):validateShape(designOrShape));
+  const lifespan=spec.schema===LIFESPAN_SHAPE_SCHEMA;
   const s=spec.common,N=rig.vertex_count,V=rig.visible,L=N*3;
-  const a=(s.age_years-25)/65,m=s.muscularity,w=s.mass_morph,t=spec.appearance_mix;
-  const coefficients=[1];for(const sex of [1-t,t])for(const age of [1-a,a])for(const k of [1,m*(1-w),m*w,(1-m)*(1-w)])coefficients.push(sex*age*k);
-  coefficients.push(s.torso_depth,s.torso_width,s.torso_length,s.torso_vshape,...keys.map(k=>spec.regional[k]));
-  const raw=new Float64Array(L);for(let k=0;k<coefficients.length;k++)if(coefficients[k])for(let i=0;i<L;i++)raw[i]+=coefficients[k]*data[k*L+i];
+  let raw,coefficients,lifeEvaluation;
+  if(lifespan){lifeEvaluation=evaluateLifeStageRaw(spec,data,lifeBasis);raw=lifeEvaluation.raw;coefficients=lifeEvaluation.coefficients;}
+  else{
+    const a=(s.age_years-25)/65,m=s.muscularity,w=s.mass_morph,t=spec.appearance_mix;
+    coefficients=[1];for(const sex of [1-t,t])for(const age of [1-a,a])for(const k of [1,m*(1-w),m*w,(1-m)*(1-w)])coefficients.push(sex*age*k);
+    coefficients.push(s.torso_depth,s.torso_width,s.torso_length,s.torso_vshape,...keys.map(k=>spec.regional[k]));
+    raw=new Float64Array(L);for(let k=0;k<coefficients.length;k++)if(coefficients[k])for(let i=0;i<L;i++)raw[i]+=coefficients[k]*data[k*L+i];
+  }
   let lo=Infinity,hi=-Infinity;for(let i=0;i<V;i++){lo=Math.min(lo,raw[3*i+2]);hi=Math.max(hi,raw[3*i+2]);}
   const scale=s.height_m/(hi-lo),helpers=new Float64Array(L);
   for(let i=0;i<N;i++){helpers[3*i]=raw[3*i]*scale;helpers[3*i+1]=(raw[3*i+2]-lo)*scale;helpers[3*i+2]=-raw[3*i+1]*scale;}
@@ -86,7 +109,7 @@ export function evaluateHumanShape(designOrShape,basis){
     for(const [j,wgt] of rig.weights[i]){const [t,dy,dz]=transforms[j],c=Math.cos(t),s=Math.sin(t);y+=wgt*(c*qy-s*qz+dy);z+=wgt*(s*qy+c*qz+dz);}
     visible[3*i]=x;visible[3*i+1]=y;visible[3*i+2]=z;
   }
-  return {spec,visible,neutral:new Float32Array(helpers.slice(0,V*3)),helpers,heads,transforms,coefficients};
+  return {spec,visible,neutral:new Float32Array(helpers.slice(0,V*3)),helpers,heads,transforms,coefficients,...(lifespan?{lifespan:lifeEvaluation.receipt,...(designInput?{lifeProfile:lifeStageDesignReceipt(parseHumanDesign(designOrShape))}:{})}:{})};
 }
 
 function inverseRigid(m){
@@ -124,7 +147,7 @@ function topologyAndWeights(model,skinIndex,source){
   return {skin,mesh,rigNodes,root,maxWeightError,positive};
 }
 
-export async function retargetMotionModel(original,input,{actorIndex=0,basis,preservePoseOverrides=true}={}){
+export async function retargetMotionModel(original,input,{actorIndex=0,basis,lifeBasis,preservePoseOverrides=true}={}){
   const design=parseHumanDesign(input);basis=basis||await loadParametricBasis();const source=storage.get(basis);require(source,'UNVERIFIED_BASIS');
   require(Number.isInteger(actorIndex)&&actorIndex>=0&&actorIndex<original.skins.length,'INVALID_ACTOR');
   require(!original.parametricReceipt,'ALREADY_RETARGETED','Reapply a new design to the original activity model to avoid accumulating corrections.');
@@ -143,11 +166,12 @@ export async function retargetMotionModel(original,input,{actorIndex=0,basis,pre
     if(track.path==='translation'&&track.node!==root){const rest=model.rest[track.node].translation;for(let i=0;i<track.values.length;i++)maxTranslationResidual=Math.max(maxTranslationResidual,Math.abs(track.values[i]-rest[i%3]));}
   }
   require(maxTranslationResidual<1e-5,'NONRIGID_TRANSLATION_TRACK','An activity changes local bone translations; this simple rotation retarget cannot preserve its meaning.');
-  const shape=evaluateHumanShape(design,basis),targetWorlds=new Map();
+  if(design.schema===LIFESPAN_DESIGN_SCHEMA)lifeBasis=lifeBasis||await loadLifeStageBasis();
+  const shape=evaluateHumanShape(design,basis,{lifeBasis}),targetWorlds=new Map();
   for(let i=0;i<rigNodes.length;i++){const node=rigNodes[i],m=new Float64Array(worlds[node]);m.set(shape.heads.subarray(i*3,i*3+3),12);targetWorlds.set(node,m);}
   const getHead=(name,target)=>{const i=rig.bones.findIndex(b=>b.id===name);return target?Array.from(shape.heads.subarray(i*3,i*3+3)):Array.from(worlds[rigNodes[i]].subarray(12,15));};
   const legLength=target=>['L','R'].reduce((sum,side)=>sum+distance(getHead('upperleg01.'+side,target),getHead('lowerleg01.'+side,target))+distance(getHead('lowerleg01.'+side,target),getHead('foot.'+side,target)),0)/2;
-  const rootScale=legLength(true)/legLength(false);require(Number.isFinite(rootScale)&&rootScale>.25&&rootScale<4,'INVALID_ROOT_SCALE');
+  const rootScale=legLength(true)/legLength(false);require(Number.isFinite(rootScale)&&rootScale>(design.schema===LIFESPAN_DESIGN_SCHEMA?.05:.25)&&rootScale<4,'INVALID_ROOT_SCALE');
   const oldRoot=Array.from(model.rest[root].translation),newRoot=Array.from(shape.heads.subarray(0,3)),offsets=new Map(),rootAnchors=[];
   for(let i=0;i<rigNodes.length;i++){
     const node=rigNodes[i],b=rig.bones[i],head=Array.from(shape.heads.subarray(i*3,i*3+3));
@@ -173,7 +197,7 @@ export async function retargetMotionModel(original,input,{actorIndex=0,basis,pre
   for(const part of model.meshes)if(part.skin===undefined){let p=part.node,attached=false;while(model.parents.has(p)){p=model.parents.get(p);if(jointSet.has(p)){attached=true;break;}}(attached?attachedProps:worldProps).push(model.doc.nodes[part.node].name||String(part.node));}
   if(typeof model.setPoseOverrides==='function')model.setPoseOverrides(preservePoseOverrides&&original.poseOverrides instanceof Map?new Map([...original.poseOverrides].map(([n,value])=>[n,{rotation:Array.from(value.rotation),mode:value.mode}])):new Map(),preservePoseOverrides?original.detailReceipt:null);
   const receipt={schema:'oneirifact.parametric-motion/v1',source_glb_sha256:await digest(original.buffer),basis_release:PARAMETRIC_ASSETS.release,design,design_sha256:await digest(new TextEncoder().encode(canonical(design))),actor_index:actorIndex,
-    status:'HOLD_KINEMATIC_RETARGET',contact:'NOT_REQUALIFIED',physical_realism:'NOT_QUALIFIED',anatomical_configuration:design.shape.anatomical_configuration,
+    status:'HOLD_KINEMATIC_RETARGET',contact:'NOT_REQUALIFIED',physical_realism:'NOT_QUALIFIED',anatomical_configuration:design.shape.anatomical_configuration,...(shape.lifespan?{lifespan:shape.lifespan,life_profile:shape.lifeProfile}:{}),
     preserved:{source_bones:163,vertices:13380,triangles:26756,positive_influences:40156,maximum_influences:9,weight_sets:3,faces:'exact original order',neutral_joint_orientations:'original source orientations and roll retained'},
     refit:{method:'All 163 joint heads from post-morph source helper vertices; original orientation retained; inverse binds rebuilt.',max_head_error_m:restFitError,max_source_nonroot_translation_residual_m:maxTranslationResidual,root_displacement_scale:rootScale,root_scale_basis:'mean left/right hip-knee-ankle path length',root_motion_policy:'Preserve each clip initial world X/Z anchor; scale horizontal travel from that anchor and vertical displacement relative to the refitted rest root.',root_anchors:rootAnchors,spine_posture_offset_degrees:design.shape.common.spine_flexion_deg},
     props:{attached_original_geometry:attachedProps,attachment_fit:attachedProps.length?'UNFITTED_TO_MORPHOLOGY':'NOT_APPLICABLE',unchanged_scene_geometry:worldProps,animated_original_tracks:Array.from(animatedProps,([node,paths])=>({node,name:model.doc.nodes[node].name||String(node),paths:[...paths],status:'PRESERVED_WITHOUT_REMAP'})),interaction:'NOT_REQUALIFIED'},
@@ -187,7 +211,7 @@ export async function retargetMotionModel(original,input,{actorIndex=0,basis,pre
 
 // Every actor is evaluated against the same untouched source. Combining only
 // its owned nodes, skin and animation tracks avoids accumulating corrections.
-export async function retargetMotionActors(original,designs,{basis,preservePoseOverrides=true}={}){
+export async function retargetMotionActors(original,designs,{basis,lifeBasis,preservePoseOverrides=true}={}){
   require(Array.isArray(designs)&&designs.length>0&&designs.length<=original.skins.length,'INVALID_ACTOR_DESIGNS','Provide one design per selected actor.');
   const selected=new Set(),inputs=designs.map(entry=>{
     require(entry&&typeof entry==='object'&&Object.keys(entry).length===2&&Object.hasOwn(entry,'actorIndex')&&Object.hasOwn(entry,'design'),'INVALID_ACTOR_DESIGN');
@@ -195,7 +219,7 @@ export async function retargetMotionActors(original,designs,{basis,preservePoseO
     require(!selected.has(entry.actorIndex),'DUPLICATE_ACTOR_DESIGN');selected.add(entry.actorIndex);return {actorIndex:entry.actorIndex,design:parseHumanDesign(entry.design)};
   }).sort((a,b)=>a.actorIndex-b.actorIndex);
   basis=basis||await loadParametricBasis();
-  const results=await Promise.all(inputs.map(({actorIndex,design})=>retargetMotionModel(original,design,{actorIndex,basis,preservePoseOverrides})));
+  const results=await Promise.all(inputs.map(({actorIndex,design})=>retargetMotionModel(original,design,{actorIndex,basis,lifeBasis,preservePoseOverrides})));
   if(results.length===1)return {...results[0],receipts:[results[0].receipt]};
   const model=results[0].model;
   for(let i=1;i<results.length;i++){

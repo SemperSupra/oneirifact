@@ -1,4 +1,4 @@
-name: R259 integrated human anatomy and motion qualification
+name: R260 lifespan, clothing, contact and motion qualification
 on:
   pull_request:
     branches: [main]
@@ -30,6 +30,7 @@ jobs:
           python3 gallery/restore_anatomy_release.py
           python3 gallery/restore_adult_design_release.py
           python3 gallery/restore_motion_release.py
+          python3 gallery/build_life_stage_basis.py "$RUNNER_TEMP/life-stage-source" site/human/data --download
       - name: Restore pinned browser viewer
         if: matrix.cell != 'source'
         run: python3 -c 'from pathlib import Path; import sys; sys.path.insert(0,"gallery"); from build_inspector import vendor; p=Path("site/inspect"); p.mkdir(); vendor(p)'
@@ -50,6 +51,13 @@ jobs:
           node tests/test_anatomy_export.mjs site "$RUNNER_TEMP/human-anatomy-exports" > "$RUNNER_TEMP/human-anatomy-export.json"
           node tests/qualify_parametric_human.mjs site "$RUNNER_TEMP/human-parametric"
           node tests/verify_parametric_human.mjs site site/motion/data "$RUNNER_TEMP/human-parametric-independent.json"
+          node tests/test_life_stages.mjs site site/human/data "$RUNNER_TEMP/human-native-life-source.json"
+          node tests/test_lifespan.mjs site "$RUNNER_TEMP/human-lifespan"
+          node tests/test_activity_motion.mjs site/motion/data "$RUNNER_TEMP/human-activity-motion.json"
+          node tests/test_contact_audit.mjs > "$RUNNER_TEMP/human-contact-invariants.json"
+          node tests/test_wardrobe.mjs site/motion/data > "$RUNNER_TEMP/human-wardrobe.json"
+          node tests/test_body_shape_studio.mjs
+          python3 -m unittest discover -s tests -p test_body_shape_shell.py -v
           python3 gallery/build_human_face_units.py --output "$RUNNER_TEMP/face-poseunits.js" > "$RUNNER_TEMP/human-face-source-rebuild.json"
           cmp site/human/face-poseunits.js "$RUNNER_TEMP/face-poseunits.js"
           python3 gallery/build_female_upper_limb_manifest.py site/anatomy/data/ct-regional.glb "$RUNNER_TEMP/female-upper-limb-source.json"
@@ -60,6 +68,7 @@ jobs:
         run: |
           node tests/check_browser_expressions.cjs tests/smoke_human_systems.mjs > "$RUNNER_TEMP/human-browser-expression-syntax.json"
           node tests/smoke_human_systems.mjs site
+          node tests/smoke_activity_lab.mjs site "$RUNNER_TEMP/human-activity-browser"
       - name: Qualify revised bodies, CT source, face, gaze and downloaded anatomy in the browser
         if: matrix.cell == 'design'
         run: |
@@ -67,11 +76,12 @@ jobs:
           node tests/smoke_parametric_human.mjs site "$RUNNER_TEMP/human-parametric-browser"
           node tests/check_browser_expressions.cjs tests/smoke_human_face.mjs > "$RUNNER_TEMP/human-face-browser-syntax.json"
           node tests/smoke_human_face.mjs site "$RUNNER_TEMP/human-face-browser"
+          node tests/smoke_body_shape_studio.mjs site
       - name: Retain actual witnesses including failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
         with:
-          name: r259-human-${{ matrix.cell }}-witnesses
+          name: r260-human-${{ matrix.cell }}-witnesses
           path: |
             ${{ runner.temp }}/human-*.png
             ${{ runner.temp }}/human-*.json
@@ -80,6 +90,11 @@ jobs:
             ${{ runner.temp }}/human-parametric-browser/**
             ${{ runner.temp }}/human-face-browser/**
             ${{ runner.temp }}/human-female-ct/**
+            ${{ runner.temp }}/human-lifespan/**
+            ${{ runner.temp }}/human-activity-browser/**
+            ${{ runner.temp }}/human-body-stage-browser/**
+            ${{ runner.temp }}/body-shape-studio-browser.*
+            site/human/data/life-stage-basis.json
             site/anatomy/data/canonical-report.json
             site/anatomy/frames.json
             site/morph/human-shell-receipt.json

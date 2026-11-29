@@ -82,6 +82,7 @@ jobs:
           python3 gallery/restore_anatomy_release.py
           python3 gallery/restore_adult_design_release.py
           python3 gallery/restore_motion_release.py
+          python3 gallery/build_life_stage_basis.py "$RUNNER_TEMP/life-stage-source" site/human/data --download
           python3 gallery/restore_construction_release.py --bootstrap
       - name: Prepare independent full-vertex motion oracle
         run: |
@@ -98,6 +99,7 @@ jobs:
           node tests/smoke_inspector.mjs
           node tests/smoke_anatomy.mjs
           node tests/smoke_adult_design.mjs site
+          node tests/smoke_body_shape_studio.mjs site
           node tests/smoke_motion.mjs "$RUNNER_TEMP/motion-reference"
           python3 tests/verify_anatomy_taxonomy.py site/anatomy/data --candidate site/anatomy/data/canonical-catalog.json --out "$RUNNER_TEMP/human-taxonomy-qualification.json"
           node tests/test_anatomy_motion.mjs site/anatomy/data site/motion/data site/human/anatomy-taxonomy.json > "$RUNNER_TEMP/human-anatomy-invariants.json"
@@ -127,6 +129,7 @@ jobs:
             ${{ runner.temp }}/motion-browser-qualification.json
             ${{ runner.temp }}/human-*.png
             ${{ runner.temp }}/human-*.json
+            ${{ runner.temp }}/body-shape-studio-browser.*
             ${{ runner.temp }}/human-parametric/**
             ${{ runner.temp }}/human-parametric-browser/**
             ${{ runner.temp }}/anatomy-frame-*.json

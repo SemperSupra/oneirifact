@@ -47,8 +47,8 @@ try{
 
   await selectPackage('r245-female185flat','walking');
   await until("motionStudio.state.renderer.wardrobe?.receipt.provider==='PINNED_SOURCE_MHCLO'");
-  assert.equal(await value("document.querySelectorAll('#activity-choice option').length"),13);
-  report.ui_contract={generated_activities:13,wardrobe:'shared explicit style with separate removable binding',per_actor_outfit_controls:await value("!!document.getElementById('wardrobe-actor')")};
+  assert.equal(await value("document.querySelectorAll('#activity-choice option').length"),21);
+  report.ui_contract={generated_activities:21,wardrobe:'shared explicit style with separate removable binding',per_actor_outfit_controls:await value("!!document.getElementById('wardrobe-actor')")};
   await value("document.getElementById('follow').checked=false;document.getElementById('follow').dispatchEvent(new Event('change'))");
   await until("!document.getElementById('surface-review').hidden&&document.querySelectorAll('#surface-times .surface-seek').length===9");
   report.recorded=await value("(async()=>{const s=motionStudio.state,c=await(await fetch('contact-review.json')).json(),p=c.packages.find(p=>p.id===s.selected.id&&p.model_sha256===s.selected.assets.model.sha256),clip=p.clips.find(c=>c.animation===s.clip.animation_name),row=clip.samples[3],tr=document.querySelectorAll('#surface-times tr')[3];for(const [i,k] of ['SELF','SELF_NEW_SINCE_REST','INTER_PARTICIPANT','BODY_OBJECT'].entries())if(tr.children[i+1].textContent!==String(row[k]))throw Error('Recorded table differs from source counts');window.__recordBefore={body:wardrobeTest.capture(.413),model:s.renderer.model,wardrobe:s.renderer.wardrobe,clip:s.clip.id,time:row.time_s,button:tr.querySelector('button')};__recordBefore.button.click();return {sample:row,clip:s.clip.id,source_counts_exact:true};})()");
@@ -109,8 +109,8 @@ try{
 
   const child=report.paired.design;await value("document.querySelector('.human-nav a[href*=\"morph\"]').click()");await until("window.bodyShapeStudio&&document.getElementById('status').dataset.state==='loaded'");
   await value(`bodyShapeStudio.setDesign(${JSON.stringify(child)})`);await value("document.getElementById('use-design-motion').click()");await until("window.motionStudio?.state.packages.length&&!document.getElementById('morph-fields').hidden&&Number(document.getElementById('shape-age_years').value)===4");
-  assert.deepEqual(await value("JSON.parse(localStorage.getItem('oneirifact-human-design-v1'))"),child);assert.equal(await value("Number(document.getElementById('shape-age_years').value)"),4);assert.equal(await value("document.querySelectorAll('#activity-choice option').length"),13);
-  report.navigation={motion_to_existing_studio:true,studio_v2_transfer_back_to_motion:true,generated_activities_retained:13};
+  assert.deepEqual(await value("JSON.parse(localStorage.getItem('oneirifact-human-design-v1'))"),child);assert.equal(await value("Number(document.getElementById('shape-age_years').value)"),4);assert.equal(await value("document.querySelectorAll('#activity-choice option').length"),21);
+  report.navigation={motion_to_existing_studio:true,studio_v2_transfer_back_to_motion:true,generated_activities_retained:21};
   assert.deepEqual(errors,[]);report.status='PASS';
 }catch(error){report.status='FAIL';report.error=error.stack;report.browser_errors=errors;report.stderr=stderr;throw error;}
 finally{

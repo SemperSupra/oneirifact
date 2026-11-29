@@ -12,16 +12,19 @@ const mime={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript"
 const srv=createServer(async(req,res)=>{try{let rel=new URL(req.url,"http://127.0.0.1").pathname.slice(1);let target=resolve(root,rel);if(!target.startsWith(root+"/"))throw Error("path");const data=await readFile(target);res.writeHead(200,{"content-type":mime[extname(target)]||"application/octet-stream"});res.end(data)}catch{res.writeHead(404);res.end()}});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const profile=await mkdtemp(join(tmpdir(),"oneirifact-r268-"));
-let browser,ws;
+let browser,ws,browserStderr="",browserClosed=null;
 try{
   await mkdir(out,{recursive:true});
   await new Promise(r=>srv.listen(0,"127.0.0.1",r));
   const bin=[process.env.ONEIRIFACT_CHROMIUM,"/usr/bin/google-chrome","/usr/bin/chromium"].filter(Boolean).find(existsSync);
   assert(bin,"real Chromium required");
   browser=spawn(bin,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-background-networking","--no-first-run","--remote-debugging-port=0","--user-data-dir="+profile,"about:blank"],{stdio:["ignore","ignore","pipe"]});
+  browser.stderr.on("data",data=>{browserStderr=(browserStderr+String(data)).slice(-16000)});
+  browser.on("error",error=>{browserStderr=(browserStderr+" CHILD_ERROR "+error.message).slice(-16000);browserClosed={error:error.code||"SPAWN_ERROR"}});
+  browser.once("close",(code,signal)=>{browserClosed={code,signal}});
   let port;
-  for(let i=0;i<150;i++){try{port=(await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];if(port)break}catch{}await wait(100)}
-  assert(port,"Chromium DevTools port required");
+  for(let i=0;i<150;i++){try{port=(await readFile(join(profile,"DevToolsActivePort"),"utf8")).split("\n")[0];if(port)break}catch{}if(browserClosed)break;await wait(100)}
+  assert(port,"Chromium DevTools port required; "+JSON.stringify({binary:bin,child:browserClosed,stderr:browserStderr}));
   const pages=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
   ws=new WebSocket(pages.find(p=>p.type==="page").webSocketDebuggerUrl);
   await new Promise((yes,no)=>{ws.addEventListener("open",yes,{once:true});ws.addEventListener("error",no,{once:true})});

@@ -73,7 +73,13 @@ try{
   await value(`(async()=>{const a=${JSON.stringify(saved)},b=structuredClone(a);a.shape.common.height_m=.70;b.shape.common.height_m=.83;await Promise.all([bodyShapeStudio.setDesign(a,{apply:true}),bodyShapeStudio.setDesign(b,{apply:true})]);})()`);
   await until(loaded);assert.equal(await value('bodyShapeStudio.getDisplayedDesign().shape.common.height_m'),.83);report.checks.push('overlapping body and garment generation keeps the latest explicit design');
   assert(await value(`(()=>{const prior=JSON.stringify(bodyShapeStudio.getDesign()),d=bodyShapeStudio.getDesign();d.life_profile.chronological_age_years=NaN;try{bodyShapeStudio.setDesign(d);return false;}catch{return JSON.stringify(bodyShapeStudio.getDesign())===prior;}})()`));report.checks.push('raw non-finite metadata rejected without replacing the valid design');
-  const transferred=await value('bodyShapeStudio.getDesign()');await value("document.getElementById('use-design-motion').click()");await until("location.pathname.endsWith('/motion/')&&location.search==='?design=local'");assert.deepEqual(await value("JSON.parse(localStorage.getItem('oneirifact-human-design-v1'))"),transferred);report.checks.push('existing v2 design transfer reaches Motion with the exact independent life profile');
+  const transferred=await value('bodyShapeStudio.getDesign()');
+  await value("document.getElementById('use-design-motion').click()");
+  // A navigation first carries the explicit design marker; asynchronously selected package/clip follow.
+  // Wait for the COMPLETE initialized URL state before requiring its fields and JSON source identity.
+  await until("location.pathname.endsWith('/motion/')&&(()=>{const q=new URLSearchParams(location.search);return q.get('design')==='local'&&q.getAll('design').length===1&&q.get('package')?.length>0&&q.get('clip')?.length>0})()");
+  assert.deepEqual(await value("JSON.parse(localStorage.getItem('oneirifact-human-design-v1'))"),transferred);
+  report.checks.push('existing v2 design transfer reaches Motion with the exact independent life profile and initialized clip route');
   assert.deepEqual(report.consoleErrors,[]);report.status='PASS';delete report.last_expression;
   if(evidence)await writeFile(join(evidence,'body-shape-studio-browser.json'),JSON.stringify(report,null,2)+'\n');
   console.log('BODY_SHAPE_STUDIO_BROWSER_PASS',JSON.stringify(report));

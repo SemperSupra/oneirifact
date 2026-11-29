@@ -5,13 +5,21 @@ on:
     branches: [main]
     paths:
       - 'experiments/tier-matrix/cmd/tierworker/**'
+      - 'experiments/tier-matrix/worker-fixtures/**'
       - '.github/workflows/qualify-tier-worker-subprocess.yml'
   push:
-    branches: [main, rdte/r270-public-worker-subprocess]
+    branches: [main, rdte/r270-public-worker-subprocess, rdte/r278-tierworker-input]
     paths:
       - 'experiments/tier-matrix/cmd/tierworker/**'
+      - 'experiments/tier-matrix/worker-fixtures/**'
       - '.github/workflows/qualify-tier-worker-subprocess.yml'
   workflow_dispatch:
+    inputs:
+      workload:
+        description: Committed public workload to process
+        type: choice
+        options: [baseline, inventory]
+        default: inventory
 
 permissions:
   contents: read
@@ -21,6 +29,10 @@ jobs:
     if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        workload: ${{ fromJSON(github.event_name != 'workflow_dispatch' && '["baseline","inventory"]' || inputs.workload == 'baseline' && '["baseline"]' || '["inventory"]') }}
     defaults:
       run:
         working-directory: experiments/tier-matrix
@@ -38,6 +50,7 @@ jobs:
       - name: Run the actual local job and verify durable readback
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          WORKLOAD: ${{ matrix.workload }}
           GOWORK: 'off'
           GOPROXY: 'off'
           GOSUMDB: 'off'
@@ -48,8 +61,25 @@ jobs:
           go test -race ./...
           go vet ./...
           go build -trimpath -o "$RUNNER_TEMP/tier-evidence/tierworker" ./cmd/tierworker
+          case "$WORKLOAD" in
+            baseline) source_args=(); expected_count=4; expected_sum=22 ;;
+            inventory)
+              source_args=("$PWD/worker-fixtures/inventory.json")
+              expected_count=6
+              expected_sum=86
+              ;;
+            *) exit 2 ;;
+          esac
+          export EXPECTED_COUNT="$expected_count" EXPECTED_SUM="$expected_sum"
+          printf '{"name":"bad","samples":[1001]}\n' > "$RUNNER_TEMP/bad-source.json"
+          if "$RUNNER_TEMP/tier-evidence/tierworker" run "$RUNNER_TEMP/rejected-output" "$RUNNER_TEMP/bad-source.json" > "$RUNNER_TEMP/rejected.log" 2>&1; then
+            exit 1
+          fi
+          grep -F 'sample exceeds bound' "$RUNNER_TEMP/rejected.log"
+          test ! -e "$RUNNER_TEMP/rejected-output"
+          cp "$RUNNER_TEMP/rejected.log" "$RUNNER_TEMP/tier-evidence/"
           cd "$RUNNER_TEMP/tier-evidence"
-          ./tierworker run run > receipt.json
+          ./tierworker run run "${source_args[@]}" > receipt.json
           python3 - <<'PY'
           from pathlib import Path
           import hashlib
@@ -59,6 +89,12 @@ jobs:
           receipt = json.loads(Path("receipt.json").read_text())
           output = Path("run/result.json").read_bytes()
           assert receipt["status"] == "PASS"
+          result = json.loads(output)
+          assert result["count"] == int(os.environ["EXPECTED_COUNT"])
+          assert result["sum"] == int(os.environ["EXPECTED_SUM"])
+          assert result["source_sha256"] == receipt["source_sha256"]
+          assert hashlib.sha256(Path("run/journal/objects", result["source_sha256"]).read_bytes()).hexdigest() == result["source_sha256"]
+          receipt["workload"] = os.environ["WORKLOAD"]
           assert receipt["output_sha256"] == hashlib.sha256(output).hexdigest()
           assert Path("run/journal/objects", receipt["output_sha256"]).read_bytes() == output
           assert receipt["recovered_epoch"] > receipt["first_epoch"]
@@ -74,7 +110,7 @@ jobs:
       - name: Retain binary, journal, output and execution receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: original-tier-subprocess-${{ github.event.pull_request.head.sha || github.sha }}
+          name: original-tier-subprocess-${{ matrix.workload }}-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/tier-evidence
           if-no-files-found: error
           retention-days: 14

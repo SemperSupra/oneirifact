@@ -43,11 +43,11 @@ for(const fixture of ['r245-male185flat','r245-female155flat']){
   for(const t of [0,.2,.4,.6,.8,1]){m.pose(clip.name,clip.duration*t);for(const [n,arr]of original)arr.push([...m.worlds[n]])}
   const rotation=(a,b)=>Math.acos(Math.max(-1,Math.min(1,([0,4,8].reduce((tr,i)=>tr+a[i]*b[i]+a[i+1]*b[i+1]+a[i+2]*b[i+2],0)-1)/2)))*180/Math.PI;
   const rot=n=>Math.max(...original.get(n).map(a=>rotation(original.get(n)[0],a)));
-  const moved={head_deg:rot(head),chest_deg:rot(spine),wrist_L_deg:rot(wL),wrist_R_deg:rot(wR)};
+  const travel=n=>Math.max(...original.get(n).map(a=>mag(sub(a.slice(12,15),original.get(n)[0].slice(12,15)))));const moved={head_deg:rot(head),chest_deg:rot(spine),wrist_L_deg:rot(wL),wrist_R_deg:rot(wR),wrist_L_travel_m:travel(wL),wrist_R_travel_m:travel(wR)};
   if(id.startsWith('gait-')){
    assert(moved.head_deg>.03,'Head must respond independently: '+fixture+'/'+id);
    assert(moved.chest_deg>.03,'Spine must respond independently: '+fixture+'/'+id);
-   assert(moved.wrist_L_deg>1&&moved.wrist_R_deg>1,'Arms must swing: '+fixture+'/'+id);
+   assert(moved.wrist_L_travel_m>.025&&moved.wrist_R_travel_m>.025,'Hands must visibly travel with arm swing: '+fixture+'/'+id);
   }
   const contactRows=[];
   if(id.startsWith('shower-'))for(const frac of [.25,.5,.75]){

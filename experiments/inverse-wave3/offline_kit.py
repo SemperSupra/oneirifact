@@ -36,8 +36,8 @@ def lock_wheels(wheels,out,expected):
     for p in sorted(wheels.iterdir()):
         if p.suffix!=".whl" or not regular(p):raise ValueError("wheel-only cache required")
         with zipfile.ZipFile(p) as z:
-            names=[n for n in z.namelist() if n.endswith(".dist-info/METADATA")]
-            assert len(names)==1
+            names=[n for n in z.namelist() if n.count("/")==1 and n.endswith(".dist-info/METADATA")]
+            if len(names)!=1:raise ValueError("wheel root metadata invalid: "+p.name+" candidates="+repr(names))
             info=BytesParser().parsebytes(z.read(names[0]))
         n,v=canon(info["Name"]),info["Version"]
         if n in got or wanted.get(n)!=v:raise ValueError("unexpected/duplicate dependency "+n+" "+v)

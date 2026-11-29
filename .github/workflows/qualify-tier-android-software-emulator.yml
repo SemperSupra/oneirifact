@@ -1,0 +1,106 @@
+name: Qualify original Android software emulator system picker
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-mobile-android/**'
+      - '.github/workflows/qualify-tier-android-software-emulator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: original-android-software-emulator-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  software-emulator:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact original source and distinguish KVM availability
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/r289-hil"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          {
+            echo "head=$EXPECTED_HEAD"
+            echo 'emulation=SOFTWARE_CPU_ONLY'
+            uname -a
+            if [ ! -e /dev/kvm ]; then echo 'kvm=ABSENT';
+            elif [ ! -c /dev/kvm ]; then echo 'kvm=NOT_CHARACTER_DEVICE';
+            elif [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then echo 'kvm=INACCESSIBLE';
+            else echo 'kvm=DEVICE_READ_WRITE_PRESENT'; fi
+            ls -l /dev/kvm || true
+            status=0
+            emulator -accel-check || status=$?
+            echo "accel_check_exit=$status"
+            emulator -version
+            adb version
+          } > "$out/toolchain.txt" 2>&1
+          cat "$out/toolchain.txt"
+          test -n "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          python3 -m py_compile experiments/tier-mobile-android/scripts/emulator-hil.py
+          sha256sum experiments/tier-mobile-android/scripts/emulator-hil.py > "$out/harness.sha256"
+      - name: Real API35 software emulator boot and unchanged system-picker assertions
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/r289-hil"
+          stage=apk_build
+          cleanup() {
+            status=$?
+            set +e
+            printf 'stage=%s\nexit=%s\nmode=SOFTWARE_CPU_ONLY\n' "$stage" "$status" > "$out/execution-status.txt"
+            timeout 15 adb -s emulator-5554 logcat -d -t 300 > "$out/logcat-tail.txt" 2>&1
+            timeout 15 adb -s emulator-5554 emu kill >> "$out/logcat-tail.txt" 2>&1
+            if [ -n "${emulator_pid:-}" ]; then kill "$emulator_pid" 2>/dev/null || true; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          bash experiments/tier-mobile-android/scripts/build-android.sh "$RUNNER_TEMP/r289-apk"
+          stage=sdk_image
+          timeout 600 sdkmanager --install "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd -n r289-original -k "system-images;android-35;google_apis;x86_64"
+          stage=software_boot
+          emulator -avd r289-original -port 5554 -accel off -cores 2 -memory 2048 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$out/emulator.log" 2>&1 &
+          emulator_pid=$!
+          timeout 180 adb -s emulator-5554 wait-for-device
+          timeout 720 bash -c 'until [ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb -s emulator-5554 shell input keyevent 82
+          stage=actual_system_picker
+          timeout 480 python3 experiments/tier-mobile-android/scripts/emulator-hil.py "$RUNNER_TEMP/r289-apk/oneirifact-source-free-debug.apk" "$out"
+          stage=independent_hash_check
+          python3 - "$out" <<'PY'
+          import hashlib,json,pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          r=json.loads((p/'hil-receipt.json').read_text())
+          assert r['result']=='PASS'
+          expected={'install_launch','actual_system_picker_import_digest','force_stop_restart_retention','invalid_utf8_preserves_previous_source','system_picker_export_byte_equality'}
+          assert set(r['checks'])==expected and all(v=='PASS' for v in r['checks'].values())
+          source=(p/'R274-source.json').read_bytes()
+          exported=(p/'exported.json').read_bytes()
+          assert source==exported
+          assert hashlib.sha256(source).hexdigest()==r['source_sha256']==r['export_sha256']
+          assert r['physical_device']==r['canonical_graph_CAS']==r['talkback']=='NOT_RUN'
+          print('SOFTWARE_EMULATOR_ACTUAL_BYTE_EQUALITY',r['source_sha256'])
+          PY
+          stage=complete
+      - name: Preserve real execution evidence and failed gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r289-android-software-emulator-hil
+          path: |
+            ${{ runner.temp }}/r289-hil
+            ${{ runner.temp }}/r289-apk/receipt.json
+          retention-days: 14
+          if-no-files-found: warn

@@ -7,6 +7,7 @@ const note=document.createElement('p');note.id='design-transfer-status';note.cla
 button.setAttribute('aria-describedby',note.id);box.append(button,note);field('apply').insertAdjacentElement('afterend',box);
 
 function currentDesign(){
+  if(window.bodyShapeStudio?.getDesign)return parseHumanDesign(window.bodyShapeStudio.getDesign());
   return parseHumanDesign({schema:'oneirifact.shared-human-design/v1',mode:field('mode').value,gender:field('gender').value,presentation:field('presentation').value,linked:field('linked').checked,
     shape:{schema:'oneirifact.shared-adult-morphology/v1',common:Object.fromEntries(Object.keys(bounds).map(k=>[k,Number(field(k).value)])),appearance_mix:Number(field('mix').value),regional:Object.fromEntries(keys.map(k=>[k,Number(field(k).value)])),anatomical_configuration:field('anatomy').value}});
 }

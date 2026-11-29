@@ -40,7 +40,9 @@ export class MotionModel{
       }
       let normals=a.NORMAL!==undefined?this.accessor(a.NORMAL).data:this.normals(position.data,indices.data);
       const material=d.materials?.[primitive.material];const color=material?.pbrMetallicRoughness?.baseColorFactor||[.36,.65,.68,1];
-      this.meshes.push({node:nodeIndex,skin:node.skin,position:position.data,normals,indices:indices.data,joints:joints.map(x=>x.data),weights:weights.map(x=>x.data),count:position.count,color,weightSets:sets.length});
+      const bodyVisibility=primitive.extras?.oneirifact_body_visibility,surfaceVisibility=primitive.extras?.oneirifact_surface_visibility,visibility=bodyVisibility||surfaceVisibility,originalIndices=visibility?this.accessor(visibility.original_indices_accessor):indices;
+      if(visibility){require(originalIndices.width===1&&originalIndices.data.length%3===0,'Invalid preserved surface topology');for(const vertex of originalIndices.data)require(Number.isInteger(vertex)&&vertex>=0&&vertex<position.count,'Invalid preserved surface vertex');}
+      this.meshes.push({node:nodeIndex,skin:node.skin,position:position.data,normals,indices:originalIndices.data,...(visibility?{displayIndices:indices.data,bodyVisibility,surfaceVisibility}:{}),joints:joints.map(x=>x.data),weights:weights.map(x=>x.data),count:position.count,color,weightSets:sets.length,exportExtras:primitive.extras,motionRole:primitive.extras?.oneirifact_motion_role});
     }});
     this.skins=(d.skins||[]).map(s=>({joints:s.joints,inverseBind:this.accessor(s.inverseBindMatrices).data}));
     this.animations=(d.animations||[]).map(a=>{const tracks=a.channels.map(c=>{const s=a.samplers[c.sampler];require(['LINEAR','STEP'].includes(s.interpolation||'LINEAR'),'Unsupported animation interpolation');require(['translation','rotation','scale'].includes(c.target.path)&&!this.rest[c.target.node].matrix,'Unsupported animation target');

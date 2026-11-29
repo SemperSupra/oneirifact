@@ -82,7 +82,7 @@ jobs:
           python3 gallery/restore_anatomy_release.py
           python3 gallery/restore_adult_design_release.py
           python3 gallery/restore_motion_release.py
-          python3 gallery/build_life_stage_basis.py "$RUNNER_TEMP/life-stage-source" site/human/data --download
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/human-source" --download
           python3 gallery/restore_construction_release.py --bootstrap
       - name: Prepare independent full-vertex motion oracle
         run: |

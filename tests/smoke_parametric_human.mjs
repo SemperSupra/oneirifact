@@ -23,11 +23,19 @@ const profile=await mkdtemp(join(tmpdir(),'parametric-browser-'));let browser,ws
 
 async function buildOracle(raw,name){
   const decoded=decodeIndependentGLB(raw),samples=[],chunks=[];let offset=0;
+  const visibility=[];
+  for(const mesh of decoded.doc.meshes)for(const primitive of mesh.primitives){const body=primitive.extras?.oneirifact_body_visibility,surface=primitive.extras?.oneirifact_surface_visibility,receipt=body||surface;if(!receipt)continue;
+    const original=decoded.accessor(receipt.original_indices_accessor).data,display=decoded.accessor(primitive.indices).data;assert(original.length>0&&display.length>0);assert.equal(original.length%6,0);assert.equal(display.length%6,0);
+    if(body)assert.equal(sha(new Uint32Array(original)),'813c59ba79d891dabd4f657fe042dbc20bf21518b13a59087bd4b5bf0941f7b3','original admitted source body topology retained in export');
+    const quads=new Set();for(let i=0;i<original.length;i+=6){const row=Array.from(original.subarray(i,i+6));assert.equal(row[0],row[3]);assert.equal(row[2],row[4]);quads.add(row.join(','));}
+    const seen=new Set();for(let i=0;i<display.length;i+=6){const key=Array.from(display.subarray(i,i+6)).join(',');assert(quads.has(key)&&!seen.has(key),'visible surface must retain complete distinct original source quads');seen.add(key);}
+    visibility.push({kind:body?'body':'garment',original_indices:original.length,display_indices:display.length,source_geometry_recoverable:true});
+  }
   for(const animation of decoded.doc.animations){const duration=Math.max(...animation.samplers.map(s=>decoded.accessor(s.input).data.at(-1)));for(const time of [duration*.137,duration*.513,duration*.883]){
     const result=evaluateIndependentGLB(decoded,animation.name,time);
-    for(let mesh=0;mesh<result.meshes.length;mesh++){const m=result.meshes[mesh],bytes=Buffer.from(m.points.buffer,m.points.byteOffset,m.points.byteLength),part=decoded.doc.nodes[m.node].extras?.oneirifact_anatomical_structure;samples.push({animation:animation.name,time,mesh,source_node:m.node,index_count:decoded.accessor(m.primitive.indices).data.length,...(m.primitive.extras?.schema==='oneirifact.fitted-apparel/v1'?{apparel_id:m.primitive.extras.id}:{}),skin:m.skin,vertices:m.points.length/3,offset,length:m.points.length,...(part?{anatomical_source:{actor_index:part.actor_index,source_id:part.source_id}}:{})});chunks.push(bytes);offset+=bytes.byteLength;}
+    for(let mesh=0;mesh<result.meshes.length;mesh++){const m=result.meshes[mesh],bytes=Buffer.from(m.points.buffer,m.points.byteOffset,m.points.byteLength),part=decoded.doc.nodes[m.node].extras?.oneirifact_anatomical_structure;samples.push({animation:animation.name,time,mesh,source_node:m.node,index_count:decoded.accessor(m.primitive.extras?.oneirifact_body_visibility?.original_indices_accessor??m.primitive.indices).data.length,display_index_count:decoded.accessor(m.primitive.indices).data.length,...(['oneirifact.fitted-apparel/v1','oneirifact.source-apparel/v1'].includes(m.primitive.extras?.schema)?{apparel_id:m.primitive.extras.id}:{}),skin:m.skin,vertices:m.points.length/3,offset,length:m.points.length,...(part?{anatomical_source:{actor_index:part.actor_index,source_id:part.source_id}}:{})});chunks.push(bytes);offset+=bytes.byteLength;}
   }}
-  const manifest={schema:'oneirifact.exported-parametric-oracle/v1',source_glb_sha256:sha(raw),tolerance_m:.00005,samples,bytes:offset};
+  const manifest={schema:'oneirifact.exported-parametric-oracle/v1',source_glb_sha256:sha(raw),tolerance_m:.00005,samples,bytes:offset,source_visibility:visibility};
   await writeFile(join(out,name+'.json'),JSON.stringify(manifest,null,2)+'\n');await writeFile(join(out,name+'.bin'),Buffer.concat(chunks));return {decoded,manifest};
 }
 
@@ -56,7 +64,9 @@ try{
   await until("location.pathname.endsWith('/motion/') && window.motionStudio && !document.getElementById('morph-fields').hidden");
   report.transfer=await value("(()=>{const d=JSON.parse(localStorage.getItem('oneirifact-human-design-v1'));return {design:d,query:location.search,height:Number(document.getElementById('shape-height_m').value),shoulder:Number(document.getElementById('shape-shoulder').value),anatomy:document.getElementById('morph-anatomy').value,appearance:document.getElementById('morph-presentation').value,source_loaded:!!motionStudio.state.renderer};})()");
   assert(new URLSearchParams(report.transfer.query).has('package'),'Selected activity has its canonical URL after transfer');assert.equal(report.transfer.height,1.59);assert.equal(report.transfer.shoulder,.8);assert.equal(report.transfer.anatomy,'male_reference');assert.equal(report.transfer.appearance,'feminine');assert.equal(report.transfer.source_loaded,false);
-  assert(!requests.some(p=>p.startsWith('/oneirifact/motion/data/')&&p.endsWith('.glb')),'Motion model was not loaded before Apply');
+  const motionNavigationRequest=requests.lastIndexOf('/oneirifact/motion/');assert(motionNavigationRequest>=0,'Actual Motion document navigation observed');
+  assert(!requests.slice(motionNavigationRequest).some(p=>p.startsWith('/oneirifact/motion/data/')&&p.endsWith('.glb')),'Motion model was not loaded before Apply');
+  report.transfer.motion_document_request_index=motionNavigationRequest;report.transfer.no_motion_glb_before_apply=true;
   await apply();assert(await value("motionStudio.state.humanDesigns[0].design.shape.anatomical_configuration==='male_reference' && motionStudio.state.humanDesigns[0].design.shape.appearance_mix===0"));
   await value("document.getElementById('human-morphology-editor').scrollIntoView({block:'start',behavior:'instant'})");await shot('transferred-design');
 

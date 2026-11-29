@@ -30,9 +30,11 @@ const qmul=(a,b)=>{const [x,y,z,w]=a,[X,Y,Z,W]=b;const q=[w*X+x*W+y*Z-z*Y,w*Y-x*
 const conjugate=q=>[-q[0],-q[1],-q[2],q[3]];
 
 export function parseHumanDesign(input){
+  // Validate before JSON can silently turn NaN or Infinity into null.
+  if(typeof input!=='string')(input?.schema===LIFESPAN_DESIGN_SCHEMA?validateLifeStageDesign:validateDesign)(input);
   const text=typeof input==='string'?input:JSON.stringify(input);
   require(typeof text==='string'&&text.length<=65536,'DESIGN_BUDGET','A saved human design must be at most 64 KiB.');
-  const value=JSON.parse(text);return copy(value.schema===LIFESPAN_DESIGN_SCHEMA?validateLifeStageDesign(value):validateDesign(value));
+  const value=JSON.parse(text);return copy(value?.schema===LIFESPAN_DESIGN_SCHEMA?validateLifeStageDesign(value):validateDesign(value));
 }
 
 export function transition(input,patch){
@@ -47,6 +49,12 @@ export async function lifespanPreset(sex,stage,{basis,lifeBasis}={}){
   basis=basis||await loadParametricBasis();lifeBasis=lifeBasis||await loadLifeStageBasis();
   const source=storage.get(basis);require(source,'UNVERIFIED_BASIS');
   return parseHumanDesign(createLifeStageDesign(preset(sex),{stage},{adultData:source.data,lifeBasis}));
+}
+
+export async function createLifeStageHumanDesign(input,options={}, {basis,lifeBasis}={}){
+  const design=parseHumanDesign(input);basis||=await loadParametricBasis();lifeBasis||=await loadLifeStageBasis();
+  const source=storage.get(basis);require(source,'UNVERIFIED_BASIS');
+  return copy(createLifeStageDesign(design,options,{adultData:source.data,lifeBasis}));
 }
 
 export async function decodeParametricBasis(files){
@@ -77,7 +85,9 @@ export async function loadParametricBasis(){
 
 // Arithmetic and ordering deliberately match the exact original R237 evaluate.
 // The independent witness compares every visible output against that function.
-export function evaluateHumanShape(designOrShape,basis,{lifeBasis}={}){
+export function evaluateHumanShape(designOrShape,basis,options={}){
+  // Keep the public options-object interface and the admitted source adapter token.
+  const lifeBasis=options?.schema==='oneirifact.verified-life-stage-basis/v1'?options:options?.lifeBasis;
   const source=storage.get(basis);require(source,'UNVERIFIED_BASIS');
   const {data,rig}=source;
   const designInput=['oneirifact.shared-human-design/v1',LIFESPAN_DESIGN_SCHEMA].includes(designOrShape.schema);
@@ -133,18 +143,24 @@ function topologyAndWeights(model,skinIndex,source){
   const rigNodes=rig.bones.map(b=>nodes.get(b.id)),root=rigNodes[0];
   require(!model.parents.has(root),'UNSUPPORTED_ROOT_PARENT');
   rig.bones.forEach((b,i)=>{if(b.parent>=0)require(model.parents.get(rigNodes[i])===rigNodes[b.parent],'INCOMPATIBLE_HIERARCHY');});
-  const meshes=model.meshes.filter(m=>m.skin===skinIndex);require(meshes.length===1&&meshes[0].count===rig.visible,'INCOMPATIBLE_VERTEX_IDENTITY');
+  const meshes=model.meshes.filter(m=>m.skin===skinIndex&&m.motionRole!=='SOURCE_MAPPED_WARDROBE');require(meshes.length===1&&meshes[0].count===rig.visible,'INCOMPATIBLE_VERTEX_IDENTITY');
   const mesh=meshes[0];require(mesh.indices.length===faces.length&&mesh.indices.every((v,i)=>v===faces[i]),'TOPOLOGY_IDENTITY_MISMATCH');
-  require(mesh.weightSets===3&&model.maximumInfluences===9,'INCOMPLETE_SKIN_WEIGHTS');
-  let maxWeightError=0,positive=0;
+  require(mesh.weightSets===3,'INCOMPLETE_SKIN_WEIGHTS');
+  let maxWeightError=0,positive=0,maximumInfluences=0;
   const rigOrder=new Map(rigNodes.map((node,i)=>[node,i]));
   for(let i=0;i<mesh.count;i++){
     const observed=new Map();for(let s=0;s<mesh.weightSets;s++)for(let k=0;k<4;k++){const w=mesh.weights[s][i*4+k];if(w>0){const j=rigOrder.get(skin.joints[mesh.joints[s][i*4+k]]);observed.set(j,(observed.get(j)||0)+w);positive++;}}
-    require(observed.size===rig.weights[i].length,'WEIGHT_IDENTITY_MISMATCH');
+    maximumInfluences=Math.max(maximumInfluences,observed.size);require(observed.size===rig.weights[i].length,'WEIGHT_IDENTITY_MISMATCH');
     for(const [j,w] of rig.weights[i]){require(observed.has(j),'WEIGHT_IDENTITY_MISMATCH');maxWeightError=Math.max(maxWeightError,Math.abs(observed.get(j)-w));}
   }
-  require(positive===40156&&maxWeightError<2e-7,'WEIGHT_IDENTITY_MISMATCH');
+  require(maximumInfluences===9&&positive===40156&&maxWeightError<2e-7,'WEIGHT_IDENTITY_MISMATCH');
   return {skin,mesh,rigNodes,root,maxWeightError,positive};
+}
+
+export function verifySourceBody(model,skinIndex,basis){
+  const source=storage.get(basis);require(source,'UNVERIFIED_BASIS');
+  const checked=topologyAndWeights(model,skinIndex,source);
+  return {schema:'oneirifact.source-body-identity/v1',skinIndex,meshIndex:model.meshes.indexOf(checked.mesh),vertices:checked.mesh.count,triangles:checked.mesh.indices.length/3,joints:checked.rigNodes.length,positiveInfluences:checked.positive,maximumWeightError:checked.maxWeightError,status:'EXACT_SOURCE_TOPOLOGY_HIERARCHY_AND_WEIGHTS'};
 }
 
 export async function retargetMotionModel(original,input,{actorIndex=0,basis,lifeBasis,preservePoseOverrides=true}={}){
@@ -258,16 +274,18 @@ export function serializeMotionGLB(model){
     return doc.accessors.push(entry)-1;
   }
   for(let i=0;i<model.rest.length;i++){const r=model.rest[i],node=doc.nodes[i];delete node.mesh;delete node.skin;if(r.matrix){node.matrix=Array.from(r.matrix);delete node.translation;delete node.rotation;delete node.scale;}else{delete node.matrix;node.translation=Array.from(r.translation);node.rotation=overrides.has(i)?qmul(r.rotation,overrides.get(i).rotation):Array.from(r.rotation);node.scale=Array.from(r.scale);}}
-  const byNode=new Map();for(const m of model.meshes){if(!byNode.has(m.node))byNode.set(m.node,[]);byNode.get(m.node).push(m);}
+  const byNode=new Map();for(const m of model.meshes){if(m.displayHidden)continue;if(!byNode.has(m.node))byNode.set(m.node,[]);byNode.get(m.node).push(m);}
   doc.materials=[];
   for(const [node,parts] of byNode){const primitives=[];for(const m of parts){const attributes={POSITION:accessor(m.position,'VEC3',5126,34962),NORMAL:accessor(m.normals,'VEC3',5126,34962)};
     for(let i=0;i<m.weightSets;i++){attributes['JOINTS_'+i]=accessor(new Uint16Array(m.joints[i]),'VEC4',5123,34962);attributes['WEIGHTS_'+i]=accessor(new Float32Array(m.weights[i]),'VEC4',5126,34962);}
     const material=doc.materials.push({doubleSided:true,...(m.color[3]<1?{alphaMode:'BLEND'}:{}),pbrMetallicRoughness:{baseColorFactor:Array.from(m.color),metallicFactor:0,roughnessFactor:.9}})-1;
-    primitives.push({attributes,indices:accessor(new Uint32Array(m.indices),'SCALAR',5125,34963),material,...(m.exportExtras?{extras:copy(m.exportExtras)}:{})});}
+    const extras=copy(m.exportExtras||{});
+    if(m.displayIndices){const key=m.motionRole==='SOURCE_MAPPED_WARDROBE'?'oneirifact_surface_visibility':'oneirifact_body_visibility';extras[key]={...(m.surfaceVisibility||m.bodyVisibility||extras[key]||{}),original_indices_accessor:accessor(new Uint32Array(m.indices),'SCALAR',5125,34963)};}
+    primitives.push({attributes,indices:accessor(new Uint32Array(m.displayIndices||m.indices),'SCALAR',5125,34963),material,...(Object.keys(extras).length?{extras}:{})});}
     require(parts.every(m=>m.skin===parts[0].skin),'MIXED_NODE_SKINS');doc.nodes[node].mesh=doc.meshes.push({primitives})-1;if(parts[0].skin!==undefined)doc.nodes[node].skin=parts[0].skin;}
   doc.skins=model.skins.map(s=>({joints:s.joints.slice(),inverseBindMatrices:accessor(s.inverseBind,'MAT4',5126)}));
   for(const animation of model.animations){const samplers=[],channels=[];for(const t of animation.tracks){let values=new Float32Array(t.values);const override=overrides.get(t.node);if(t.path==='rotation'&&override)for(let i=0;i<values.length;i+=4){const base=override.mode==='rest-relative'?model.rest[t.node].rotation:Array.from(t.values.subarray(i,i+4));values.set(qmul(base,override.rotation),i);}const input=accessor(new Float32Array(t.times),'SCALAR',5126),output=accessor(values,t.width===4?'VEC4':'VEC3',5126);channels.push({sampler:samplers.length,target:{node:t.node,path:t.path}});samplers.push({input,output,interpolation:t.interpolation});}doc.animations.push({name:animation.name,samplers,channels});}
-  doc.buffers=[{byteLength:offset}];doc.asset={version:'2.0',generator:'Oneirifact source and parametric human kinematic adapter'};doc.extras={...(doc.extras||{}),...(model.parametricReceipt?{oneirifact_parametric_motion:model.parametricReceipt}:{}),oneirifact_detail_controls:{receipt:model.detailReceipt||null,pose_overrides_baked:Array.from(overrides,([node,value])=>({node,...copy(value)}))}};
+  doc.buffers=[{byteLength:offset}];doc.asset={version:'2.0',generator:'Oneirifact source and parametric human kinematic adapter'};doc.extras={...(doc.extras||{}),...(model.parametricReceipt?{oneirifact_parametric_motion:model.parametricReceipt}:{}),...(model.wardrobeReceipt?{oneirifact_wardrobe:model.wardrobeReceipt}:{}),oneirifact_detail_controls:{receipt:model.detailReceipt||null,pose_overrides_baked:Array.from(overrides,([node,value])=>({node,...copy(value)}))}};
   const json=new TextEncoder().encode(JSON.stringify(doc)),jsonSize=(json.length+3)&~3,binSize=(offset+3)&~3,out=new Uint8Array(28+jsonSize+binSize),v=new DataView(out.buffer);
   for(const [i,n] of [[0,0x46546c67],[4,2],[8,out.length],[12,jsonSize],[16,0x4e4f534a],[20+jsonSize,binSize],[24+jsonSize,0x004e4942]])v.setUint32(i,n,true);
   out.fill(32,20,20+jsonSize);out.set(json,20);let at=28+jsonSize;for(const chunk of chunks){out.set(chunk,at);at+=chunk.length;}return out;

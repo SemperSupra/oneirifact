@@ -23,6 +23,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           python3 gallery/restore_motion_release.py
           python3 gallery/restore_adult_design_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/human-source" --download
           python3 -m venv "$RUNNER_TEMP/motion-oracle-env"
           "$RUNNER_TEMP/motion-oracle-env/bin/pip" install --disable-pip-version-check --require-hashes --only-binary=:all: -r tests/motion-reference-requirements.txt
           "$RUNNER_TEMP/motion-oracle-env/bin/python" tests/motion_reference.py site "$RUNNER_TEMP/motion-reference"

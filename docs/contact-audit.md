@@ -173,3 +173,13 @@ Maximum equality residual was 2.23e-16 m. This cross-check covers those retained
 witnesses only, not every counted pair or the intervals between sampled frames.
 The exact input triangles, independent validator and receipt accompany the
 baseline evidence.
+
+## Recorded native source review
+
+Motion Studio also exposes a separate **Recorded source contact review**. The complete existing collection has 30 studies and 153 source clips, sampled at nine times per clip (1,377 poses). These reports use the unchanged exported geometry, all source influences and rigid context in local Blender 4.3.2, followed by an independent complete-vertex GLB replay check for each study. The compact index records each source GLB and full audit digest. Its 1 micrometre strict-crossing tolerance is distinct from the live inspector's default 0.1 millimetre tolerance. Counts from these two methods are not interchangeable.
+
+The table retains total self crossings, self triangle pairs absent from the exact rest baseline, crossings between actors and crossings with supplied rigid objects. Selecting a recorded time seeks that source clip. Revised morphology or detail poses carry an explicit source-only scope; generated activities hide the recorded table and use the live inspector. New native display packs supply their own hash-verified surface report, including their exact producer runtime.
+
+The sweep retains every failure. All 153 source clips contain at least one sampled self crossing, including defects already present at rest. The existing wrestling and judo studies also have interparticipant crossings. Neither a source-rest subtraction nor a zero sampled interparticipant count is a physical-contact or continuous-separation acceptance. Coplanar overlap, containment, contact depth, garments, internal anatomy and continuous collision remain outside this recorded strict-crossing sweep.
+
+Reproduce with `experiments/r260/sweep_catalog.py` using the exact restored catalogs and its documented Blender invocation. The original full reports remain separate from the small browser index.

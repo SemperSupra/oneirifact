@@ -19,11 +19,11 @@ PERIOD = {"push_up": 2., "push_up_fists": 2., "push_up_fingertips": 2.,
 DURATION = {name: 2 * period for name, period in PERIOD.items()}
 NOTES = {
     "push_up": "Standard palm-down push-up; forward fingers, articulated extended toes and fixed hand/forefoot support intents. Geometry and technique are measured separately from loads.",
-    "push_up_fists": "Explicit closed-fist push-up variant with knuckle support intent; not the standard palm-down exercise. Wrist loading and safe technique are not simulated.",
+    "push_up_fists": "Curled-fist push-up study with actual source knuckle support intent and bounded thumb opposition. Complete fist closure, hand soft-tissue deformation, wrist loading and safe technique remain unaccepted.",
     "push_up_fingertips": "Explicit fingertip support variant with raised palm; not the standard palm-down exercise. Finger loads and safety are not simulated.",
     "swimming_front_crawl": "Alternating crawl: forward entry, underwater catch/pull/push, bent-elbow aerial recovery and alternating six-beat kick. Authored kinematics; no fluid propulsion.",
     "swimming_backstroke": "Supine alternating backstroke: straight aerial recovery, shoulder-line entry and bent underwater pull with alternating six-beat kick. Authored kinematics; no fluid propulsion.",
-    "swimming_breaststroke": "Simultaneous out-sweep/in-sweep, forward recovery, outward foot kick and explicit glide. Authored kinematics; no fluid propulsion.",
+    "swimming_breaststroke": "Simultaneous out-sweep/in-sweep, separated forward recovery anterior to the face, outward foot kick and explicit glide. Source palm length sets the hand separation; authored kinematics, without fluid propulsion or contact acceptance.",
     "swimming_butterfly": "Simultaneous underwater pull and wide aerial recovery with two coordinated dolphin kicks per arm cycle. Authored kinematics; no fluid propulsion.",
 }
 SOURCES = [
@@ -59,7 +59,11 @@ def hand_frame(wrist, index, middle, little, side):
     across = unit(np.asarray(index) - little)
     normal = (1 if side == "L" else -1) * unit(np.cross(forward, across))
     return {"forward": forward.tolist(), "palmar_normal": normal.tolist(),
-            "across": across.tolist(), "method": "named wrist/middle/index/little MCP chirality"}
+            "across": across.tolist(), "method": "named wrist/middle/index/little MCP chirality",
+            "source_wrist_m": np.asarray(wrist, float).tolist(),
+            "source_middle_m": np.asarray(middle, float).tolist(),
+            "source_index_m": np.asarray(index, float).tolist(),
+            "source_little_m": np.asarray(little, float).tolist()}
 
 
 def hand_rotation(meta, side, forward, palmar_normal):
@@ -116,8 +120,12 @@ def _pushup(meta, f):
         flat=np.asarray(meta.get("finger_flat_angles_rad",{}).get(s,np.zeros((5,3))),float)
         angles = np.asarray(meta.get("palm_support_angles_rad",{}).get(s,flat),float).copy()
         if variant == "push_up_fists":
-            angles = flat+np.radians([90., 80., 35.]); angles[0] = flat[0]+np.radians([25., 40., 25.])
-            f["finger_spread_rad"][s]=np.array([.85*meta["hand_frames"][s].get("thumb_adduction_rad",0.),0.,0.,0.,0.])
+            # The previous 90/80/35 curl plus .85 thumb adduction folded the
+            # actual source thumb web and digits through themselves. Preserve
+            # the source-calibrated MCP support patch with a bounded partial
+            # curl; residual source skin folds remain explicitly unaccepted.
+            angles = flat+np.radians([80., 45., 20.]); angles[0] = flat[0]+np.radians([25., 40., 25.])
+            f["finger_spread_rad"][s]=np.array([.25*meta["hand_frames"][s].get("thumb_adduction_rad",0.),0.,0.,0.,0.])
         elif variant == "push_up_fingertips":
             angles = np.asarray(meta.get("fingertip_support_angles_rad",{}).get(s,flat+np.radians([45.,20.,10.])),float)
         f["finger_angles_rad"][s] = angles
@@ -195,12 +203,19 @@ def _swim(meta, f):
             pole = np.array([sign*.9, .05, -.9 if phase < .55 else .5])
         else:
             if breast:
-                # Streamlined hands meet near the body centreline using this
-                # actor's actual shoulder width, not a fixed lateral offset.
-                inward = -(abs(np.asarray(meta["shoulders_m"][s])[0]-hip0[0])/L-.035)
-                reach = math.sqrt(.994**2-inward**2-.015**2)
-                points = [(0.,[inward,reach,.015]),(.16,[.40,.72,.09]),(.31,[.40,.22,.28]),
-                          (.43,[inward,.12,.22]),(.57,[inward,.72,.04]),(.68,[inward,reach,.015]),(1.,[inward,reach,.015])]
+                # The former centreline target separated wrists by only .07L,
+                # intersecting both actual hands; its recovery also passed
+                # through the face. Keep two source-sized hand lanes and move
+                # recovery anterior to the head, retaining the original rig.
+                hand = meta["hand_frames"][s]
+                palm_length = np.linalg.norm(np.asarray(hand["source_middle_m"])-hand["source_wrist_m"])
+                half_gap = .8*palm_length
+                inward = (half_gap-abs(np.asarray(meta["shoulders_m"][s])[0]-hip0[0]))/L
+                anterior = .18
+                reach = math.sqrt(.994**2-inward**2-anterior**2)
+                points = [(0.,[inward,reach,anterior]),(.16,[.40,.72,.16]),(.31,[.40,.22,.35]),
+                          (.43,[inward,-.02,.46]),(.57,[inward,.70,.22]),
+                          (.68,[inward,reach,anterior]),(1.,[inward,reach,anterior])]
                 offset = curve(phase, points)
             else:
                 offset = curve(phase, FLY if fly else CRAWL)

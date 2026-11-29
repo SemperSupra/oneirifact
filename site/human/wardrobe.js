@@ -1,7 +1,7 @@
 /* Original fitted clothing shells. Apparel selection is authoring policy;
  * it never changes source skin, rig, motion, anatomy or physical ability. */
 import {MotionModel} from '../motion/motion-runtime.js';
-export const WARDROBE_STYLES=Object.freeze(['activity','everyday','sport','swim','source']);
+export const WARDROBE_STYLES=Object.freeze(['activity','everyday','sport','swim','source','shell']);
 const check=(ok,message)=>{if(!ok)throw Error(message)};
 const copy=x=>JSON.parse(JSON.stringify(x));
 const nameOf=(model,node)=>String(model.doc.nodes[node]?.name||'').split('__').at(-1);
@@ -117,13 +117,28 @@ export function buildWardrobe(model,actors,{activity=model.animation?.name||'',s
       'Original study downloads retain their original appearance. The revised activity export includes these derived shells.']}};
 }
 
+/** The established binding stays removable. Actual pinned garments are the
+ * default; the original region shells are an explicitly selected preview. */
+export async function buildWardrobeBinding(model,actors,options={}){
+  const style=options.style||'activity';check(WARDROBE_STYLES.includes(style),'Unknown wardrobe style');
+  if(style==='source'||style==='shell'){
+    const binding=buildWardrobe(model,actors,{...options,style:style==='shell'?'activity':'source'});
+    binding.receipt.selection_style=style;binding.receipt.provider=style==='shell'?'EXPLICIT_SOURCE_SURFACE_PREVIEW':'IMMUTABLE_SOURCE_STUDY';
+    if(style==='shell')for(const actor of binding.receipt.actors)actor.label='Surface shell preview · '+actor.label;
+    return binding;
+  }
+  const {buildSourceWardrobe}=await import('./source-wardrobe-binding.js');return buildSourceWardrobe(model,actors,options);
+}
+
 /** Add clothing only to an export view; retain the original model separately. */
 export function withWardrobeForExport(model,binding,{visible=true}={}){
   check(binding?.receipt?.schema==='oneirifact.wardrobe-binding/v1','Invalid wardrobe binding');
   check(typeof visible==='boolean','Clothing visibility must be explicit');
   const hidden=new Set(visible?binding.hiddenSourceMeshIndices:binding.sourceApparelMeshIndices),doc=copy(model.doc);
   doc.extras={...(doc.extras||{}),oneirifact_wardrobe:{...copy(binding.receipt),visible}};
-  return {...model,doc,meshes:[...model.meshes.filter((_,i)=>!hidden.has(i)),...(visible?binding.meshes:[])]};
+  const masks=new Map(visible?(binding.bodyDisplayMasks||[]).map(m=>[m.meshIndex,m]):[]);
+  const base=model.meshes.flatMap((mesh,i)=>{if(hidden.has(i))return [];const mask=masks.get(i);return [mask?{...mesh,displayIndices:mask.indices,bodyVisibility:mask.receipt}:mesh];});
+  return {...model,doc,wardrobeReceipt:{...copy(binding.receipt),visible},meshes:[...base,...(visible?binding.meshes.filter(m=>!m.displayHidden):[])]};
 }
 
 /** Static Body Shape view uses the same source-weight region definitions.

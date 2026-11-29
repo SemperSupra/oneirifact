@@ -178,7 +178,7 @@ def model(path,p,sub=False):
         m=trimesh.creation.box(extents=[r*1.6]*3) if sub and n=="object" else trimesh.creation.icosphere(subdivisions=2,radius=r);m.apply_translation(p[ID[n]]);ms.append(m)
     trimesh.util.concatenate(ms).export(path)
 def board(panels,labels,k,footer):
-    h,w=panels[0].shape[:2];im=Image.new("RGB",(w*len(panels),h+53),"#17232d");d=ImageDraw.Draw(im)
+    h,w=panels[0].shape[:2];im=Image.new("RGB",(w*len(panels),h+54),"#17232d");d=ImageDraw.Draw(im)
     for j,(x,l) in enumerate(zip(panels,labels)):im.paste(Image.fromarray(x),(w*j,24));d.text((w*j+6,5),l,fill="white")
     d.text((6,h+30),f"Frame {k:02d} | "+footer,fill="white");return np.asarray(im)
 def run(inp,out):

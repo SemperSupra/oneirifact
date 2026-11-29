@@ -12,6 +12,7 @@
   <script defer src="../human/human.js"></script>
   <script type="module" src="motion.js"></script>
   <script type="module" src="motion-language-ui.js"></script>
+  <script defer src="review-layout.js"></script>
 </head>
 <body>
   <a class="skip" href="#studio">Skip to motion player</a>
@@ -140,7 +141,7 @@
           <p id="detail-status" class="quiet small" role="status" aria-live="polite"></p>
         </details>
       </div>
-      <aside class="clip-panel" aria-labelledby="clip-heading"><div class="panel-title"><h2 id="clip-heading">Choose a movement</h2><span id="clip-count" class="quiet"></span></div><div id="clip-list" class="clip-list" role="group" aria-label="Named animation clips"></div><div class="clip-info"><h3 id="clip-title">Source animation</h3><p id="clip-description"></p><p id="preview-note" class="quiet"></p></div></aside>
+      <aside class="clip-panel" id="motion-clip-panel" aria-labelledby="clip-heading"><button id="toggle-clip-panel" class="panel-toggle" type="button" aria-controls="motion-clip-content" aria-expanded="true">Hide movement list</button><div id="motion-clip-content"><div class="panel-title"><h2 id="clip-heading">Choose a movement</h2><span id="clip-count" class="quiet"></span></div><div id="clip-list" class="clip-list" role="group" aria-label="Named animation clips"></div><div class="clip-info"><h3 id="clip-title">Source animation</h3><p id="clip-description"></p><p id="preview-note" class="quiet"></p></div></div></aside>
     </section>
     <section id="surface-review" class="surface-review" hidden aria-labelledby="surface-title"><h2 id="surface-title">Recorded source contact review</h2><p id="surface-summary" class="quiet"></p><p id="surface-current-scope" class="quiet"></p><div class="surface-table-wrap"><table><thead><tr><th scope="col">Inspect time</th><th scope="col">Self crossings</th><th scope="col">Self pairs absent at rest</th><th scope="col">Between actors</th><th scope="col">Body / object</th></tr></thead><tbody id="surface-times"></tbody></table></div><p class="quiet small">Select a recorded time to inspect it. Use the Activity Lab above to check the current revised body or generated activity. Zero sampled crossings does not establish safe contact, grip or continuous separation. Original source-rest crossings remain included in the self column.</p></section>
     <section class="detail-grid" aria-label="Selected product details">

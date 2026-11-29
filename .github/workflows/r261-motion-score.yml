@@ -1,0 +1,19 @@
+name: R261 MotionScore grammar and demo review
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  motion-score:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Static checks and deterministic grammar tests
+        run: |
+          node --check site/human/motion-language.js
+          node --test tests/test_motion_score.mjs

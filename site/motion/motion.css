@@ -20,4 +20,18 @@
 @media(max-width:1000px){.anatomy-systems{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.anatomy-panel{padding:1rem .85rem}.anatomy-heading button{width:100%}.anatomy-tools{display:block}.anatomy-tools label{margin-bottom:.65rem}.anatomy-tools select{width:100%}.anatomy-tools [role=group]{display:grid;grid-template-columns:1fr 1fr}.anatomy-systems{gap:.2rem .5rem}.anatomy-systems label{font-size:.72rem}#anatomy-selected{display:block;margin-left:0}}
 
+/* R261: current-first review, archived originals and accessible semantic score */
+.current-review{max-width:80rem;margin:0 auto 1.5rem;padding:1.25rem 1.5rem;border:1px solid var(--line);border-radius:.85rem;background:var(--panel,#131e28)}
+.current-review h2{margin:.25rem 0 .5rem}.current-review p{max-width:76ch}
+.review-actions,.score-actions{display:flex;flex-wrap:wrap;gap:.65rem 1.1rem;margin:1rem 0}
+.review-actions a,.score-actions a{display:inline-block;padding:.55rem .75rem;border:1px solid currentColor;border-radius:.4rem;text-underline-offset:.2em}
+.source-summary{cursor:pointer;list-style:auto;font-weight:700;font-size:1.05rem;padding:1rem;outline-offset:.25rem}
+.library:not([open]){padding:.25rem 1rem}
+.score-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:.6rem;align-items:end}
+.score-controls label{min-width:0}.score-controls select{width:100%;min-width:0}
+.score-scrub{display:block}.score-scrub input{width:100%}.score-scroll{max-height:17rem;overflow:auto;border:1px solid var(--line)}
+.score-scroll table{width:100%;border-collapse:collapse;font-size:.8rem}.score-scroll th,.score-scroll td{text-align:left;padding:.35rem .6rem;border-bottom:1px solid var(--line);white-space:nowrap}.score-scroll thead{position:sticky;top:0;background:var(--panel,#131e28)}
+.score-actions a:focus-visible,.review-actions a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:700px){.score-controls{grid-template-columns:1fr 1fr}.current-review{padding:1rem}.score-scroll{max-height:13rem}}
+
 .surface-review{margin:1.5rem 0;padding:1.2rem;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.surface-table-wrap{max-width:100%;overflow:auto}.surface-review table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.surface-review th,.surface-review td{padding:.45rem .65rem;text-align:left;border-bottom:1px solid var(--line)}.surface-review th{font-size:.8rem}.surface-seek{padding:.35rem .6rem;white-space:nowrap}

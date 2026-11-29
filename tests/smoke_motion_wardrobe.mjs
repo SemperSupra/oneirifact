@@ -113,4 +113,22 @@ try{
   report.navigation={motion_to_existing_studio:true,studio_v2_transfer_back_to_motion:true,generated_activities_retained:13};
   assert.deepEqual(errors,[]);report.status='PASS';
 }catch(error){report.status='FAIL';report.error=error.stack;report.browser_errors=errors;report.stderr=stderr;throw error;}
-finally{await writeFile(join(out,'motion-wardrobe-browser.json'),JSON.stringify(report,null,2)+'\n');ws?.close();browser?.kill();await new Promise(r=>server.close(r));await rm(profile,{recursive:true,force:true});console.log(JSON.stringify({status:report.status,report:join(out,'motion-wardrobe-browser.json'),error:report.error?.split('\n')[0]}));}
+finally{
+  // Chromium writes cache files from subprocesses after its top-level window closes.
+  // Wait for the browser process, then bounded-retry recursive cleanup so a cache
+  // writer cannot turn a passing physical/DOM oracle into an unrelated ENOTEMPTY.
+  await writeFile(join(out,'motion-wardrobe-browser.json'),JSON.stringify(report,null,2)+'\n');
+  ws?.close();
+  if(browser){
+    const exited=new Promise(resolve=>{
+      if(browser.exitCode!==null||browser.signalCode!==null)return resolve();
+      browser.once('exit',resolve);
+    });
+    browser.kill();
+    await Promise.race([exited,pause(5000)]);
+    if(browser.exitCode===null&&browser.signalCode===null)browser.kill('SIGKILL');
+  }
+  await new Promise(resolve=>server.close(resolve));
+  await rm(profile,{recursive:true,force:true,maxRetries:20,retryDelay:250});
+  console.log(JSON.stringify({status:report.status,report:join(out,'motion-wardrobe-browser.json'),error:report.error?.split('\n')[0]}));
+}

@@ -1,0 +1,65 @@
+name: R285 actual human video reference overlay
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r285-reference-overlay/**'
+      - '.github/workflows/r285-reference-overlay.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/r285-reference-overlay/**'
+      - '.github/workflows/r285-reference-overlay.yml'
+permissions:
+  contents: read
+jobs:
+  reference-pilot:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify authorized public runner and compile source
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          mkdir -p "$RUNNER_TEMP/r285-input" "$RUNNER_TEMP/r285-replay" "$RUNNER_TEMP/r285-output"
+          python3 -m venv "$RUNNER_TEMP/r285-venv"
+          "$RUNNER_TEMP/r285-venv/bin/pip" install --only-binary=:all: numpy==1.26.4 scipy==1.15.3 opencv-contrib-python==4.11.0.86 mediapipe==0.10.21 jax==0.4.38 jaxlib==0.4.38 protobuf==4.25.8
+          "$RUNNER_TEMP/r285-venv/bin/python" -m py_compile experiments/r285-reference-overlay/compare.py
+          "$RUNNER_TEMP/r285-venv/bin/pip" freeze > "$RUNNER_TEMP/r285-output/python-dependencies.txt"
+          node --check experiments/r285-reference-overlay/replay.mjs
+      - name: Acquire exact public-domain reference and official pose model
+        run: |
+          set -euo pipefail
+          ref='Muscle_Strengthening_at_Home_-_Push-ups.webm'
+          md5="$(printf '%s' "$ref" | md5sum | cut -c1-32)"
+          curl --fail --location --retry 2 --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --max-filesize 10000000 --user-agent 'Oneirifact-Reference-RDTE/1.0 (public research reproducibility; SemperSupra/oneirifact)' "https://upload.wikimedia.org/wikipedia/commons/${md5:0:1}/${md5:0:2}/$ref" -o "$RUNNER_TEMP/r285-input/reference.webm"
+          echo "1cc266f8937536c5c7c54530248ef12334baa9dd  $RUNNER_TEMP/r285-input/reference.webm" | sha1sum -c -
+          test "$(stat -c %s "$RUNNER_TEMP/r285-input/reference.webm")" = '6488055'
+          curl --fail --location --retry 2 --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --max-filesize 10000000 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task' -o "$RUNNER_TEMP/r285-input/pose.task"
+          echo "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a  $RUNNER_TEMP/r285-input/pose.task" | sha256sum -c -
+      - name: Independently replay released Oneirifact meshes
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_motion_release.py
+          node experiments/r285-reference-overlay/replay.mjs site "$RUNNER_TEMP/r285-replay"
+          cp "$RUNNER_TEMP/r285-replay/models.json" "$RUNNER_TEMP/r285-output/model-replay-receipt.json"
+      - name: Actual pose inference and frozen-camera temporal holdout
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/r285-venv/bin/python" experiments/r285-reference-overlay/compare.py "$RUNNER_TEMP/r285-input/reference.webm" "$RUNNER_TEMP/r285-input/pose.task" "$RUNNER_TEMP/r285-replay" "$RUNNER_TEMP/r285-output"
+          test -s "$RUNNER_TEMP/r285-output/receipt.json"
+      - name: Preserve body-only derived comparisons and diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r285-real-reference-overlay
+          path: ${{ runner.temp }}/r285-output/**
+          retention-days: 30
+          if-no-files-found: warn

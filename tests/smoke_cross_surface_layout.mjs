@@ -58,6 +58,16 @@ try{
     assert(links.length>=2&&links.every(x=>x.visible&&x.height>=40),'Mobile construction must not hide cross-workspace links: '+JSON.stringify(links));
     row.navigation=links;
    }
+   if(page==='anatomy'||page==='construction'){
+    await until("Boolean(window.oneirifactPanelLayout)");
+    const panels=await value("(async()=>{const ui=oneirifactPanelLayout,before=ui.getState(),root=before.surface==='anatomy'?document.getElementById('anatomy-layout'):document.getElementById('workbench'),keys=Object.keys(before.panels),stage=root.querySelector('.stage'),initial=stage.getBoundingClientRect().width,buttons=[...document.querySelectorAll('[data-viewer-panels] button[data-panel]')];let firstHidden=false;ui.setPanelVisible(keys[0],false);firstHidden=getComputedStyle(root.querySelector('#'+buttons[0].getAttribute('aria-controls'))).display==='none';ui.setPanels('none');const hidden=keys.every(k=>{const b=buttons.find(x=>x.dataset.panel===k);return getComputedStyle(document.getElementById(b.getAttribute('aria-controls'))).display==='none'&&b.getAttribute('aria-expanded')==='false';});const expanded=stage.getBoundingClientRect().width,handles=buttons.every(b=>b.getBoundingClientRect().height>=40&&getComputedStyle(b).display!=='none');ui.setPanels('all');const restored=keys.every(k=>ui.getState().panels[k]);ui.setFocus(true);const focusHidden=keys.every(k=>{const b=buttons.find(x=>x.dataset.panel===k);return getComputedStyle(document.getElementById(b.getAttribute('aria-controls'))).display==='none';});ui.setFocus(false);const focusRestored=keys.every(k=>ui.getState().panels[k]);ui.setExplanations('all');const all=ui.getState().openExplanations.length;ui.setExplanations('suggested');const suggested=ui.getState().openExplanations.length;ui.setExplanations('none');const none=ui.getState().openExplanations.length;const help=await fetch('../guide.html').then(async r=>({status:r.status,ok:(await r.text()).includes('Oneirifact viewer guide')}));return {initial,expanded,firstHidden,hidden,handles,restored,focusHidden,focusRestored,all,suggested,none,help,bodyWidth:document.documentElement.scrollWidth,viewportWidth:document.documentElement.clientWidth};})()");
+    assert(panels.firstHidden&&panels.hidden&&panels.handles&&panels.restored&&panels.focusHidden&&panels.focusRestored,page+' independent controls');
+    assert(panels.all>=2&&panels.none===0&&panels.suggested>=1&&panels.suggested<panels.all,page+' progressive help');
+    assert(panels.help.status===200&&panels.help.ok,page+' linked guide');
+    assert(panels.bodyWidth<=panels.viewportWidth+2,page+' post-collapse horizontal overflow');
+    if(width>=1500)assert(panels.expanded>panels.initial+90,page+' side panel must release real viewer width');
+    row.panelReview=panels;
+   }
    if(page==='morph')assert(row.studioView&&row.studioControls&&row.studioFields);
    await image(label+'-'+page);
    console.log('R263_CROSS_VIEW',label,page,'main',Math.round(row.main.w),'scroll',row.scroll);

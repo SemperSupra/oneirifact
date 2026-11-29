@@ -69,7 +69,7 @@ jobs:
           try:
               action('xcrun','simctl','boot',device,timeout=90)
               action('xcrun','simctl','bootstatus',device,'-b',timeout=240)
-              action('xcrun','simctl','install',device,str(app),timeout=90)
+              action('xcrun','simctl','install',device,str(app),timeout=240)
               result=action('xcrun','simctl','launch',device,'org.oneirifact.tierprobe',timeout=90)
               if 'org.oneirifact.tierprobe' not in result:raise RuntimeError('UNCONFIRMED_LAUNCH')
               time.sleep(3)
@@ -81,6 +81,12 @@ jobs:
               report['screenshot_bytes']=png.stat().st_size
               report['screenshot_sha256']=hashlib.sha256(png.read_bytes()).hexdigest()
               report['source_state']='NO_SOURCE_LOADED'
+          except Exception as error:
+              report['launch_status']='FAIL'
+              report['failed_type']=type(error).__name__
+              report['failure']=str(error)[:1800]
+              (output/'simulator-runtime-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+              raise
           finally:
               subprocess.run(['xcrun','simctl','shutdown',device],timeout=60,check=False)
           (output/'simulator-runtime-receipt.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')

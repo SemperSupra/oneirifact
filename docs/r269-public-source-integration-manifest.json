@@ -241,7 +241,18 @@
     "motion_contact": "DIAGNOSTIC_ONLY",
     "apk_hardware": "NOT_TESTED",
     "ios_device": "NOT_TESTED",
-    "remote_compute": "NOT_IMPLEMENTED"
+    "remote_compute": "NOT_IMPLEMENTED",
+    "ios_simulator_runtime": "HELD_PENDING_BOUNDED_INSTALL_REQUALIFICATION"
   },
-  "no_private_source": true
+  "no_private_source": true,
+  "integration_overrides": [
+    {
+      "path": ".github/workflows/qualify-tier-ios-simulator.yml",
+      "original_blob_sha": "0ba5c38d46f7cb7ea1be306055125d742a771cd8",
+      "new_blob_sha": "21e771217b35cdd64c323f724247f37bf209e616",
+      "reason": "Public standard macOS exact candidate iOS Simulator install timed out twice at 90s following successful source build and simulator boot; run 46260075910 attempts 1 and 2. Bounded 240s install allowance and fail-closed artifact receipt; no change to installation/launch/screenshot PASS criteria.",
+      "original_head": "6853e690ee45173ccb45cf9c9fb8d2e69caa4a3d",
+      "qualification": "PENDING_COMPOSITE_HEAD_RUN"
+    }
+  ]
 }

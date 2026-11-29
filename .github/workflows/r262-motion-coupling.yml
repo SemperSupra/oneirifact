@@ -32,6 +32,7 @@ jobs:
           if test -f tests/r262_motion_quality.mjs; then node tests/r262_motion_quality.mjs site/motion/data "$RUNNER_TEMP/r262-motion-quality.json"; fi
           node tests/r262_wrist_bakeoff.mjs site/motion/data "$RUNNER_TEMP/r262-wrist-bakeoff.json"
           node tests/r262_wrist_dqs_reference.mjs site/motion/data "$RUNNER_TEMP/r262-wrist-dqs-reference.json"
+          node tests/r262_elbow_pole_search.mjs site/motion/data "$RUNNER_TEMP/r262-elbow-pole-search.json"
       - name: Preserve observations and failures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>R262 rigged motion review</title>
+<style>html,body{margin:0;background:#eff2f5;color:#20242a;font:16px system-ui;}header{height:70px;padding:16px 24px;box-sizing:border-box;background:#10202e;color:#fff;}header strong{font-size:18px;}header span{font-size:13px;color:#cbd8e8;margin-left:20px;}canvas{display:block;width:1440px;height:890px;}</style></head>
+<body><header><strong id="title">R262 full-weight source motion</strong><span>Authoring review · contact, cloth and tissue physics NOT ACCEPTED</span></header>
+<canvas id="view" width="1440" height="890" aria-label="Full-weight original source model"></canvas>
+<script type="module">
+import {MotionModel} from '/oneirifact/motion/motion-runtime.js';
+import {MotionRenderer} from '/oneirifact/motion/motion-renderer.js';
+let model=null,renderer=null,source=null;
+window.r262={
+ async load(name){
+  if(!['male','female'].includes(name))throw Error('Unknown model');
+  renderer?.dispose();
+  const response=await fetch('/__r262__/'+name+'-r262-fullweight.glb');
+  if(!response.ok)throw Error('Missing source-bound export');
+  model=new MotionModel(await response.arrayBuffer());model.pose('standing',0);
+  renderer=new MotionRenderer(document.getElementById('view'),model);
+  renderer.follow=false;source=name;
+  return {source,skin_count:model.skins.length,max_influences:model.maximumInfluences};
+ },
+ pose(id,phase,view){
+  const name='r260:'+id,clip=model.animations.find(a=>a.name===name);
+  if(!clip||!Number.isFinite(phase)||phase<0||phase>1)throw Error('Unknown animation phase');
+  renderer.azimuth=view==='side'?1.2:.16;renderer.elevation=view==='side'?.16:.11;
+  const time=phase*clip.duration;renderer.pose(name,time);renderer.frame();renderer.draw();
+  document.getElementById('title').textContent=source.toUpperCase()+' · '+id+' · '+time.toFixed(2)+' seconds';
+  return {source,id,time,phase,view,vertices:renderer.model.meshes.filter(m=>m.skin!==undefined).reduce((n,m)=>n+m.count,0),gpu_vertices:renderer.gpuVertices(0).length/3,webgl_error:renderer.gl.getError()};
+ }
+};
+window.r262Ready=true;
+</script></body></html>

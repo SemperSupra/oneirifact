@@ -1,0 +1,40 @@
+name: R262 whole-body motion and wrist diagnostic
+on:
+  pull_request:
+    branches: [main]
+    paths: ['site/human/activity-motion.js','tests/r262_*.mjs','.github/workflows/r262-motion-coupling.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-motion:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore pinned public source motion
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          python3 gallery/restore_motion_release.py
+      - name: Source-only whole-body and wrist pose observations
+        run: |
+          set -euo pipefail
+          node --check tests/r262_source_pose_probe.mjs
+          node tests/r262_source_pose_probe.mjs site/motion/data "$RUNNER_TEMP/r262-source-pose.json"
+      - name: Source-bound motion correction qualification
+        if: success()
+        run: |
+          set -euo pipefail
+          if test -f tests/r262_motion_quality.mjs; then node tests/r262_motion_quality.mjs site/motion/data "$RUNNER_TEMP/r262-motion-quality.json"; fi
+      - name: Preserve observations and failures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r262-wrist-motion-evidence
+          path: ${{ runner.temp }}/r262-*.json
+          if-no-files-found: warn
+          retention-days: 30

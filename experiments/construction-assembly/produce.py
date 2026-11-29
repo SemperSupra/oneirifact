@@ -348,7 +348,7 @@ def execute(parts_dir, scene_path, reference_path, out, source_sha):
         "unique_definition_count": len(meshes),
         "original_source_triangle_instances": sum(part_records[i["definition_id"]]["actual_triangles"] for i in rows),
         "timeline_frames": FINAL_FRAME,
-        "fps": scene.render.fps,
+        "fps": reopened.render.fps,
         "schedule": [{"id": x[0], "start": x[1], "finish": x[2]} for x in SCHEDULE],
         "negative_controls": controls,
         "save_reopen": "PASS_EXACT_TEN_FINAL_SOURCE_POSES_AND_ANIMATION_ACTIONS",

@@ -1,0 +1,46 @@
+name: R263 responsive multi-audience workbench qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/motion/**'
+      - 'site/human/**'
+      - 'tests/test_adaptive_workspace.mjs'
+      - 'tests/smoke_adaptive_workspace.mjs'
+      - '.github/workflows/r263-adaptive-ui.yml'
+permissions:
+  contents: read
+jobs:
+  browser-layout:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          persist-credentials: false
+      - name: Qualify source, responsive layout and high-DPI bounds
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          node --check site/motion/adaptive-workspace.js
+          node --check site/motion/motion.js
+          node --check site/motion/motion-renderer.js
+          node --check tests/smoke_adaptive_workspace.mjs
+          node --test tests/test_adaptive_workspace.mjs
+      - name: Restore public versioned motion assets for actual browser review
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_motion_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/human-source" --download
+      - name: Measure and capture actual Chrome/SwiftShader layouts
+        run: node tests/smoke_adaptive_workspace.mjs site "$RUNNER_TEMP/r263-layout"
+      - name: Retain screenshots and JSON even if browser assertions fail
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r263-actual-responsive-layout-evidence
+          path: ${{ runner.temp }}/r263-layout/**
+          if-no-files-found: warn
+          retention-days: 30

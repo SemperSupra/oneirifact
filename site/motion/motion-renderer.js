@@ -1,6 +1,7 @@
 /* Original WebGL2 display: all three skin sets, with a GPU readback qualification hook. */
 import {IDENTITY,multiply} from './motion-runtime.js';
 import {ANATOMY_BINDING_VERSION,assertRigidAnatomyPose,assertAnatomySkinningLayout} from './anatomy-motion.js';
+import {canvasPixelSize} from './adaptive-workspace.js';
 const VERTEX=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -148,7 +149,7 @@ export class MotionRenderer{
   matrix(){if(this.follow){const r=this.rootPosition();this.target=this.followTarget.map((x,i)=>x+r[i]-this.followOrigin[i])}const [x,y,z]=this.target,r=this.distance,e=this.elevation,a=this.azimuth;return multiply(perspective(this.canvas.width/this.canvas.height),lookAt([x+r*Math.cos(e)*Math.sin(a),y+r*Math.sin(e),z+r*Math.cos(e)*Math.cos(a)],this.target))}
   bindMesh(i,vp){const g=this.gl,m=this.model.meshes[i],u=this.uniforms;g.bindVertexArray(this.draws[i].vao);g.uniform1i(u.skinned,m.skin!==undefined);g.uniform1i(u.rigidAnatomy,false);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(this.model.worlds[m.node]));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,m.skin===undefined?this.rigidTexture:this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
   draw(){
-    if(!this.gl||!this.target)return;const g=this.gl,c=this.canvas,ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(c.clientWidth*ratio)),h=Math.max(1,Math.round(c.clientHeight*ratio));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    if(!this.gl||!this.target)return;const g=this.gl,c=this.canvas,cssW=Math.max(1,c.clientWidth),cssH=Math.max(1,c.clientHeight),budget=globalThis.innerWidth>=1500?8000000:4000000,frameSize=canvasPixelSize(cssW,cssH,Math.max(1,globalThis.devicePixelRatio||1),{pixelBudget:budget}),w=frameSize.width,h=frameSize.height;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     g.viewport(0,0,w,h);g.clearColor(.055,.078,.095,1);g.depthMask(true);g.disable(g.BLEND);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(this.program);const vp=this.matrix();
     for(let i=0;i<this.draws.length;i++){const skin=this.model.meshes[i].skin!==undefined;if(this.model.meshes[i].displayHidden||this.hiddenSourceMeshes.has(i)||(!this.wardrobeVisible||this.exteriorMode!=='solid')&&this.wardrobe?.sourceApparelMeshIndices.includes(i)||skin&&this.exteriorMode!=='solid')continue;this.bindMesh(i,vp);const draw=this.wardrobeVisible&&this.exteriorMode==='solid'&&this.wardrobeBodyDraws.get(i)||this.draws[i];g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,draw.index);g.drawElements(g.TRIANGLES,draw.count,g.UNSIGNED_INT,0)}
     if(this.exteriorMode==='solid'&&this.wardrobeVisible&&this.wardrobe)for(let i=0;i<this.wardrobeDraws.length;i++){if(this.wardrobe.meshes[i].displayHidden)continue;this.bindWardrobeMesh(i,vp);g.drawElements(g.TRIANGLES,this.wardrobeDraws[i].count,g.UNSIGNED_INT,0)}

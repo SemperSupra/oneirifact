@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Oneirifact Motion Studio user guide: explore, compose, shape, inspect and export 3D motion.">
+<title>Motion Studio guide · Oneirifact</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;font:16px/1.55 system-ui,sans-serif;--line:color-mix(in srgb,CanvasText 28%,Canvas);--soft:color-mix(in srgb,CanvasText 6%,Canvas);--focus:#b57b34}
+*{box-sizing:border-box}
+body{margin:0;background:Canvas;color:CanvasText}
+.skip-guide{position:absolute;left:-999px;top:.5rem;padding:.4rem .7rem;background:Canvas;color:CanvasText}.skip-guide:focus{left:.75rem;z-index:10}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem clamp(.8rem,3vw,2.2rem);border-bottom:1px solid var(--line);background:Canvas}
+header a{font-weight:700}
+a{color:LinkText;text-underline-offset:.2em}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+main{max-width:88rem;margin:auto;padding:clamp(.8rem,2.5vw,2rem)}
+h1{font-size:clamp(2rem,3.5vw,3.2rem);line-height:1.15;margin:.2rem 0 .5rem}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p,li{max-width:77ch}
+nav.journeys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.65rem;margin:1.2rem 0 1.8rem}
+nav.journeys a{display:block;min-height:66px;padding:.65rem .85rem;background:var(--soft);border:1px solid var(--line);border-radius:.6rem;text-decoration:none}
+nav.journeys a:hover{text-decoration:underline}
+nav.journeys strong{display:block}
+nav.journeys small{display:block;opacity:.8}
+article{padding:1rem 1.2rem;border:1px solid var(--line);border-radius:.75rem;margin:1rem 0;scroll-margin-top:5rem}
+.article-body{display:grid;grid-template-columns:minmax(0,2fr) minmax(15rem,1fr);gap:1.5rem}
+.quick{border-inline-start:3px solid var(--line);padding-left:.8rem}
+kbd{border:1px solid var(--line);border-radius:.3rem;font:inherit;padding:.07rem .4rem;background:var(--soft)}
+code{font:.9em ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}
+.notice{padding:.8rem 1rem;border-left:4px solid #a87934;background:var(--soft)}
+summary{cursor:pointer;min-height:44px;padding:.5rem}
+details{border-top:1px solid var(--line);margin:.35rem 0}
+footer{border-top:1px solid var(--line);padding:1rem 0;margin-top:2rem}
+@media(max-width:720px){.article-body{grid-template-columns:1fr}.quick{margin-top:0}header{position:static}article{padding:.8rem}.intro{margin:.5rem 0}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip-guide" href="#start">Skip to guide</a>
+<header><a href="./">Motion Studio</a><span>Guide · Research preview</span><a href="../">Oneirifact</a></header>
+<main id="start">
+<h1>Motion Studio user guide</h1>
+<p class="intro">Start with a movement, choose a view, and open only the tools needed for your task. Your model, animation time and original source do not change when you show or hide the editing panels.</p>
+<nav class="journeys" aria-label="Choose a user journey">
+<a href="#watch"><strong>Watch and compare</strong><small>Choose a movement, video or 3D view</small></a>
+<a href="#create"><strong>Create motion</strong><small>Generate an activity or inspect a MotionScore</small></a>
+<a href="#shape"><strong>Customize a character</strong><small>Change body, outfit, hands and expression</small></a>
+<a href="#inspect"><strong>Inspect and diagnose</strong><small>Review anatomy, pose and contact evidence</small></a>
+<a href="#export"><strong>Save and reuse</strong><small>Export editable models, clips and source records</small></a>
+<a href="#automate"><strong>Automate and extend</strong><small>Browser contracts and honest tier boundaries</small></a>
+</nav>
+<section class="notice" aria-label="Research status"><strong>Qualification boundary.</strong> Viewer playback, numerical source-vertex replay and model export are not proof of physiological movement. Known hand/skin, object-contact, garment, footwear, internal-organ and force-response gaps remain under review. The current MotionScore plans are semantic specifications, not rendered motions.</section>
+<article id="watch">
+<h2>1. Watch and compare motion</h2>
+<div class="article-body"><div>
+<p>Open <a href="./#studio">Motion Studio</a>. Choose a recorded movement from the left library. Select <strong>Still image</strong>, <strong>Watch preview</strong> or <strong>Load 3D</strong>. The source images/videos preserve their original appearance; the optional browser 3D player loads the source GLB when requested.</p>
+<p>Use Play/Pause, the scrubber, playback speed, loop and camera buttons near the model. Open the movement library only when you need another clip; hide it while evaluating details. The center viewer remains visible in the expanded desktop workspace.</p>
+</div><aside class="quick"><h3>Useful controls</h3><p><kbd>←</kbd> <kbd>→</kbd> Orbit camera when canvas focused</p><p><kbd>+</kbd> <kbd>−</kbd> Zoom</p><p><kbd>R</kbd> Frame actor</p><p><kbd>Tab</kbd> Switch between canvas and standard controls, depending on focus</p><p>Focus viewer hides side panels without resetting the model. On smaller screens, panels appear below the viewer.</p></aside></div>
+</article>
+<article id="create">
+<h2>2. Create or compose motion</h2>
+<div class="article-body"><div>
+<p>Choose <strong>Build motion</strong> in the right inspector. Pick an activity, then Build. The generator uses the current source actor and rig; Save revised activity exports the authored result. Use Return to source clip to compare against the recorded motion.</p>
+<p>Choose <strong>Compose</strong> for MotionScore. Select a scenario, expressive style and language, scrub the semantic timeline, then download the score JSON. The ten current MotionScores are reviewable plans; they do not yet build finished 3D action clips.</p>
+</div><aside class="quick"><h3>Typical uses</h3><p>Compare push-up support poses or swimming strokes.</p><p>Review partner movement timing and expressive style.</p><p>Export a compositional score for a later qualified motion compiler.</p></aside></div>
+</article>
+<article id="shape">
+<h2>3. Customize a human</h2>
+<div class="article-body"><div>
+<p>Choose <strong>Body</strong> to select an actor, apply morphology, choose life-stage characteristics and change clothing. Select <strong>Hands &amp; face</strong> for independent hand, toe, face and gaze controls. Open the <a href="../morph/">Body Shape Studio</a> to work directly on the current source geometry and then transfer a compatible design back into Motion Studio.</p>
+<p>Body morphology and chronological age are separate concepts; geometry is currently source-supported for modeled ages 1–90, while developmental organ completeness and pediatric physiological accuracy are not.</p>
+</div><aside class="quick"><h3>Check your work</h3><p>Hide clothing to evaluate body geometry. Restore it without changing the source animation.</p><p>Recheck contacts after changing morphology or a hand pose.</p></aside></div>
+</article>
+<article id="inspect">
+<h2>4. Inspect anatomy and contact evidence</h2>
+<div class="article-body"><div>
+<p>Choose <strong>Inspect anatomy</strong> for available anatomical systems, references and structure selection. The separate <a href="../anatomy/">Anatomy Explorer</a> shows the original reference atlases and source provenance.</p>
+<p>For a generated activity, use <strong>Check this pose</strong> or <strong>Sample whole activity</strong>. For recorded source studies, expand the <strong>Recorded source contact review</strong> below the viewer when available. A diagnostic result can record triangle intersections or clearance problems; it does not simulate forces, soft tissue, support or continuous physical contact.</p>
+</div><aside class="quick"><h3>Qualification questions</h3><p>Which source body and clip?</p><p>At which exact animation time?</p><p>Did the hand/foot/prop actually intersect evaluated triangles?</p><p>Which surfaces were not tested?</p></aside></div>
+</article>
+<article id="export">
+<h2>5. Save, reproduce and share</h2>
+<div class="article-body"><div>
+<p>Use <strong>Save revised activity</strong> in the Activity Lab for edited clip data. Recorded studies retain original downloadable packages, rendered media, editable 3D scene files and producer receipts in the source collection. Expand <strong>Evidence &amp; original files</strong> below the viewport when you need provenance, hashes or exact reproduction notes.</p>
+<p>Exported 3D geometry is not necessarily a complete Blender scene: props, lights or cameras may be excluded. Inspect the included/excluded layer notes before relying on a file for downstream production.</p>
+</div><aside class="quick"><h3>Evidence hygiene</h3><p>Keep the generated file, its source ID and qualification receipt together.</p><p>Report a reproducible defect with a link, body version and sampled time.</p><p><a href="https://github.com/SemperSupra/oneirifact/issues/new">Provide feedback</a></p></aside></div>
+</article>
+<article id="automate">
+<h2>6. Browser automation and product tiers</h2>
+<div class="article-body"><div>
+<p>The current public pages expose browser-owned JavaScript interfaces such as <code>window.motionStudio</code> and a presentation-only <code>window.oneirifactWorkspace</code>. The latter can switch inspector tabs, collapse panels and control explanations without rebuilding the source model. Those are **browser-local** operations, not a multi-user transaction authority.</p>
+<p>A full idempotent, authenticated common core with equivalent CLI, REST API and MCP surfaces, native desktop/mobile interfaces and production long-running backends is future work. The public site is a no-installation research preview, not an offline-installable PWA or native application.</p>
+</div><aside class="quick"><h3>Audience contract</h3><p>Human: keyboard, touch and visual workflow.</p><p>Automation: deterministic browser operations, same local source.</p><p>Agent: source/evidence access only within actual delegated authority.</p><p>Do not infer unimplemented services from UI controls.</p></aside></div>
+</article>
+<article id="workspace">
+<h2>Workspace controls and explanations</h2>
+<p>Use <strong>Movements</strong> and <strong>Tools</strong> beside the viewer to hide either side panel independently. <strong>Focus viewer</strong> hides both temporarily. Your selection, media, camera and clock remain with Motion Studio. If a panel is hidden, its button remains visible so it can always be restored.</p>
+<p>For explanatory text, select <strong>All</strong> to open the optional explanations, <strong>Suggested</strong> to open only the material relevant to the active inspector, or <strong>None</strong> to close them. You can also open or close any explanation individually; your individual choices are remembered in this browser. Critical status, failure and limitation messages stay visible.</p>
+<details><summary>Accessibility and shortcuts</summary><p>Inspector tabs use arrow keys or Home/End to move keyboard focus, and Enter/Space to activate. Ordinary Tab navigation reaches each control. Buttons and native disclosure elements expose expanded state to assistive technology. Do not rely on pointer-only gestures. If 3D rendering is unavailable, use original stills, video and source downloads instead.</p></details>
+</article>
+<footer><p><a href="./#studio">Back to Motion Studio</a> · <a href="../anatomy/">Anatomy</a> · <a href="../morph/">Body Shape Studio</a> · <a href="../construction/">Construction</a></p><p>Source, licensing and numerical/physical qualification disclosures remain authoritative in the respective viewer and release records.</p></footer>
+</main>
+</body>
+</html>

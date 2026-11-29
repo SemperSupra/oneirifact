@@ -1,0 +1,48 @@
+name: R263 cross-surface responsive UX and audience contract
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/index.html'
+      - 'site/anatomy/**'
+      - 'site/construction/**'
+      - 'site/human/human.css'
+      - 'site/ux-capabilities.json'
+      - 'tests/smoke_cross_surface_layout.mjs'
+      - 'tests/test_public_audience_capabilities.mjs'
+      - '.github/workflows/r263-cross-surface.yml'
+permissions:
+  contents: read
+jobs:
+  responsive-surfaces:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          persist-credentials: false
+      - name: Strict source and browser-contract checks
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          node --check tests/smoke_cross_surface_layout.mjs
+          node --test tests/test_public_audience_capabilities.mjs
+      - name: Restore pinned public interfaces without editing licensed source
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_construction_release.py
+          python3 -c 'from pathlib import Path; import sys; sys.path.insert(0,"gallery"); from build_inspector import vendor; p=Path("site/inspect"); p.mkdir(); vendor(p)'
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/human-source" --download
+      - name: Inspect and render actual Home, Morph, Anatomy and Construction layouts
+        run: node tests/smoke_cross_surface_layout.mjs site "$RUNNER_TEMP/r263-cross-surface"
+      - name: Keep screenshots and error receipts for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r263-cross-surface-evidence
+          path: ${{ runner.temp }}/r263-cross-surface/**
+          retention-days: 30
+          if-no-files-found: warn

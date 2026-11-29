@@ -42,3 +42,12 @@ html[data-human-route=motion] .qualifications .pass{color:var(--human-accent)}
 @media(max-width:700px){.human-header{gap:.4rem .7rem;padding:.6rem 1rem}.human-brand{font-size:1.05rem}.human-header .human-theme{margin-left:auto}.human-header .human-nav{order:3;flex:1 1 100%;gap:.25rem;margin:0}.human-nav a{flex:1;justify-content:center;padding:.3rem .35rem;font-size:.83rem}.human-header .human-theme select{min-height:40px}.human-header .human-nav a{min-height:44px}html[data-human-route] main{padding-inline:1rem}}
 @media(max-height:550px) and (min-width:741px){.human-header{min-height:56px;padding:.25rem .75rem;gap:.5rem}.human-nav a{min-height:40px}html[data-human-route=anatomy] h1{margin:.3rem 0;font-size:1.4rem}}
 @media(prefers-reduced-motion:reduce){html[data-human-route] *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* R263 size-class defaults for the source-preserving human demo shell. */
+@media(min-width:1500px){
+ .human-header{max-width:none;min-height:64px;padding-inline:clamp(1rem,1.8vw,3rem)}
+ html[data-human-route=morph] main,html[data-human-route=anatomy] main{max-width:none;padding-inline:clamp(1rem,1.8vw,3rem)}
+ html[data-human-route=morph] h1,html[data-human-route=anatomy] h1{margin:.65rem 0 .4rem}
+}
+@media(max-width:500px){html[data-human-route=morph] main{padding-inline:.8rem}html[data-human-route=morph] #controls{min-width:0}}
+@media(hover:none) and (pointer:coarse){html[data-human-route=morph] #controls :is(button,select,input[type=file]){min-height:44px}}

@@ -1,0 +1,47 @@
+name: R264 short-landscape anatomy full viewer qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/anatomy/**'
+      - 'site/human/human.css'
+      - 'site/viewer-panel-controls.css'
+      - 'site/viewer-panel-controls.js'
+      - 'tests/smoke_anatomy.mjs'
+      - '.github/workflows/r264-anatomy-landscape.yml'
+permissions:
+  contents: read
+jobs:
+  source-anatomy-landscape:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Restore pinned public anatomy and independent viewer source
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "${{ github.event.repository.private }}" = "false"
+          python3 gallery/restore_anatomy_release.py
+          python3 -c 'from pathlib import Path; import sys; sys.path.insert(0,"gallery"); from build_inspector import vendor; p=Path("site/inspect"); p.mkdir(); vendor(p)'
+      - name: Qualify real model-viewer and full source frame at 844x390 plus baseline sizes
+        run: |
+          set -euo pipefail
+          node --check tests/smoke_anatomy.mjs
+          node tests/smoke_anatomy.mjs
+      - name: Preserve source browser screenshots and diagnosis on any result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r264-anatomy-landscape-real-model-evidence
+          path: |
+            ${{ runner.temp }}/anatomy-*.png
+            ${{ runner.temp }}/anatomy-frame-*.json
+          retention-days: 30
+          if-no-files-found: warn

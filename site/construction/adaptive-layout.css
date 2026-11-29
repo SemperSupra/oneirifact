@@ -33,3 +33,36 @@
  .topbar nav .theme{margin-left:auto}
  .topbar nav .theme select{min-height:44px}
 }
+
+/* R264 explicit source-preserving pane collapse and restored stage width. */
+.workbench.hide-configuration .configuration,
+.workbench.hide-hierarchy .hierarchy{display:none!important}
+.workbench.viewer-focus .configuration,
+.workbench.viewer-focus .hierarchy{display:none!important}
+.workbench.viewer-focus{grid-template-columns:minmax(0,1fr)!important}
+.workbench.viewer-focus .stage{grid-column:1/-1;grid-row:1}
+@media(min-width:1200px) and (min-height:640px){
+ .workbench.hide-configuration:not(.viewer-focus){grid-template-columns:minmax(0,1fr) clamp(260px,19vw,410px)}
+ .workbench.hide-configuration:not(.viewer-focus) .stage{grid-column:1;grid-row:1}
+ .workbench.hide-configuration:not(.viewer-focus) .hierarchy{grid-column:2;grid-row:1}
+ .workbench.hide-hierarchy:not(.viewer-focus){grid-template-columns:clamp(240px,15vw,345px) minmax(0,1fr)}
+ .workbench.hide-hierarchy:not(.viewer-focus) .configuration{grid-column:1;grid-row:1}
+ .workbench.hide-hierarchy:not(.viewer-focus) .stage{grid-column:2;grid-row:1}
+ .workbench.hide-hierarchy.hide-configuration:not(.viewer-focus){grid-template-columns:minmax(0,1fr)}
+ .workbench.hide-hierarchy.hide-configuration:not(.viewer-focus) .stage{grid-column:1/-1;grid-row:1}
+}
+@media(min-width:761px) and (max-width:1199px) and (min-height:640px){
+ .workbench.hide-configuration:not(.viewer-focus){grid-template-columns:minmax(0,1fr)}
+ .workbench.hide-configuration:not(.viewer-focus) .stage{grid-column:1;grid-row:1}
+ .workbench.hide-configuration:not(.viewer-focus) .hierarchy{grid-column:1;grid-row:2}
+ .workbench.hide-hierarchy:not(.viewer-focus){grid-template-columns:230px minmax(0,1fr)}
+ .workbench.hide-hierarchy:not(.viewer-focus) .stage{grid-column:2;grid-row:1}
+ .workbench.hide-hierarchy.hide-configuration:not(.viewer-focus){grid-template-columns:minmax(0,1fr)}
+ .workbench.hide-hierarchy.hide-configuration:not(.viewer-focus) .stage{grid-column:1;grid-row:1}
+}
+@media(max-width:760px),(max-height:639px){
+ .workbench.hide-configuration:not(.viewer-focus) .stage{grid-row:1}
+ .workbench.hide-configuration:not(.viewer-focus) .hierarchy{grid-row:2}
+ .workbench.hide-hierarchy:not(.viewer-focus) .stage{grid-row:1}
+ .workbench.hide-hierarchy:not(.viewer-focus) .configuration{grid-row:2}
+}

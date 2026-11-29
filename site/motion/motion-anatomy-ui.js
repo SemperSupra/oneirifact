@@ -58,7 +58,7 @@ export function createAnatomyControls({state,load3d}){
           if(token!==generation||state.renderer!==renderer)return;
           message('Binding '+dataset+' reference anatomy to the complete rest rig…');
           const options={skinIndex:skins[0],actorIndex,modelHash:p.assets.model.sha256,morphologyRevision:state.humanDesigns?.[actorIndex]?.receipt?.design_sha256||null};
-          let actorBinding=api.bindAnatomy(renderer.model,reference,options);
+          let actorBinding=api.bindAnatomy(renderer.model,reference,{...options,explicitAdultReference:$('anatomy-adult-reference').checked});
           if(dataset==='female'&&$('anatomy-ct-arms').checked){
             const supplement=await import('../human/female-skeleton-supplement.js');
             if(!supplementPromise)supplementPromise=supplement.loadFemaleUpperLimbReference({assetURL:new URL('../anatomy/data/ct-regional.glb',location.href).href}).catch(e=>{supplementPromise=null;throw e});

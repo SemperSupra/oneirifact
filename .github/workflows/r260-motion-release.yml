@@ -1,0 +1,153 @@
+name: R260 versioned public motion display packs
+on:
+  pull_request:
+    branches: [main]
+    paths: ['gallery/build_r260_motion_packs.py','gallery/test_r260_motion_intake.py','gallery/motion_pack.py','gallery/restore_motion_release.py','experiments/r255/source_input/input-lock.json','gallery/r260-motion-inputs.json','gallery/r260-motion-release-lock.json','.github/workflows/r260-motion-release.yml']
+  push:
+    branches: [main]
+    paths: ['gallery/build_r260_motion_packs.py','gallery/test_r260_motion_intake.py','gallery/motion_pack.py','gallery/restore_motion_release.py','experiments/r255/source_input/input-lock.json','gallery/r260-motion-inputs.json','gallery/r260-motion-release-lock.json','.github/workflows/r260-motion-release.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify-pack:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        pack: [r260-technique-exercise-v1, r260-swimming-strokes-v1, r260-partner-contact-studies-v1]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PACK_ID: ${{ matrix.pack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Obtain the exact selected provider and public source archives
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD_SHA"
+          test "${{ github.event.repository.private }}" = "false"
+          python3 -m venv "$RUNNER_TEMP/intake-env"
+          "$RUNNER_TEMP/intake-env/bin/pip" install --disable-pip-version-check --only-binary=:all: Pillow==12.0.0
+          python3 - <<'PY'
+          import hashlib,json,os,re,subprocess
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']);dest=root/'archives';dest.mkdir()
+          entry=next(x for x in json.loads(Path('gallery/r260-motion-inputs.json').read_text())['inputs'] if x['pack_id']==os.environ['PACK_ID'])
+          assert re.fullmatch(r'[A-Za-z0-9_.-]+\.zip',entry['archive']) and re.fullmatch(r'r260-[a-z-]+-v1',entry['pack_id'])
+          archive=dest/entry['archive']
+          try:
+              with archive.open('wb') as stream:
+                  subprocess.run(['gh','api',f"repos/SemperSupra/oneirifact/actions/artifacts/{entry['artifact_id']}/zip"],stdout=stream,check=True,timeout=120)
+          except (subprocess.CalledProcessError,subprocess.TimeoutExpired):
+              # Durable exact-container fallback after Actions artifact expiry.
+              url=f"https://github.com/SemperSupra/oneirifact/releases/download/{entry['pack_id']}/{entry['archive']}"
+              subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--max-time','180','--max-filesize',str(entry['archive_bytes']+1),url,'--output',str(archive)],check=True,timeout=190)
+          raw=archive.read_bytes()
+          assert len(raw)==entry['archive_bytes'] and hashlib.sha256(raw).hexdigest()==entry['archive_sha256']
+          lock=json.loads(Path('experiments/r255/source_input/input-lock.json').read_text())
+          source=root/'source-inputs.zip'
+          subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--max-time','120','--max-filesize','16777216',lock['url'],'--output',str(source)],check=True)
+          assert source.stat().st_size==lock['bytes'] and hashlib.sha256(source.read_bytes()).hexdigest()==lock['sha256']
+          print('PINNED_PROVIDER_AND_SOURCE_ARCHIVES_PASS',entry['pack_id'])
+          PY
+      - name: Preserve every source entry and qualify the exact display lock
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/intake-env/bin/python" gallery/build_r260_motion_packs.py --inputs gallery/r260-motion-inputs.json --archives "$RUNNER_TEMP/archives" --source-inputs "$RUNNER_TEMP/source-inputs.zip" --out "$RUNNER_TEMP/display-packs" --only "$PACK_ID"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          recorded=json.loads(Path('gallery/r260-motion-release-lock.json').read_text())['packs']
+          built=json.loads((Path(os.environ['RUNNER_TEMP'])/'display-packs/release-lock.json').read_text())['packs']
+          assert built==[r for r in recorded if r['pack_id']==os.environ['PACK_ID']]
+          entry=next(x for x in json.loads(Path('gallery/r260-motion-inputs.json').read_text())['inputs'] if x['pack_id']==os.environ['PACK_ID'])
+          import shutil
+          shutil.copyfile(Path(os.environ['RUNNER_TEMP'])/'archives'/entry['archive'],Path(os.environ['RUNNER_TEMP'])/'display-packs'/entry['pack_id']/entry['archive'])
+          print('R260_EXACT_DISPLAY_LOCK_PASS',os.environ['PACK_ID'])
+          PY
+          python3 gallery/restore_motion_release.py --lock "$RUNNER_TEMP/display-packs/release-lock.json" --source "$RUNNER_TEMP/display-packs/$PACK_ID/$PACK_ID.zip" --dest "$RUNNER_TEMP/restored/data"
+      - name: Retain original products and source identity evidence including failures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r260-display-${{ matrix.pack }}
+          path: |
+            ${{ runner.temp }}/display-packs/${{ matrix.pack }}/*.zip
+            ${{ runner.temp }}/display-packs/${{ matrix.pack }}/intake-receipt.json
+            ${{ runner.temp }}/display-packs/${{ matrix.pack }}/release-lock.json
+          retention-days: 30
+          if-no-files-found: error
+  publish:
+    needs: qualify-pack
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        pack: [r260-technique-exercise-v1, r260-swimming-strokes-v1, r260-partner-contact-studies-v1]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PACK_ID: ${{ matrix.pack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Publish versioned evidence once and verify anonymous exact readback
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "r260-display-$PACK_ID" --dir "$RUNNER_TEMP/publish"
+          python3 - <<'PY'
+          import hashlib,json,os,re,subprocess,sys,urllib.request,zipfile
+          from pathlib import Path
+          sys.path.insert(0,'gallery')
+          import motion_pack
+          pack=os.environ['PACK_ID'];root=Path(os.environ['RUNNER_TEMP'])/'publish';repo=os.environ['GITHUB_REPOSITORY']
+          assert repo=='SemperSupra/oneirifact' and re.fullmatch(r'r260-[a-z-]+-v1',pack)
+          entry=next(r for r in json.loads(Path('gallery/r260-motion-release-lock.json').read_text())['packs'] if r['pack_id']==pack)
+          provider=next(r for r in json.loads(Path('gallery/r260-motion-inputs.json').read_text())['inputs'] if r['pack_id']==pack)
+          assert re.fullmatch(r'[A-Za-z0-9_.-]+\.zip',provider['archive'])
+          assert json.loads((root/'release-lock.json').read_text())==entry
+          motion_pack.verify(root/entry['asset'],entry['sha256'])
+          original=root/provider['archive'];assert original.stat().st_size==provider['archive_bytes'] and hashlib.sha256(original.read_bytes()).hexdigest()==provider['archive_sha256']
+          with zipfile.ZipFile(original) as z: assert z.testzip() is None
+          files=[entry['asset'],provider['archive'],'intake-receipt.json','release-lock.json']
+          exists=subprocess.run(['gh','release','view',pack,'--repo',repo],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+          if not exists:
+              subprocess.run(['gh','release','create',pack,'--repo',repo,'--target',os.environ['GITHUB_SHA'],'--title','Motion research studies '+pack,'--notes','SHA-256-pinned R260 display pack plus exact original provider archive, intake receipt and lock. All original source entries, rendered media, native scenes, complete-weight GLBs, failures and held contact/technique/physics are preserved. Original ZIP containers remain available for exact intake after Actions artifact expiry.','--latest=false',*[str(root/f) for f in files]],check=True,timeout=180)
+          # Existing tags are immutable. Missing or altered assets fail this gate.
+          # All four anonymous responses must equal the newly qualified bytes.
+          readback=Path(os.environ['RUNNER_TEMP'])/'anonymous-readback';readback.mkdir()
+          receipts=[]
+          for name in files:
+              expected=(root/name).read_bytes();target=readback/name
+              url=f'https://github.com/{repo}/releases/download/{pack}/{name}'
+              subprocess.run(['curl','--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--max-time','180','--max-filesize',str(len(expected)+1),url,'--output',str(target)],check=True,timeout=190)
+              actual=target.read_bytes();assert actual==expected,'anonymous asset differs: '+name
+              receipts.append({'name':name,'bytes':len(actual),'sha256':hashlib.sha256(actual).hexdigest()})
+          motion_pack.verify(readback/entry['asset'],entry['sha256'])
+          receipt={'schema':'oneirifact.r260.four-asset-publication/v1','pack':pack,'source_commit':os.environ['GITHUB_SHA'],'status':'PASS_ANONYMOUS_EXACT_FOUR_ASSET_READBACK','assets':receipts}
+          (Path(os.environ['RUNNER_TEMP'])/'publication-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          print('R260_ANONYMOUS_DISPLAY_RELEASE_READBACK_PASS',json.dumps(receipt),flush=True)
+          PY
+      - name: Retain exact anonymous release custody
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r260-publication-${{ matrix.pack }}
+          path: ${{ runner.temp }}/publication-receipt.json
+          retention-days: 30
+          if-no-files-found: warn

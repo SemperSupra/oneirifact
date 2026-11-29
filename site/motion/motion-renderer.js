@@ -51,12 +51,12 @@ export class MotionRenderer{
     if(gl.getParameter(gl.MAX_VERTEX_ATTRIBS)<8||gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)<1)throw Error('Full-weight shader limits are unavailable on this device.');
     const attribute=(index,width,data)=>{const b=gl.createBuffer();this.resources.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),gl.STATIC_DRAW);gl.enableVertexAttribArray(index);gl.vertexAttribPointer(index,width,gl.FLOAT,false,0,0)};
     this.draws=model.meshes.map(m=>{const vao=gl.createVertexArray();gl.bindVertexArray(vao);attribute(0,3,m.position);attribute(1,3,m.normals);for(let i=0;i<3;i++){attribute(2+i*2,4,m.joints[i]||new Float32Array(m.count*4));attribute(3+i*2,4,m.weights[i]||new Float32Array(m.count*4))}
-      const indices=new Uint32Array(m.indices),index=gl.createBuffer();this.resources.push(index);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);return {vao,count:indices.length};});gl.bindVertexArray(null);
+      const indices=new Uint32Array(m.displayIndices||m.indices),index=gl.createBuffer();this.resources.push(index);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);return {vao,index,count:indices.length};});gl.bindVertexArray(null);
     this.textures=model.skins.map(s=>{if(s.joints.length>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw Error('Skin exceeds device bone texture height.');const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,4,s.joints.length,0,gl.RGBA,gl.FLOAT,null);return t});
     // A real texture also remains bound for rigid primitives, avoiding incomplete sampler state.
     this.rigidTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.rigidTexture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,4,1,0,gl.RGBA,gl.FLOAT,new Float32Array(IDENTITY));
     this.anatomy=null;this.anatomyDraws=[];this.anatomyResources=[];this.systemVisibility=new Map();this.anatomyPartSelection=null;this.exteriorMode='solid';
-    this.wardrobe=null;this.wardrobeVisible=true;this.wardrobeDraws=[];this.wardrobeResources=[];this.hiddenSourceMeshes=new Set();
+    this.wardrobe=null;this.wardrobeVisible=true;this.wardrobeDraws=[];this.wardrobeResources=[];this.wardrobeBodyDraws=new Map();this.hiddenSourceMeshes=new Set();
     this.azimuth=model.animation.name.includes('swimming')?1.15:.3;this.elevation=model.animation.name.includes('swimming')?.25:.12;this.follow=true;this.frame();this.upload();this.bindInteraction();this.draw();
   }
   attachAnatomy(binding){
@@ -83,18 +83,27 @@ export class MotionRenderer{
   clearAnatomy(){const g=this.gl;for(const d of this.anatomyDraws||[])g.deleteVertexArray(d.vao);for(const b of this.anatomyResources||[])g.deleteBuffer(b);this.anatomyDraws=[];this.anatomyResources=[];this.anatomy=null;this.systemVisibility.clear();this.anatomyPartSelection=null}
   attachWardrobe(binding){
     if(binding?.receipt?.schema!=='oneirifact.wardrobe-binding/v1')throw Error('Unsupported fitted clothing binding.');
-    const g=this.gl,resources=[],draws=[];
+    const g=this.gl,resources=[],draws=[],bodyDraws=new Map();
     try{for(const m of binding.meshes){
       if(!this.textures[m.skin]||m.weightSets!==3)throw Error('Clothing must retain the complete source skin.');
-      const vao=g.createVertexArray();draws.push({vao,count:m.indices.length});g.bindVertexArray(vao);
+      const indices=m.displayIndices||m.indices;
+      if(m.position.length!==m.count*3||m.normals.length!==m.count*3||m.joints.length!==3||m.weights.length!==3||m.joints.some(j=>j.length!==m.count*4)||m.weights.some(w=>w.length!==m.count*4)||indices.length%3!==0)throw Error('Clothing arrays do not match the complete source layout.');
+      const vao=g.createVertexArray();draws.push({vao,count:indices.length});g.bindVertexArray(vao);
       const attr=(index,width,data)=>{const b=g.createBuffer();resources.push(b);g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,data instanceof Float32Array?data:new Float32Array(data),g.STATIC_DRAW);g.enableVertexAttribArray(index);g.vertexAttribPointer(index,width,g.FLOAT,false,0,0)};
       attr(0,3,m.position);attr(1,3,m.normals);for(let s=0;s<3;s++){attr(2+s*2,4,m.joints[s]);attr(3+s*2,4,m.weights[s]);}
-      const b=g.createBuffer();resources.push(b);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,b);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(m.indices),g.STATIC_DRAW);
-    }if(g.getError()!==g.NO_ERROR)throw Error('The device could not allocate fitted clothing.');
+      const b=g.createBuffer();resources.push(b);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,b);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(indices),g.STATIC_DRAW);
+    }
+    g.bindVertexArray(null);
+    for(const mask of binding.bodyDisplayMasks||[]){
+      const body=this.model.meshes[mask.meshIndex];
+      if(!body||body.count!==13380||bodyDraws.has(mask.meshIndex)||mask.indices.length%6!==0||mask.indices.length>body.indices.length||Array.from(mask.indices).some(i=>!Number.isInteger(i)||i<0||i>=body.count))throw Error('Invalid removable source body coverage.');
+      const index=g.createBuffer();resources.push(index);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,index);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(mask.indices),g.STATIC_DRAW);bodyDraws.set(mask.meshIndex,{index,count:mask.indices.length});
+    }
+    if(g.getError()!==g.NO_ERROR)throw Error('The device could not allocate fitted clothing.');
     }catch(e){for(const d of draws)g.deleteVertexArray(d.vao);for(const b of resources)g.deleteBuffer(b);g.bindVertexArray(null);throw e}
-    this.clearWardrobe();this.wardrobe=binding;this.wardrobeDraws=draws;this.wardrobeResources=resources;this.hiddenSourceMeshes=new Set(binding.hiddenSourceMeshIndices);g.bindVertexArray(null);this.draw();
+    this.clearWardrobe();this.wardrobe=binding;this.wardrobeDraws=draws;this.wardrobeResources=resources;this.wardrobeBodyDraws=bodyDraws;this.hiddenSourceMeshes=new Set(binding.hiddenSourceMeshIndices);g.bindVertexArray(null);this.draw();
   }
-  clearWardrobe(){const g=this.gl;for(const d of this.wardrobeDraws||[])g.deleteVertexArray(d.vao);for(const b of this.wardrobeResources||[])g.deleteBuffer(b);this.wardrobeDraws=[];this.wardrobeResources=[];this.wardrobe=null;this.hiddenSourceMeshes=new Set()}
+  clearWardrobe(){const g=this.gl;for(const i of this.wardrobeBodyDraws?.keys()||[]){g.bindVertexArray(this.draws[i].vao);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,this.draws[i].index)}g.bindVertexArray(null);for(const d of this.wardrobeDraws||[])g.deleteVertexArray(d.vao);for(const b of this.wardrobeResources||[])g.deleteBuffer(b);this.wardrobeDraws=[];this.wardrobeResources=[];this.wardrobeBodyDraws=new Map();this.wardrobe=null;this.hiddenSourceMeshes=new Set()}
   setWardrobeVisible(visible){this.wardrobeVisible=Boolean(visible);this.draw()}
   bindWardrobeMesh(i,vp){const g=this.gl,m=this.wardrobe.meshes[i],u=this.uniforms;g.bindVertexArray(this.wardrobeDraws[i].vao);g.uniform1i(u.skinned,true);g.uniform1i(u.rigidAnatomy,false);g.uniformMatrix4fv(u.nodeMatrix,false,new Float32Array(IDENTITY));g.uniformMatrix4fv(u.viewProjection,false,new Float32Array(vp));g.uniform4fv(u.baseColor,m.color);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,this.textures[m.skin]);g.uniform1i(u.boneMatrices,0)}
   setSystemVisible(id,visible){if(!this.systemVisibility.has(id))throw Error('Unknown anatomical system: '+id);this.systemVisibility.set(id,Boolean(visible));this.draw()}
@@ -141,13 +150,13 @@ export class MotionRenderer{
   draw(){
     if(!this.gl||!this.target)return;const g=this.gl,c=this.canvas,ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(c.clientWidth*ratio)),h=Math.max(1,Math.round(c.clientHeight*ratio));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     g.viewport(0,0,w,h);g.clearColor(.055,.078,.095,1);g.depthMask(true);g.disable(g.BLEND);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.enable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(this.program);const vp=this.matrix();
-    for(let i=0;i<this.draws.length;i++){const skin=this.model.meshes[i].skin!==undefined;if(this.hiddenSourceMeshes.has(i)||(!this.wardrobeVisible||this.exteriorMode!=='solid')&&this.wardrobe?.sourceApparelMeshIndices.includes(i)||skin&&this.exteriorMode!=='solid')continue;this.bindMesh(i,vp);g.drawElements(g.TRIANGLES,this.draws[i].count,g.UNSIGNED_INT,0)}
-    if(this.exteriorMode==='solid'&&this.wardrobeVisible&&this.wardrobe)for(let i=0;i<this.wardrobeDraws.length;i++){this.bindWardrobeMesh(i,vp);g.drawElements(g.TRIANGLES,this.wardrobeDraws[i].count,g.UNSIGNED_INT,0)}
+    for(let i=0;i<this.draws.length;i++){const skin=this.model.meshes[i].skin!==undefined;if(this.model.meshes[i].displayHidden||this.hiddenSourceMeshes.has(i)||(!this.wardrobeVisible||this.exteriorMode!=='solid')&&this.wardrobe?.sourceApparelMeshIndices.includes(i)||skin&&this.exteriorMode!=='solid')continue;this.bindMesh(i,vp);const draw=this.wardrobeVisible&&this.exteriorMode==='solid'&&this.wardrobeBodyDraws.get(i)||this.draws[i];g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,draw.index);g.drawElements(g.TRIANGLES,draw.count,g.UNSIGNED_INT,0)}
+    if(this.exteriorMode==='solid'&&this.wardrobeVisible&&this.wardrobe)for(let i=0;i<this.wardrobeDraws.length;i++){if(this.wardrobe.meshes[i].displayHidden)continue;this.bindWardrobeMesh(i,vp);g.drawElements(g.TRIANGLES,this.wardrobeDraws[i].count,g.UNSIGNED_INT,0)}
     if(this.anatomy){for(let i=0;i<this.anatomyDraws.length;i++){const m=this.anatomy.meshes[i];if(!this.anatomyMeshVisible(m)||m.color[3]<1)continue;this.drawAnatomyMesh(i,vp)}}
     // Ghost shells are context only. They do not write depth or become camera bounds.
     g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);
     if(this.anatomy){for(let i=0;i<this.anatomyDraws.length;i++){const m=this.anatomy.meshes[i];if(!this.anatomyMeshVisible(m)||m.color[3]>=1)continue;this.drawAnatomyMesh(i,vp)}}
-    if(this.exteriorMode==='ghost')for(let i=0;i<this.draws.length;i++){const m=this.model.meshes[i];if(m.skin===undefined)continue;this.bindMesh(i,vp);g.uniform4fv(this.uniforms.baseColor,[...m.color.slice(0,3),.14]);g.drawElements(g.TRIANGLES,this.draws[i].count,g.UNSIGNED_INT,0)}
+    if(this.exteriorMode==='ghost')for(let i=0;i<this.draws.length;i++){const m=this.model.meshes[i];if(m.skin===undefined||m.displayHidden)continue;this.bindMesh(i,vp);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,this.draws[i].index);g.uniform4fv(this.uniforms.baseColor,[...m.color.slice(0,3),.14]);g.drawElements(g.TRIANGLES,this.draws[i].count,g.UNSIGNED_INT,0)}
     g.depthMask(true);g.disable(g.BLEND);g.bindVertexArray(null);
   }
   gpuAnatomyVertices(i){

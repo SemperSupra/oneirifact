@@ -14,7 +14,7 @@ jobs:
       matrix:
         cell: [source, systems, design]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
         with:
@@ -30,10 +30,16 @@ jobs:
           python3 gallery/restore_anatomy_release.py
           python3 gallery/restore_adult_design_release.py
           python3 gallery/restore_motion_release.py
-          python3 gallery/build_life_stage_basis.py "$RUNNER_TEMP/life-stage-source" site/human/data --download
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/human-source" --download
       - name: Restore pinned browser viewer
         if: matrix.cell != 'source'
         run: python3 -c 'from pathlib import Path; import sys; sys.path.insert(0,"gallery"); from build_inspector import vendor; p=Path("site/inspect"); p.mkdir(); vendor(p)'
+      - name: Restore pinned native numerical witness dependency
+        if: matrix.cell == 'source'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/wardrobe-oracle-env"
+          "$RUNNER_TEMP/wardrobe-oracle-env/bin/pip" install --disable-pip-version-check --require-hashes --only-binary=:all: -r tests/motion-reference-requirements.txt
+          echo "$RUNNER_TEMP/wardrobe-oracle-env/bin" >> "$GITHUB_PATH"
       - name: Qualify source identity, continuity, morphology, facial controls and exports
         if: matrix.cell == 'source'
         run: |
@@ -56,6 +62,12 @@ jobs:
           node tests/test_activity_motion.mjs site/motion/data "$RUNNER_TEMP/human-activity-motion.json"
           node tests/test_contact_audit.mjs > "$RUNNER_TEMP/human-contact-invariants.json"
           node tests/test_wardrobe.mjs site/motion/data > "$RUNNER_TEMP/human-wardrobe.json"
+          node tests/test_source_actor_design.mjs site "$RUNNER_TEMP/human-source-actors"
+          node tests/test_wardrobe_profile.mjs > "$RUNNER_TEMP/human-source-wardrobe-profile.txt"
+          node tests/test_wardrobe_geometry.mjs site site/human/data "$RUNNER_TEMP/human-source-wardrobe-geometry" "$RUNNER_TEMP/human-source/wardrobe"
+          node tests/test_wardrobe_visibility.mjs site "$RUNNER_TEMP/human-source-wardrobe-visibility" "$RUNNER_TEMP/human-source/wardrobe"
+          node tests/test_wardrobe_motion.mjs site "$RUNNER_TEMP/human-source-wardrobe-motion"
+          node tests/test_source_wardrobe_binding.mjs site "$RUNNER_TEMP/human-source-wardrobe-binding"
           node tests/test_body_shape_studio.mjs
           python3 -m unittest discover -s tests -p test_body_shape_shell.py -v
           python3 gallery/build_human_face_units.py --output "$RUNNER_TEMP/face-poseunits.js" > "$RUNNER_TEMP/human-face-source-rebuild.json"
@@ -69,6 +81,8 @@ jobs:
           node tests/check_browser_expressions.cjs tests/smoke_human_systems.mjs > "$RUNNER_TEMP/human-browser-expression-syntax.json"
           node tests/smoke_human_systems.mjs site
           node tests/smoke_activity_lab.mjs site "$RUNNER_TEMP/human-activity-browser"
+          node tests/check_browser_expressions.cjs tests/smoke_motion_wardrobe.mjs > "$RUNNER_TEMP/human-wardrobe-browser-syntax.json"
+          node tests/smoke_motion_wardrobe.mjs site "$RUNNER_TEMP/human-source-wardrobe-browser"
       - name: Qualify revised bodies, CT source, face, gaze and downloaded anatomy in the browser
         if: matrix.cell == 'design'
         run: |
@@ -93,9 +107,17 @@ jobs:
             ${{ runner.temp }}/human-female-ct/**
             ${{ runner.temp }}/human-lifespan/**
             ${{ runner.temp }}/human-activity-browser/**
+            ${{ runner.temp }}/human-source-wardrobe-browser/**
             ${{ runner.temp }}/human-body-stage-browser/**
             ${{ runner.temp }}/human-native-motion-browser/**
             ${{ runner.temp }}/body-shape-studio-browser.*
+            ${{ runner.temp }}/human-source-actors/**
+            ${{ runner.temp }}/human-source-wardrobe*
+            ${{ runner.temp }}/human-source-wardrobe-geometry/**
+            ${{ runner.temp }}/human-source-wardrobe-visibility/**
+            ${{ runner.temp }}/human-source-wardrobe-motion/**
+            ${{ runner.temp }}/human-source-wardrobe-binding/**
+            site/human/data/wardrobe-r260.json
             site/human/data/life-stage-basis.json
             site/anatomy/data/canonical-report.json
             site/anatomy/frames.json

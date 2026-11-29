@@ -115,6 +115,43 @@ function validateAction(x,actors,props){
  const expected={body:'body',arms:'arms',hand:'hands',foot:'feet',face:'face',eyes:'eyes',breath:'breath',anatomy:'anatomy'}[domain];
  requireValid(PRIMITIVES[expected].includes(x.primitive),'primitive '+x.primitive+' incompatible with '+x.channel);
 }
+
+// A score is untrusted authoring input. Count *expanded work* before recursive
+// execution: empty phrases emit no lanes/events and used to evade the v0 caps.
+// This walk visits the source AST once; even nested 16x repeats cannot allocate
+// exponentially many phrase invocations before the budget is applied.
+function preflightExpansionBudget(root){
+ const CAP={visits:1024,phrases:512,lanes:512,events:512};
+ function within(cost){
+  requireValid(cost.visits<=CAP.visits&&cost.phrases<=CAP.phrases&&cost.lanes<=CAP.lanes&&cost.events<=CAP.events,'expanded score budget exceeded');
+  return cost;
+ }
+ function count(node,depth){
+  requireValid(depth<=12,'composition too deep');
+  requireValid(node&&typeof node==='object'&&!Array.isArray(node),'missing composition node');
+  if(node.op==='phrase'){
+   requireValid(Array.isArray(node.actions)&&Array.isArray(node.events),'invalid phrase lists');
+   return within({visits:1,phrases:1,lanes:node.actions.length,events:node.events.length});
+  }
+  if(node.op==='repeat'){
+   requireValid(Number.isInteger(node.count)&&node.count>=1&&node.count<=16,'repeat count outside bounds');
+   const child=count(node.child,depth+1);
+   return within({visits:1+node.count*child.visits,phrases:node.count*child.phrases,lanes:node.count*child.lanes,events:node.count*child.events});
+  }
+  requireValid(node.op==='sequence'||node.op==='parallel','unknown operator '+node.op);
+  requireValid(Array.isArray(node.children)&&node.children.length>0&&node.children.length<=512,'invalid composite children');
+  const cost={visits:1,phrases:0,lanes:0,events:0};
+  for(const child of node.children){
+   const c=count(child,depth+1);
+   cost.visits+=c.visits;cost.phrases+=c.phrases;
+   cost.lanes+=c.lanes;cost.events+=c.events;
+   within(cost);
+  }
+  return cost;
+ }
+ return count(root,0);
+}
+
 export function compileMotion(program,{style=program.style||'neutral'}={}){
  requireValid(program?.schema===MOTION_SCHEMA,'unknown score schema');
  requireValid(typeof program.id==='string'&&/^[a-z][a-z0-9-]{2,60}$/.test(program.id),'invalid score ID');
@@ -125,6 +162,7 @@ export function compileMotion(program,{style=program.style||'neutral'}={}){
  requireValid([...actorIds,...propIds].every(x=>typeof x==='string'&&/^[a-z][a-z0-9.-]*$/.test(x)),'malformed identity');
  requireValid([...actorIds].every(x=>!propIds.has(x)),'actor/prop identity collision');
  requireValid(Object.hasOwn(STYLE_PRESETS,style),'unknown expressive quality');
+ preflightExpansionBudget(program.score);
  const lanes=[],events=[],MAX_EVENTS=512,MAX_DURATION=300,eps=1e-8;
  function walk(n,offset,depth){
   requireValid(depth<=12,'composition too deep');

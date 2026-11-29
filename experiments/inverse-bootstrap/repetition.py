@@ -242,9 +242,18 @@ def run(name,out):
         defs[fam]=definition(fam,p)
     shared=[fit_one(r,tr,va,defs) for r,(tr,va,_) in zip(recs,splits)]
     src=scene_source(name,recs,shared,defs)
+    # Expose forced nearest-prototype comparisons as research, never automatic
+    # admission. Hold disagreements or insufficient observed evidence.
+    for inst,fit,pooled in zip(src["instances"],independent,shared):
+        inst["disposition"]="PROPOSAL_ONLY" if fit["family"]==pooled["family"] and pooled["validation"]>=.75 and pooled["family_margin"]>=.02 else "HELD_RETAIN_SOURCE"
+    # Logical serialized baseline uses an independent definition for each occurrence.
+    independent_source={"scene":name,"definitions":{r["id"]:definition(f["family"],f["p"]) for r,f in zip(recs,independent)},"instances":[{"id":r["id"],"definition":r["id"],"origin_grid":r["lo"].tolist(),"size_grid":r["shape"].tolist(),"yaw_quarter_turns":f["yaw"],"material_override":r["color"]} for r,f in zip(recs,independent)]}
+    dump(out/"independent-proposal.json",independent_source)
+    np.savez_compressed(out/"observed-and-held.npz",source=truth,**{r["id"]+"-train":s[0] for r,s in zip(recs,splits)},**{r["id"]+"-validation":s[1] for r,s in zip(recs,splits)},**{r["id"]+"-held":s[2] for r,s in zip(recs,splits)})
     frozen={"source":src,"discovery":[recs[i]["id"] for i in discovery],"transfer":[recs[i]["id"] for i in transfer],"independent_observed_fits":independent,"shared_observed_fits":shared,"split":"local x interior withheld; full connected-component bbox available as observation; discovery IDs only fit shared definitions"}
     dump(out/"frozen.json",frozen);dump(out/"recovered-proposal.json",src)
     # Only now consult reference labels and withheld cells.
+    dump(out/"reference-parameters.json",[{"family":r["family"],"origin_grid":r["lo"].tolist(),"color":list(r["color"]),"parameters":r["parameters"]} for r in refs])
     true_fam=[];matched=[];rows=[];original_parts={};independent_parts={};shared_world,shared_parts=compile_source(src);ind_world=np.zeros(WORLD,bool)
     for i,(rec,fit,sharedfit,sp) in enumerate(zip(recs,independent,shared,splits)):
         lo=rec["lo"];m=rec["mask"];_,_,held=sp
@@ -257,8 +266,6 @@ def run(name,out):
     # Edit most repeated inferred prototype, deterministic cohort selection.
     counts={f:sum(x["family"]==f for x in src["instances"]) for f in defs}
     cohort=max(counts,key=lambda f:(counts[f],f))
-    prev=defs[cohort];newp=min(LIB[cohort][2]) if prev["p"]!=min(LIB[cohort][2]) else max(LIB[cohort][2])
-    new=definition(cohort,newp,2)
     # Ensure edit visible: if bbox-normalized parameter is degenerate, change family
     # within this research proposal as an explicit source replacement to block.
     replacement=definition("block",.80,2)
@@ -309,7 +316,7 @@ def run(name,out):
     payload=base64.b64encode(gzip.compress(json.dumps({"rows":viewrows,"meshes":store},separators=(",",":")).encode(),mtime=0)).decode()
     template=(Path(__file__).resolve().parents[1]/"inverse-four-lane"/"viewer.html").read_text()
     (out/"viewer.html").write_text(template.replace("__PAYLOAD__",payload))
-    res={"scene":name,"scope":"original separated synthetic components, full segmentation bounds observed; not raw scans/photo/video or private Foundry","source_instances":len(refs),"detected_components":len(recs),"exact_segmentation_matches":sum(matched),"prototype_definitions":len(defs),"occurrences_per_definition":len(recs)/len(defs),"pairwise_family":pair_metrics(true_fam,[x["family"] for x in shared]),"independent_mean_held_iou":float(np.mean([x["independent_held_iou"] for x in rows])),"shared_mean_held_iou":float(np.mean([x["shared_held_iou"] for x in rows])),"transfer_mean_held_iou":float(np.mean([rows[i]["shared_held_iou"] for i in transfer])) if transfer else None,"shared_scene_iou":iou(truth,shared_world),"independent_scene_iou":iou(truth,ind_world),"cohort":cohort,"cohort_references_changed":len(targeted),"cohort_geometry_changed":sum(not np.array_equal(shared_parts[i][0],edit_parts[i][0]) for i in targeted),"fork_geometry_changed":not np.array_equal(shared_parts[chosen][0],fp[chosen][0]),"untouched_instances":len(unchanged),"glb":glb,"rows":rows,"native_admission":False,"elapsed_s":time.monotonic()-t,"peak_rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+    res={"scene":name,"scope":"original separated synthetic components, full segmentation bounds observed; not raw scans/photo/video or private Foundry","source_instances":len(refs),"detected_components":len(recs),"exact_segmentation_matches":sum(matched),"prototype_definitions":len(defs),"occurrences_per_definition":len(recs)/len(defs),"pairwise_family":pair_metrics(true_fam,[x["family"] for x in shared]),"independent_mean_held_iou":float(np.mean([x["independent_held_iou"] for x in rows])),"shared_mean_held_iou":float(np.mean([x["shared_held_iou"] for x in rows])),"transfer_mean_held_iou":float(np.mean([rows[i]["shared_held_iou"] for i in transfer])) if transfer else None,"shared_scene_iou":iou(truth,shared_world),"independent_scene_iou":iou(truth,ind_world),"cohort":cohort,"cohort_references_changed":len(targeted),"cohort_geometry_changed":sum(not np.array_equal(shared_parts[i][0],edit_parts[i][0]) for i in targeted),"fork_geometry_changed":not np.array_equal(shared_parts[chosen][0],fp[chosen][0]),"untouched_instances":len(unchanged),"glb":glb,"rows":rows,"proposals_only":sum(i["disposition"]=="PROPOSAL_ONLY" for i in src["instances"]),"held_retain_source":sum(i["disposition"]=="HELD_RETAIN_SOURCE" for i in src["instances"]),"independent_logical_definitions":len(recs),"independent_unique_family_parameter_pairs":len({(f["family"],f["p"]) for f in independent}),"independent_definition_bytes":len(json.dumps(independent_source["definitions"],separators=(",",":"))),"shared_definition_bytes":len(json.dumps(src["definitions"],separators=(",",":"))),"native_admission":False,"elapsed_s":time.monotonic()-t,"peak_rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
     dump(out/"receipt.json",res);print("BOOTSTRAP",json.dumps({k:v for k,v in res.items() if k!="rows"}),flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("scene",choices=["cake","furniture","fixtures","foliage"]);p.add_argument("out",type=Path);a=p.parse_args();run(a.scene,a.out)

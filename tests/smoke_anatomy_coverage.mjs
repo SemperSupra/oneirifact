@@ -35,9 +35,10 @@ try{
     await call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:dpr,mobile:name==="mobile"});
     await call("Page.navigate",{url:"http://127.0.0.1:"+srv.address().port+"/anatomy/coverage.html"});
     let state;
-    for(let i=0;i<160;i++){state=await val("({loaded:document.getElementById('status')?.dataset.loaded,rows:document.querySelectorAll('#coverage-rows tr').length,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth})");if(state?.loaded)break;await wait(125)}
+    for(let i=0;i<160;i++){state=await val("({loaded:document.getElementById('status')?.dataset.loaded,rows:document.querySelectorAll('#coverage-rows tr').length,stageRows:document.querySelectorAll('#stage-rows tr').length,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth})");if(state?.loaded)break;await wait(125)}
     assert.equal(state?.loaded,"true",JSON.stringify(state));
     assert.equal(state.rows,15);
+    assert.equal(state.stageRows,8,"All eight source life-stage rows must be present");
     assert(state.scrollWidth <= width+3,"horizontal document overflow "+JSON.stringify(state));
     const control=await val("(()=>{const input=document.getElementById('search').getBoundingClientRect();const panel=document.querySelector('.tools').closest('.panel').getBoundingClientRect();return {left:input.left,right:input.right,panelRight:panel.right}})()");
     assert(control.right <= Math.min(width,control.panelRight-4),"search input escapes panel: "+JSON.stringify(control));

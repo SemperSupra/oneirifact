@@ -1,0 +1,59 @@
+name: R272 actual synthetic layered pose and tissue-volume qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r236coupling/**'
+      - '.github/workflows/rdte-r236-coupling.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/r236coupling/**'
+      - '.github/workflows/rdte-r236-coupling.yml'
+permissions:
+  contents: read
+jobs:
+  coupling:
+    if: github.event_name == 'push' || (!github.event.repository.private && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GO111MODULE: 'off'
+      SOURCE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Source-exact public-only Go geometry and negative source verification
+        working-directory: experiments/r236coupling
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD"
+          go version
+          go vet coupling.go coupling_test.go
+          go test -race -count=3 -v coupling.go coupling_test.go
+          COUPLING_OUTPUT="$RUNNER_TEMP/coupling" go test -count=1 -run '^TestCoupledGeometry$' -v coupling.go coupling_test.go
+          python3 render_receipt.py "$RUNNER_TEMP/coupling"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"coupling"
+          r=json.loads((p/"synthetic-layer-visual-receipt.json").read_text())
+          svg=(p/"synthetic-layer-comparison.svg").read_bytes()
+          assert svg.startswith(b'<svg ') and r["svg_sha256"]==hashlib.sha256(svg).hexdigest()
+          assert len(r["source_rows"])==3
+          assert [x["state"] for x in r["source_rows"]]==["rest","posed","resized"]
+          assert all(abs(x["volume_m3"]["muscle-proxy"]-r["source_rows"][0]["volume_m3"]["muscle-proxy"])<1e-12 for x in r["source_rows"])
+          print("R272_INDEPENDENT_ACTUAL_ASSET_READBACK_PASS",len(svg))
+          PY
+          sha256sum "$RUNNER_TEMP/coupling/"*
+      - name: Preserve actual OBJ/JSON/SVG and negative evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r272-synthetic-coupling-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/coupling/**
+          retention-days: 30
+          if-no-files-found: warn

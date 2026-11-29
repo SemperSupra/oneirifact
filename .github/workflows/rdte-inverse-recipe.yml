@@ -1,0 +1,43 @@
+name: R284 inventory-first inverse recipe recovery
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/inverse-recipes/**'
+      - '.github/workflows/rdte-inverse-recipe.yml'
+permissions:
+  contents: read
+jobs:
+  recipe-recovery:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [repeated, mixed, near-distinct, unsupported]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run source/CAS/negative/oracle tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s experiments/inverse-recipes -p 'test_*.py' -v
+      - name: Execute synthetic inverse recipe fitting and source re-readback
+        env:
+          FIXTURE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r284"
+          python3 experiments/inverse-recipes/recipe_fit.py --case "$FIXTURE" --out "$RUNNER_TEMP/r284" | tee "$RUNNER_TEMP/r284/console.json"
+          sha256sum "$RUNNER_TEMP/r284"/* > "$RUNNER_TEMP/r284/SHA256SUMS.txt"
+      - name: Preserve actual source-bound model/geometry/visual evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r284-inverse-recipe-${{ matrix.case }}
+          path: ${{ runner.temp }}/r284
+          if-no-files-found: error
+          retention-days: 30

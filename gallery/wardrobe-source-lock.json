@@ -1,0 +1,366 @@
+{
+  "schema": "oneirifact.wardrobe-source-lock/v1",
+  "release": "wardrobe-r260-v1",
+  "source_coordinates": "MakeHuman hm08 x,y-up,z-forward; decimetres",
+  "archives": {
+    "system": {
+      "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+      "archive_bytes": 280737770,
+      "archive_etag": "\"10bbb7ea-6160e7c0d7996\"",
+      "archive_last_modified": "Sun, 14 Apr 2024 13:28:46 GMT",
+      "transport": "Exact selected ZIP entries via bounded byte ranges; full archive was not downloaded or hashed."
+    },
+    "pants03": {
+      "url": "https://files.makehumancommunity.org/asset_packs/pants03/pants03_ccby.zip",
+      "archive_bytes": 48825857,
+      "archive_etag": "\"2e90601-6160e7932e48a\"",
+      "archive_last_modified": "Sun, 14 Apr 2024 13:27:58 GMT",
+      "transport": "Pinned selected ZIP entries; archive was not downloaded in full or hashed."
+    },
+    "underwear03": {
+      "url": "https://files.makehumancommunity.org/asset_packs/underwear03/underwear03_cc-by.zip",
+      "archive_bytes": 39976527,
+      "archive_etag": "\"261fe4f-6160e7824441b\"",
+      "archive_last_modified": "Sun, 14 Apr 2024 13:27:41 GMT",
+      "transport": "Pinned selected ZIP entries; archive was not downloaded in full or hashed."
+    }
+  },
+  "body_weights": {
+    "path": "makehuman/data/rigs/default_weights.mhw",
+    "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default_weights.mhw",
+    "source_revision": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+    "bytes": 897521,
+    "sha256": "0f3641d651ae3d00ad6b4ccee43142edb109d3bd909d27d9e4139ef1beed8625",
+    "git_blob_sha1": "66185806afacf87749be8e5cf6dbf66496b2a6b0",
+    "license": "CC0-1.0"
+  },
+  "body_rig": {
+    "release": "shared-design-r237-v1",
+    "bytes": 656172,
+    "sha256": "ab7388922a3bbcde4b0da0bb9db27c7d4c0bbcd296626655cdb309357a46b63e",
+    "vertices": 19158,
+    "visible_vertices": 13380,
+    "bone_count": 163
+  },
+  "assets": [
+    {
+      "id": "male_casualsuit04",
+      "label": "T-shirt and trousers",
+      "category": "casual",
+      "archive": "system",
+      "basemesh": "hm08",
+      "author": "Data Collection AB; Joel Palmius; Jonas Hauquier",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "component_labels": {
+        "0": "top",
+        "1": "trousers"
+      },
+      "files": [
+        {
+          "name": "clothes/male_casualsuit04/male_casualsuit04.mhclo",
+          "crc32": 445502132,
+          "compressed_bytes": 42767,
+          "bytes": 116682,
+          "method": 8,
+          "local_offset": 107013531,
+          "sha256": "8c1a2d3272cd51ba03f0840d593eddc6325d3d2c4c8529f8203d2c2cad3d0cef"
+        },
+        {
+          "name": "clothes/male_casualsuit04/male_casualsuit04.mhmat",
+          "crc32": 2803299573,
+          "compressed_bytes": 634,
+          "bytes": 1396,
+          "method": 8,
+          "local_offset": 108797457,
+          "sha256": "0408dea995c10e078ab79a3b68fa3092bdf18d3241b74fa35d48fe5397b42430"
+        },
+        {
+          "name": "clothes/male_casualsuit04/male_casualsuit04.obj",
+          "crc32": 3011514520,
+          "compressed_bytes": 43117,
+          "bytes": 133848,
+          "method": 8,
+          "local_offset": 104237356,
+          "sha256": "9a56b7b1cb27589233dc048e8ccf1fd93d03f3a5c01a668f0e8a189ebdea7a34"
+        }
+      ]
+    },
+    {
+      "id": "female_casualsuit01",
+      "label": "T-shirt and trousers",
+      "category": "casual",
+      "archive": "system",
+      "basemesh": "hm08",
+      "author": "Data Collection AB; Joel Palmius; Jonas Hauquier",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "component_labels": {
+        "0": "top",
+        "1": "trousers"
+      },
+      "files": [
+        {
+          "name": "clothes/female_casualsuit01/female_casualsuit01.mhclo",
+          "crc32": 2690004820,
+          "compressed_bytes": 56690,
+          "bytes": 150568,
+          "method": 8,
+          "local_offset": 196472469,
+          "sha256": "8a17e4edceeb22ef30ce102ed05fb3463ca0eeb61addc7811f4867fde5963fa4"
+        },
+        {
+          "name": "clothes/female_casualsuit01/female_casualsuit01.mhmat",
+          "crc32": 2006717902,
+          "compressed_bytes": 634,
+          "bytes": 1404,
+          "method": 8,
+          "local_offset": 191286587,
+          "sha256": "7bef35aade88daf9f4597f3b3c9a45be51cc51caf44012d12ac4e005c8087689"
+        },
+        {
+          "name": "clothes/female_casualsuit01/female_casualsuit01.obj",
+          "crc32": 35850351,
+          "compressed_bytes": 59617,
+          "bytes": 175427,
+          "method": 8,
+          "local_offset": 196529270,
+          "sha256": "b6cfaf08b291fe10ea312d37e98d5e328eced5828bdb6f96ecac6bf4ababe652"
+        }
+      ]
+    },
+    {
+      "id": "female_sportsuit01",
+      "label": "Cropped T-shirt and leggings",
+      "category": "sport",
+      "archive": "system",
+      "basemesh": "hm08",
+      "author": "Data Collection AB; Joel Palmius; Jonas Hauquier",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "component_labels": {
+        "0": "top",
+        "1": "leggings"
+      },
+      "files": [
+        {
+          "name": "clothes/female_sportsuit01/female_sportsuit01.mhclo",
+          "crc32": 705537371,
+          "compressed_bytes": 46737,
+          "bytes": 124049,
+          "method": 8,
+          "local_offset": 189529326,
+          "sha256": "6df057d3116db93afbbbb6d692f92cce84aa16db699f47dd14e825d07c6fd42f"
+        },
+        {
+          "name": "clothes/female_sportsuit01/female_sportsuit01.mhmat",
+          "crc32": 1583660822,
+          "compressed_bytes": 633,
+          "bytes": 1400,
+          "method": 8,
+          "local_offset": 189601276,
+          "sha256": "1153d5ad8a074f0f02c7102375d6d3ae0b82302b6f3909b5b64609a2d5cfdd6b"
+        },
+        {
+          "name": "clothes/female_sportsuit01/female_sportsuit01.obj",
+          "crc32": 4230774976,
+          "compressed_bytes": 48797,
+          "bytes": 142064,
+          "method": 8,
+          "local_offset": 191237597,
+          "sha256": "fd529bb8dd6a994c1e9a3fb2fd8b236f52c0cc7cebb1f6fd9328953d9df6d6ff"
+        }
+      ]
+    },
+    {
+      "id": "shoes01",
+      "label": "Casual flat shoes and socks",
+      "category": "casual_footwear",
+      "archive": "system",
+      "basemesh": "hm08",
+      "author": "Data Collection AB; Joel Palmius; Jonas Hauquier",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "component_labels": {},
+      "files": [
+        {
+          "name": "clothes/shoes01/shoes01.mhclo",
+          "crc32": 2593371472,
+          "compressed_bytes": 37561,
+          "bytes": 119049,
+          "method": 8,
+          "local_offset": 169807149,
+          "sha256": "7994e38f7cdcee0bd5f55101660badcce0162fcdfc7f432218dd1eb301626252"
+        },
+        {
+          "name": "clothes/shoes01/shoes01.mhmat",
+          "crc32": 2108331996,
+          "compressed_bytes": 556,
+          "bytes": 1161,
+          "method": 8,
+          "local_offset": 172116134,
+          "sha256": "db1711e2dfea4dd8c24459643603a190d9a9da603fd26da5542002a73d740be8"
+        },
+        {
+          "name": "clothes/shoes01/shoes01.mhw",
+          "crc32": 2251781883,
+          "compressed_bytes": 25130,
+          "bytes": 324727,
+          "method": 8,
+          "local_offset": 172090919,
+          "sha256": "b377d91e6d0264521f672c3990c366b2631103accba4921fc3965c2ed5ce395b"
+        },
+        {
+          "name": "clothes/shoes01/shoes01.obj",
+          "crc32": 3670231585,
+          "compressed_bytes": 37631,
+          "bytes": 136910,
+          "method": 8,
+          "local_offset": 172116777,
+          "sha256": "eac355a842a8eb8ae2f09fac8dd18a877a24ef2521ed2d6bf38559b42ce4b49a"
+        }
+      ]
+    },
+    {
+      "id": "shoes05",
+      "label": "Sneakers and socks",
+      "category": "sport_footwear",
+      "archive": "system",
+      "basemesh": "hm08",
+      "author": "Data Collection AB; Joel Palmius; Jonas Hauquier",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_page": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+      "component_labels": {},
+      "files": [
+        {
+          "name": "clothes/shoes05/shoes05.mhclo",
+          "crc32": 2509739001,
+          "compressed_bytes": 25723,
+          "bytes": 110217,
+          "method": 8,
+          "local_offset": 110187741,
+          "sha256": "75fc467264b085d7a05ce0c9b5628bb364b246392c59524c556fa09f92b6cb16"
+        },
+        {
+          "name": "clothes/shoes05/shoes05.mhmat",
+          "crc32": 3097651551,
+          "compressed_bytes": 586,
+          "bytes": 1184,
+          "method": 8,
+          "local_offset": 108798272,
+          "sha256": "e59a9cc4d4c9a56cf9025beb26ca549986c97065cdb675d4f59bd9c5a27dbe8d"
+        },
+        {
+          "name": "clothes/shoes05/shoes05.mhw",
+          "crc32": 4105285752,
+          "compressed_bytes": 24109,
+          "bytes": 309023,
+          "method": 8,
+          "local_offset": 110163547,
+          "sha256": "7963030c66988b4164003b3b02e4ef42a83069fa32fe09362e0c14ae2b730e25"
+        },
+        {
+          "name": "clothes/shoes05/shoes05.obj",
+          "crc32": 2216852263,
+          "compressed_bytes": 34275,
+          "bytes": 125457,
+          "method": 8,
+          "local_offset": 110129187,
+          "sha256": "5726aabac42ff489998d0a769545dea013961bbb71b9c6024d75170181a98818"
+        }
+      ]
+    },
+    {
+      "id": "mindfront_male_swimming_trunks_01",
+      "label": "Swimming trunks",
+      "category": "swim",
+      "archive": "pants03",
+      "basemesh": "hm08",
+      "author": "Mindfront (Sweden)",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_page": "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+      "component_labels": {},
+      "files": [
+        {
+          "name": "clothes/mindfront_male_swimming_trunks_01/m_swimming_trunks_01.obj",
+          "crc32": 156327418,
+          "compressed_bytes": 10610,
+          "bytes": 29453,
+          "method": 8,
+          "local_offset": 562568,
+          "sha256": "6b0a59db288a799a29213f245ab0144fd4493247281960a1f1f697f6c00de503"
+        },
+        {
+          "name": "clothes/mindfront_male_swimming_trunks_01/m_swimming_trunks_01.mhmat",
+          "crc32": 4097392163,
+          "compressed_bytes": 278,
+          "bytes": 581,
+          "method": 8,
+          "local_offset": 5970886,
+          "sha256": "29437fea17b1e1b7ebef5d15eba072a327bbca20af666785d32bda4952cb96de"
+        },
+        {
+          "name": "clothes/mindfront_male_swimming_trunks_01/mindfront_male_swimming_trunks_01.mhclo",
+          "crc32": 3226485330,
+          "compressed_bytes": 11051,
+          "bytes": 27386,
+          "method": 8,
+          "local_offset": 5971290,
+          "sha256": "3272e24505777f30d6ec6b2682ee044de141953d7496c54855c0ededf1b87a17"
+        }
+      ]
+    },
+    {
+      "id": "mindfront_f_one-piece_swimsuit_01",
+      "label": "One-piece swimsuit",
+      "category": "swim",
+      "archive": "underwear03",
+      "basemesh": "hm08",
+      "author": "Mindfront (Sweden)",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_page": "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+      "component_labels": {},
+      "files": [
+        {
+          "name": "clothes/mindfront_f_one-piece_swimsuit_01/mindfront_f_one-piece_swimsuit_01.mhclo",
+          "crc32": 2004326466,
+          "compressed_bytes": 70903,
+          "bytes": 231159,
+          "method": 8,
+          "local_offset": 25388754,
+          "sha256": "6e2fd905d1d66e5e80db0c250b6b4634cc1906f9fe07b1d17c4d645ebc58d7b0"
+        },
+        {
+          "name": "clothes/mindfront_f_one-piece_swimsuit_01/f_one_piece_swimsuit_01.obj",
+          "crc32": 1153968418,
+          "compressed_bytes": 78903,
+          "bytes": 281887,
+          "method": 8,
+          "local_offset": 25459796,
+          "sha256": "36b2ae1c11969de4f2894b05580671960af14d80fecb06b48a79deb115f21507"
+        },
+        {
+          "name": "clothes/mindfront_f_one-piece_swimsuit_01/f_one_piece_swimsuit_01.mhmat",
+          "crc32": 2622956481,
+          "compressed_bytes": 287,
+          "bytes": 585,
+          "method": 8,
+          "local_offset": 27862440,
+          "sha256": "a620378ad53bcb5d2990dcf4f01599afeb81b3c25af33296dad9ef382da5f1f0"
+        }
+      ]
+    }
+  ],
+  "output": {
+    "path": "wardrobe-r260.bin",
+    "bytes": 1688100,
+    "sha256": "71859d2e40a22fa2d5e0692885d638f95a39cb4b7a22197039282c88d9525b9b"
+  }
+}

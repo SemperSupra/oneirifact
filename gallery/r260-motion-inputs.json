@@ -1,0 +1,36 @@
+{
+  "schema": "oneirifact.r260-motion-inputs/v1",
+  "repository": "SemperSupra/oneirifact",
+  "inputs": [
+    {
+      "pack_id": "r260-swimming-strokes-v1",
+      "archive": "r260-swimming-strokes-native-46212017060-1.zip",
+      "artifact_id": 15289099585,
+      "archive_bytes": 15089390,
+      "archive_sha256": "22d54249b4aed273ed6ecd071e08d940ff378947a85854f1f70319a8a0f98d4a",
+      "producer_head": "588996b0497f00b79dd4d9fa5979daf32d249768",
+      "producer_run_id": 46212017060,
+      "packages": 4
+    },
+    {
+      "pack_id": "r260-partner-contact-studies-v1",
+      "archive": "r260-partner-contact-studies-native-46212017060-1.zip",
+      "artifact_id": 15289149687,
+      "archive_bytes": 32602218,
+      "archive_sha256": "c6873dab6a689ff1cdcc3fa3364358755ba582074c0bf1da120f31b2fd5c4979",
+      "producer_head": "588996b0497f00b79dd4d9fa5979daf32d249768",
+      "producer_run_id": 46212017060,
+      "packages": 5
+    },
+    {
+      "pack_id": "r260-technique-exercise-v1",
+      "archive": "r260-technique-exercise-native-46212017060-1.zip",
+      "artifact_id": 15290128470,
+      "archive_bytes": 26757588,
+      "archive_sha256": "986b0ab7083446e34d5537f4fd3e19a12f80cfc0eb5d142ef0ae2345b9de4379",
+      "producer_head": "588996b0497f00b79dd4d9fa5979daf32d249768",
+      "producer_run_id": 46212017060,
+      "packages": 3
+    }
+  ]
+}

@@ -94,7 +94,13 @@ class SourceTechniqueTests(unittest.TestCase):
             breast=sample(meta,'swimming_breaststroke',.70*PERIOD['swimming_breaststroke'])
             shoulders={s:breast['hip']+breast['R']@(np.asarray(meta['shoulders_m'][s])-meta['hip_center_m']) for s in ('L','R')}
             targets=hands(meta,breast,shoulders)[0]
-            self.assertLess(np.linalg.norm(targets['L']-targets['R']),.045)
+            # The old <45 mm wrist-centre target made the actual source hands
+            # intersect. This source-size contract is necessary, not a contact
+            # certificate; evaluated triangle witnesses are tested separately.
+            palm_lengths=[np.linalg.norm(np.asarray(meta['hand_frames'][s]['source_middle_m'])
+                                         -meta['hand_frames'][s]['source_wrist_m']) for s in ('L','R')]
+            self.assertGreater(np.linalg.norm(targets['L']-targets['R']),1.5*min(palm_lengths))
+            self.assertLess(np.linalg.norm(targets['L']-targets['R']),meta['shoulder_width_m'])
             crawl=sample(meta,'swimming_front_crawl',.79*PERIOD['swimming_front_crawl'])
             self.assertLess(crawl['wrist_offsets_body_m']['L'][2],-.5*meta['arm_lengths_m']['L'])
             self.assertGreater(crawl['wrist_offsets_body_m']['L'][0],.4*meta['arm_lengths_m']['L'])

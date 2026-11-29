@@ -177,7 +177,7 @@ for activity in GROUPS[GROUP]:
         technique_checks['standard_fingers_forward']=all(r['hands'][side]['forward'][2]>.999 for a in actors for r in a.rows for side in ('L','R'))
     save(folder/'technique-checks.json',technique_checks)
     episodes={a.id:contact_episodes(a.rows) for a in actors};save(folder/"contact-episodes.json",episodes)
-    receipt={"schema":"oneirifact.motion-extension-receipt/v1","id":activity,"title":partners.LABELS.get(activity,activity.replace("_"," ").title()),"group":GROUP,"source_head_commit":os.environ.get("SOURCE_HEAD_SHA"),"run_id":os.environ.get("GITHUB_RUN_ID"),
+    receipt={"schema":"oneirifact.motion-extension-receipt/v1","id":activity,"title":({"push_up_fists":"Curled-fist support study"}.get(activity) or partners.LABELS.get(activity,activity.replace("_"," ").title())),"group":GROUP,"source_head_commit":os.environ.get("SOURCE_HEAD_SHA"),"run_id":os.environ.get("GITHUB_RUN_ID"),
         "source_parent":"5f5d805079789b771ab3ab99f5079b134f66b714","helper_source_sha256":PARENT_SHA,"reused_helpers":REUSED,"blender_version":bpy.app.version_string,"duration_s":duration,
         "native_fps":24,"video":video,"model_inventory":inventory,"actors":[{"id":a.id,"case_id":a.case["id"],"sex_variant":a.case["sex_variant"],"stature_m":a.meta["stature_m"],"source_bind_sha256":a.meta["source_bind_sha256"],"footwear":"barefoot","source_shape":a.case["source"]["source_spec"]} for a in actors],
         "transport":"PASS" if worst<5e-5 else "FAIL","worst_transport_error_m":worst,"transport_tolerance_m":5e-5,"time_map":"native frame=1+24t; GLB frame=observed imported action first frame+24t; fps_base=1",

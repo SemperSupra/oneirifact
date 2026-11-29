@@ -1,0 +1,54 @@
+name: R264 source explorer collapsible panel qualification
+on:
+  pull_request:
+    branches: [main, rdte/r263-cross-surface-navigation]
+    paths:
+      - 'site/viewer-panel-controls.js'
+      - 'site/viewer-panel-controls.css'
+      - 'site/guide.html'
+      - 'site/anatomy/**'
+      - 'site/construction/**'
+      - 'tests/smoke_cross_surface_layout.mjs'
+      - 'tests/test_explorer_panel_controls.mjs'
+      - '.github/workflows/r264-explorer-panels.yml'
+permissions:
+  contents: read
+jobs:
+  responsive-viewers:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 Node24
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify source shape, independently saved panels, native disclosure
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "${{ github.event.repository.private }}" = "false"
+          node --check site/viewer-panel-controls.js
+          node --check tests/smoke_cross_surface_layout.mjs
+          node --test tests/test_explorer_panel_controls.mjs tests/test_public_audience_capabilities.mjs
+          test -f site/guide.html
+      - name: Restore immutable public viewing models and licensed viewer runtime
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_construction_release.py
+          python3 -c 'from pathlib import Path; import sys; sys.path.insert(0,"gallery"); from build_inspector import vendor; p=Path("site/inspect"); p.mkdir(); vendor(p)'
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/r264-source" --download
+      - name: Test 4 public pages at 4 real CSS viewport sizes and save screenshots
+        run: node tests/smoke_cross_surface_layout.mjs site "$RUNNER_TEMP/r264-cross"
+      - name: Preserve actual screenshots and negative evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 Node24
+        with:
+          name: r264-explorer-panels-browser-evidence
+          path: ${{ runner.temp }}/r264-cross/**
+          if-no-files-found: warn
+          retention-days: 30

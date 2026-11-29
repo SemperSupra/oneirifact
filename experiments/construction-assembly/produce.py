@@ -257,19 +257,19 @@ def export_animated_glb(output, objects):
     for obj in objects.values():
         obj.select_set(True)
     bpy.context.view_layer.objects.active = next(iter(objects.values()))
-    # One full scene action so all 10 timelines move together in the GLB.
+    # Blender 5.2 ACTIVE_ACTIONS merges all ten active object actions into one glTF animation.
     op = bpy.ops.export_scene.gltf
     prop = op.get_rna_type().properties.get("export_animation_mode")
     accepted = {x.identifier for x in prop.enum_items} if prop else set()
-    require("SCENE" in accepted, "GLTF_SCENE_ANIMATION_MODE_UNAVAILABLE")
+    require("ACTIVE_ACTIONS" in accepted, "GLTF_ACTIVE_ACTIONS_MERGE_MODE_UNAVAILABLE")
     result = op(
         filepath=str(output), export_format="GLB",
         use_selection=True, export_animations=True,
-        export_animation_mode="SCENE", export_frame_range=True,
+        export_animation_mode="ACTIVE_ACTIONS", export_frame_range=True,
         export_apply=False,
     )
     require("FINISHED" in result, "GLTF_EXPORT_NOT_FINISHED")
-    return {"mode": "SCENE", "animation_frame_start": 1, "animation_frame_end": FINAL_FRAME}
+    return {"mode": "ACTIVE_ACTIONS", "animation_frame_start": 1, "animation_frame_end": FINAL_FRAME}
 
 
 def execute(parts_dir, scene_path, reference_path, out, source_sha):

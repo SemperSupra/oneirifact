@@ -1,0 +1,70 @@
+name: Frozen lineage query batch checkpoint recovery
+
+on:
+  push:
+    branches: [rdte/xwave5-query-resume]
+    paths:
+      - 'experiments/xwave5-query-resume/**'
+      - '.github/workflows/xwave5-query-resume.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/xwave5-query-resume/**'
+      - '.github/workflows/xwave5-query-resume.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  resume:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [all, checked]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Retrieve exact frozen public construction graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 2 --max-time 90 -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/15357398948/zip -o "$RUNNER_TEMP/frozen.zip"
+          python3 experiments/xwave4-lineage-worker/oracle.py extract "$RUNNER_TEMP/frozen.zip" "$RUNNER_TEMP/graph.json"
+      - name: Actual child interruption, checkpoint, lease recovery and independent oracle
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          MODE: ${{ matrix.mode }}
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          (cd experiments/tier-matrix && go test -race ./... && go vet ./...)
+          cd experiments/xwave5-query-resume
+          go vet ./...
+          go build -trimpath -o "$RUNNER_TEMP/query-resume" .
+          for dest in evidence repeat; do
+            "$RUNNER_TEMP/query-resume" run "$MODE" "$RUNNER_TEMP/graph.json" "$RUNNER_TEMP/$dest"
+            python3 verify.py "$RUNNER_TEMP/graph.json" "$RUNNER_TEMP/$dest" "$MODE" "$HEAD_SHA"
+          done
+          diff -r "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/repeat"
+          sha256sum main.go verify.py go.mod > "$RUNNER_TEMP/evidence/source-sha256.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: query-resume-${{ matrix.mode }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7

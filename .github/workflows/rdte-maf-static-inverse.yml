@@ -1,0 +1,89 @@
+name: R302 real MAF museum procedural inverse baseline
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "experiments/maf-static-inverse/**"
+      - ".github/workflows/rdte-maf-static-inverse.yml"
+  push:
+    branches: [main]
+    paths:
+      - "experiments/maf-static-inverse/**"
+      - ".github/workflows/rdte-maf-static-inverse.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  museum-inverse:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - specimen: mammoth
+            source_sha256: 9633d983babfddbe7379c8e03394e3670ab36c337242709ebbdccea2beb8e530
+          - specimen: triceratops
+            source_sha256: cd8525c7371d14876bcdefe3f579d216bf597db892c2de6ed597da86bf1a98b3
+    steps:
+      - name: Checkout public original Oneirifact RDTE
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          path: oneirifact
+          persist-credentials: false
+      - name: Checkout exact Model Artifact Foundry acquisition code
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: c5481e94f2640804c8402b9c0b62e18d906bfb95
+          path: foundry
+          persist-credentials: false
+      - name: Source acquisition exclusively through MAF
+        run: |
+          set -euo pipefail
+          (cd foundry && python3 tools/intake_smithsonian_oneirifact.py \
+            --specimen "${{ matrix.specimen }}" --out "../candidate/${{ matrix.specimen }}")
+      - name: Inverse fit procedural geometry on real observed museum mesh
+        run: |
+          set -euo pipefail
+          python3 oneirifact/experiments/maf-static-inverse/reconstruct.py \
+            --maf-candidate "candidate/${{ matrix.specimen }}" \
+            --source-sha256 "${{ matrix.source_sha256 }}" \
+            --out "result/${{ matrix.specimen }}"
+      - name: Independently reparse derived mesh and qualify evidence
+        run: |
+          set -euo pipefail
+          python3 foundry/tools/inspect_glb.py \
+            "result/${{ matrix.specimen }}/procedural-proxy.glb" \
+            --out "result/${{ matrix.specimen }}/independent-glb-inspection.json"
+          SPECIMEN="${{ matrix.specimen }}" python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path("result")/os.environ["SPECIMEN"]
+          receipt=json.loads((p/"receipt.json").read_text())
+          inspection=json.loads((p/"independent-glb-inspection.json").read_text())
+          assert receipt["source_vertices"]>50000
+          assert receipt["source_triangles"]>90000
+          assert receipt["geometry_topology"]["connected_components"]>1
+          assert receipt["procedural_parts"]==32
+          assert receipt["proxy_triangles"]>1000
+          assert inspection["sha256"]==receipt["proxy_glb_sha256"]
+          assert inspection["animations"]==0 and inspection["skins"]==0
+          assert inspection["meshes"]==1
+          assert receipt["source_mesh_reused"] is False
+          assert receipt["native_oneirifact"]=="NOT_RUN"
+          assert receipt["anatomical_classification"]=="NOT_RUN"
+          assert receipt["heldout_score"]["heldout_count"]>1000
+          print(json.dumps({"specimen":os.environ["SPECIMEN"],"components":receipt["geometry_topology"]["connected_components"],
+                            "parts":receipt["procedural_parts"],"p95":receipt["heldout_score"]["p95_source_units"]}))
+          PY
+      - name: Retain editable inverse recipe, rendered overlay, GLB and critics
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: r302-maf-museum-${{ matrix.specimen }}-${{ github.sha }}
+          path: result/${{ matrix.specimen }}/
+          retention-days: 30
+          if-no-files-found: error

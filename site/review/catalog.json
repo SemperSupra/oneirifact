@@ -1,0 +1,93 @@
+{
+  "schema": "oneirifact.current-human-review/v1",
+  "revision": "R295",
+  "status": "EXPERIMENTAL_NOT_PRODUCT_ACCEPTED",
+  "default": "female75",
+  "comparison": {
+    "image": "data/r294-containment.png",
+    "run": 46370039800,
+    "prior_inside": 472,
+    "candidate_inside": 0,
+    "observations_per_model": 102144,
+    "phases": 32,
+    "unknown": 0,
+    "scope": "Selected hand vertices against cap-free consensus on selected core at sampled phases. Continuous/full-body/anatomical acceptance held."
+  },
+  "entries": [
+    {
+      "id": "female75",
+      "title": "Female · age 75",
+      "sex": "female",
+      "stage": "late_adulthood",
+      "revision": "R293",
+      "sha256": "c7e2b710743363a4b42fe1587ce4e8ebf278918ad3428d1ad610922c38fe1e38",
+      "bytes": 15982892,
+      "clips": [
+        "jogging",
+        "walking"
+      ],
+      "default_clip": "jogging",
+      "preview_phase": 0.984375,
+      "run": 46369040252,
+      "summary": "Jogging: 0/64 sampled crossings; R294 0/102,144 inside-core vertex observations. Walking: R291 sampled correction. Continuous clearance and anatomical realism held."
+    },
+    {
+      "id": "female25",
+      "title": "Female · age 25",
+      "sex": "female",
+      "stage": "early_adulthood",
+      "revision": "R291",
+      "sha256": "e8c76158869d6868dcac0eb29dd67bb562f6b758e0f5a02e98b8f2797ee99722",
+      "bytes": 15987736,
+      "clips": [
+        "squatting"
+      ],
+      "default_clip": "squatting",
+      "preview_phase": 0.3125,
+      "run": 46361554497,
+      "summary": "Squatting: 0/32 sampled crossing observations after bounded correction. Containment and continuous clearance not independently established."
+    },
+    {
+      "id": "male25",
+      "title": "Male · age 25",
+      "sex": "male",
+      "stage": "early_adulthood",
+      "revision": "R283 / R288",
+      "sha256": "9362212391a16432b2650f29f6e1e2c1ea89585dfa6c3b1163aeb6014bffb1d5",
+      "bytes": 19570464,
+      "clips": [
+        "walking",
+        "jogging",
+        "standing",
+        "sit_to_stand",
+        "squatting",
+        "running"
+      ],
+      "default_clip": "walking",
+      "preview_phase": 0.4375,
+      "run": 46299306157,
+      "summary": "Six clips: 0/96 sampled transverse-crossing hand-side observations on R288 holdout. Containment, continuous clearance and anatomical realism held."
+    },
+    {
+      "id": "male75",
+      "title": "Male · age 75",
+      "sex": "male",
+      "stage": "late_adulthood",
+      "revision": "R283 / R288",
+      "sha256": "e6594029990812ec5f9147b48c08bd3d096987ef6665828bec884d81f4b56902",
+      "bytes": 19565840,
+      "clips": [
+        "walking",
+        "jogging",
+        "standing",
+        "sit_to_stand",
+        "squatting",
+        "running"
+      ],
+      "default_clip": "walking",
+      "preview_phase": 0.4375,
+      "run": 46299306157,
+      "summary": "Six clips: 0/96 sampled transverse-crossing hand-side observations on R288 holdout. Containment, continuous clearance and anatomical realism held."
+    }
+  ]
+}

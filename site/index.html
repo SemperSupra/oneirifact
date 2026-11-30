@@ -1,143 +1,25 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Oneirifact, Dreams Made Digital. A procedural 3D creation and exploration project.">
-  <title>Oneirifact — Dreams Made Digital</title>
-  <style>
-    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.65; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: Canvas; color: CanvasText; }
-    main, footer { max-width: 56rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem); }
-    h1 { font-size: clamp(2.5rem, 8vw, 4.5rem); letter-spacing: -.045em; line-height: 1.1; margin: .8rem 0 .4rem; }
-    h2 { font-size: 1.3rem; line-height: 1.3; }
-    .intro { font-size: 1.2rem; max-width: 38rem; }
-    .status { border: 1px solid currentColor; border-radius: .75rem; padding: 1rem 1.25rem; margin: 2rem 0; }
-    a { color: LinkText; text-underline-offset: .18em; }
-    a:focus-visible { outline: .15rem solid currentColor; outline-offset: .25rem; }
-    .gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:1.25rem; margin:1.25rem 0; }
-    .gallery article { border:1px solid color-mix(in srgb, CanvasText 24%, Canvas); border-radius:.75rem; overflow:hidden; }
-    .gallery img { display:block; width:100%; height:auto; aspect-ratio:3/2; background:#242b32; }
-    .gallery .details { padding:1rem; }
-    .gallery h3 { margin:0 0 .5rem; font-size:1.15rem; }
-    .gallery .downloads { display:flex; flex-wrap:wrap; gap:.5rem 1rem; font-size:.92rem; }
-    footer { border-top: 1px solid currentColor; font-size: .95rem; }
-    .product-hub { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap:1rem; margin:1rem 0 2rem; }
-    .product-hub>.status { margin:0; min-width:0; }
-    .product-hub>.status:first-child { grid-column:1/-1; }
-    .product-hub .status p { max-width:75ch; overflow-wrap:anywhere; }
-    .quick-jump { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; margin:.75rem 0 1.25rem; }
-    .quick-jump a { display:inline-flex; align-items:center; min-height:44px; }
-    @media(min-width:1400px) {
-      main,footer { max-width:none; padding:clamp(1rem,1.7vw,2.5rem); }
-      h1 { margin:.25rem 0; }
-      .product-hub { grid-template-columns:repeat(3,minmax(0,1fr)); }
-      .gallery { grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); }
-    }
-    @media(max-width:700px){ .product-hub { grid-template-columns:minmax(0,1fr); } }
-    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-
-  </style>
-</head>
-<body>
-  <main>
-    <p>Dreams Made Digital</p>
-    <h1>Oneirifact</h1>
-    <p class="intro">A procedural 3D creation and exploration project, built around editable, reusable designs.</p>
-    <p><a href="guide.html">Oneirifact viewer guide</a> · <a href="ux-capabilities.json">Machine-readable capabilities and tiers</a></p>
-    <nav class="quick-jump" aria-label="Open a Oneirifact research workspace"><a href="motion/">Motion</a><a href="morph/">Body shape</a><a href="anatomy/">Anatomy</a><a href="construction/">Construction</a></nav>
-    <div class="product-hub" id="product-hub">
-    <section class="status" aria-labelledby="release-status">
-      <h2 id="release-status">Current research review — human models R260 and MotionScore R261</h2>
-      <p>The current interactive body, motion, anatomy and construction research demos are below. MotionScore R261 is an executable semantic score preview; physical realism and organ/tissue dynamics are not yet qualified.</p><p>The no-installation web research tier is available now. Native mobile, native desktop and optional backend tiers are not yet released.</p>
-    </section>
-    <section class="status" aria-labelledby="anatomy-title">
-      <h2 id="anatomy-title">Anatomy Explorer — online research preview</h2>
-      <p>Inspect partial male and female anatomical references, evidence and organ filters, including their synchronized display with animated exterior models. Pediatric organs and biomechanical tissue response remain unsupported.</p>
-      <p><a href="anatomy/">Open Anatomy Explorer</a> · <a href="morph/">Open Body Shape Studio</a></p><p>Inspect anatomical systems in the full-body frame, edit morphology across supported life-stage targets (geometry 1–90 years) and transfer the body into Motion Studio. Clothing and footwear are independently toggleable. Organ atlases are partial; younger bodies do not silently inherit adult organs.</p>
-    </section>
-    <section class="status" aria-labelledby="motion-title">
-      <h2 id="motion-title">Motion Studio — explore actual activity products</h2>
-      <p>Review current generated studies first: corrected push-ups, five swimming strokes and five two-person contact stress studies. The old stature, footwear and captured source variants are retained in a collapsed evidence archive rather than shown as current 3D models.</p>
-      <p><a href="motion/?activity=pushup-palms">Review current human motion</a> · <a href="motion/#motion-language">Review R261 motion language</a> · <a href="motion/">Open Motion Studio</a></p>
-      <p>Authored motion and retargeted capture remain research prototypes. Natural movement, contact, physics and internal tissue behavior are not yet qualified.</p>
-    </section>
-    <section class="status" aria-labelledby="construction-title">
-      <h2 id="construction-title">Construction Workbench — compose reusable parts</h2>
-      <p>Build a studded brick bridge, a notched beam cabin or a rod and socket frame. Change bounded arrangements, inspect named parts, explore exploded views, and download the editable source and assembled mesh.</p>
-      <p><a href="construction/">Open Construction Workbench</a></p>
-      <p>Actual source-compiled component meshes retain their definition identities. Physical fit, collision clearance and structural strength remain unqualified.</p>
-    </section>
-    </div>
-    <section aria-labelledby="gallery-title" id="gallery">
-      <h2 id="gallery-title">Renderer qualification gallery — standalone Blender studies</h2>
-      <p>Actual CPU Cycles renders generated by a standalone Python/Blender procedural recipe. The downloadable parameter profiles are not native Oneirifact feature graphs. No native Oneirifact pavilion artifact or native-generated matching render is published yet. These are renderer qualification examples, not proof of the product’s modeling capability.</p>
-      <div class="gallery">
-        <article>
-          <a href="gallery/pavilion-day.png"><img src="gallery/pavilion-day.png" width="720" height="480" loading="lazy" alt="Daylight pavilion: Copper radial ribs, translucent roof and a suspended mineral sculpture."></a>
-          <div class="details"><h3>Daylight pavilion</h3><p>Copper radial ribs, translucent roof and a suspended mineral sculpture.</p>
-            <div class="downloads"><a href="inspect/pavilion-day.html">Inspect 3D, image and receipt</a><a href="gallery/pavilion-day.blend" download>Blender scene (.blend)</a><a href="gallery/pavilion-day.glb" download>3D mesh (.glb)</a><a href="gallery/pavilion-day.json">Render receipt</a></div>
-          </div>
-        </article>
-        <article>
-          <a href="gallery/pavilion-night.png"><img src="gallery/pavilion-night.png" width="720" height="480" loading="lazy" alt="Night pavilion: Same geometry with emissive path lighting and evening illumination."></a>
-          <div class="details"><h3>Night pavilion</h3><p>Same geometry with emissive path lighting and evening illumination.</p>
-            <div class="downloads"><a href="inspect/pavilion-night.html">Inspect 3D, image and receipt</a><a href="gallery/pavilion-night.blend" download>Blender scene (.blend)</a><a href="gallery/pavilion-night.glb" download>3D mesh (.glb)</a><a href="gallery/pavilion-night.json">Render receipt</a></div>
-          </div>
-        </article>
-        <article>
-          <a href="gallery/pavilion-plan.png"><img src="gallery/pavilion-plan.png" width="720" height="480" loading="lazy" alt="Elevated overview: A higher camera angle reveals the radial roof and reflecting pool."></a>
-          <div class="details"><h3>Elevated overview</h3><p>A higher camera angle reveals the radial roof and reflecting pool.</p>
-            <div class="downloads"><a href="inspect/pavilion-plan.html">Inspect 3D, image and receipt</a><a href="gallery/pavilion-plan.blend" download>Blender scene (.blend)</a><a href="gallery/pavilion-plan.glb" download>3D mesh (.glb)</a><a href="gallery/pavilion-plan.json">Render receipt</a></div>
-          </div>
-        </article>
-        <article>
-          <a href="gallery/pavilion-tall.png"><img src="gallery/pavilion-tall.png" width="720" height="480" loading="lazy" alt="Tall variant: A parameter change modifies the pavilion's vertical proportions."></a>
-          <div class="details"><h3>Tall variant</h3><p>A parameter change modifies the pavilion's vertical proportions.</p>
-            <div class="downloads"><a href="inspect/pavilion-tall.html">Inspect 3D, image and receipt</a><a href="gallery/pavilion-tall.blend" download>Blender scene (.blend)</a><a href="gallery/pavilion-tall.glb" download>3D mesh (.glb)</a><a href="gallery/pavilion-tall.json">Render receipt</a></div>
-          </div>
-        </article>
-      </div>
-      <p><a href="inspect/index.html">Browse all gallery files in the artifact inspector</a>.</p>
-      <p>Reproduce or modify the study: <a href="inspect/specs.json.html">parameter profiles</a> · <a href="inspect/pavilion.py.html">original scene recipe</a> · <a href="inspect/export_gallery.py.html">model exporter</a>. The Blender files retain the render rig; GLB exports omit the evaluation ground, camera and lights. No product engine or third-party assets are included.</p>
-    </section>
-    <section aria-labelledby="mechanical-title">
-      <h2 id="mechanical-title">Renderer qualification — mechanical design studies</h2>
-      <p>Standalone Python/Blender conceptual bearing assembly: 14 named components preserved across assembled and exploded configurations. Not native Oneirifact source or a validated engineering design.</p>
-      <div class="gallery">
-        <article>
-          <a href="gallery/bearing-assembled.png"><img src="gallery/bearing-assembled.png" width="720" height="480" loading="lazy" alt="Assembled bearing: Radial arrangement of rolling elements between two races."></a>
-          <div class="details"><h3>Assembled bearing</h3><p>Radial arrangement of rolling elements between two races.</p>
-            <div class="downloads"><a href="inspect/bearing-assembled.html">Inspect 3D, image and receipt</a><a href="gallery/bearing-assembled.blend" download>Blender scene (.blend)</a><a href="gallery/bearing-assembled.glb" download>3D mesh (.glb)</a><a href="gallery/bearing-assembled.json">Render receipt</a></div>
-          </div>
-        </article>
-        <article>
-          <a href="gallery/bearing-exploded.png"><img src="gallery/bearing-exploded.png" width="720" height="480" loading="lazy" alt="Exploded bearing: Separated components reveal the assembly structure."></a>
-          <div class="details"><h3>Exploded bearing</h3><p>Separated components reveal the assembly structure.</p>
-            <div class="downloads"><a href="inspect/bearing-exploded.html">Inspect 3D, image and receipt</a><a href="gallery/bearing-exploded.blend" download>Blender scene (.blend)</a><a href="gallery/bearing-exploded.glb" download>3D mesh (.glb)</a><a href="gallery/bearing-exploded.json">Render receipt</a></div>
-          </div>
-        </article>
-      </div>
-      <p><a href="inspect/bearing.py.html">Inspect original mechanical scene recipe</a></p>
-    </section>
-    <section aria-labelledby="native-evidence">
-      <h2 id="native-evidence">Native Oneirifact artifact gallery — not yet published</h2>
-      <p>Native entries will provide the editable feature graph, component definitions and assembly scene where applicable, together with native generation receipts and matching rendered and exported geometry. A Blender recipe or mesh alone does not qualify.</p>
-    </section>
-    <section aria-labelledby="direction">
-      <h2 id="direction">Project direction</h2>
-      <p>Explore a design, adjust its parameters, compose reusable components, and keep an editable creation. The intended browser experience is lightweight; richer local applications can use more of a device's resources.</p>
-      <p>Release notes and instructions will identify what is actually supported as the project develops.</p>
-    </section>
-    <section aria-labelledby="feedback">
-      <h2 id="feedback">Follow the project</h2>
-      <p><a href="https://github.com/SemperSupra/oneirifact">Project repository</a> · <a href="https://github.com/SemperSupra/oneirifact/issues">Questions and feedback</a></p>
-      <p>Please do not submit credentials, personal information, or confidential project files.</p>
-    </section>
-  </main>
-  <footer>Oneirifact · Project showcase</footer>
-</body>
-</html>
-
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<meta name="description" content="Oneirifact current source-verified research results and procedural 3D workbenches.">
+<title>Oneirifact — Current results</title>
+<style>
+:root{color-scheme:light dark;font-family:system-ui,sans-serif;line-height:1.5;--edge:color-mix(in srgb,CanvasText 22%,Canvas);--muted:color-mix(in srgb,CanvasText 75%,Canvas)}
+*{box-sizing:border-box}body{margin:0;background:Canvas;color:CanvasText}main,footer{max-width:100rem;margin:auto;padding:clamp(1rem,2vw,2.5rem)}a{color:LinkText;text-underline-offset:.15em}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}h1{font-size:clamp(2.1rem,4vw,4rem);line-height:1.1;letter-spacing:-.04em;margin:.2rem 0}h2{font-size:1.22rem;line-height:1.3;margin:.1rem 0 .55rem}p{margin:.5rem 0}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem 1.5rem;margin-bottom:1.5rem}.eyebrow{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}nav{display:flex;gap:.5rem 1.25rem;flex-wrap:wrap}nav a{display:inline-flex;align-items:center;min-height:44px}.hero{border:1px solid var(--edge);border-radius:1rem;padding:clamp(1rem,2vw,2rem);display:grid;grid-template-columns:1.4fr 1fr;gap:1rem;margin:0 0 1.5rem}.hero p{max-width:66ch}.primary{display:inline-flex;align-items:center;min-height:44px;padding:.55rem 1rem;border:1px solid currentColor;border-radius:.5rem;font-weight:650}.current-models{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;align-content:start}.current-models a{padding:.8rem;border:1px solid var(--edge);border-radius:.5rem;text-decoration:none;min-width:0}.current-models strong,.current-models span{display:block}.current-models span{font-size:.85rem;color:var(--muted)}.product-hub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:.75rem 0 1.5rem}.status{border:1px solid var(--edge);border-radius:.7rem;padding:1rem;min-width:0}.status p{font-size:.95rem}.evidence{display:flex;flex-wrap:wrap;gap:.5rem 1.3rem}.evidence a{min-height:44px;display:inline-flex;align-items:center}footer{border-top:1px solid var(--edge);font-size:.9rem;color:var(--muted)}
+@media(min-width:1400px){main,footer{max-width:none}}@media(max-width:900px){.hero{grid-template-columns:1fr}.product-hub{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.product-hub,.current-models{grid-template-columns:1fr}header{align-items:start}}
+</style></head>
+<body><main>
+<header><div><p class="eyebrow">Dreams Made Digital</p><h1>Oneirifact</h1></div><nav aria-label="Project navigation"><a href="review/">Latest results</a><a href="guide.html">Guide</a><a href="archive.html">Historical archive</a></nav></header>
+<section class="hero" id="current" aria-labelledby="current-title">
+<div><p class="eyebrow">Current source-verified research · R295 review catalog</p><h2 id="current-title">Review the newest human models</h2><p>Actual source-reproduced GLBs from R283, R291 and R293, with the R294 containment comparison. Select a candidate, replay its reviewed clips, inspect the surface or adult-reference organs, and download the exact source-bound model.</p><p><strong>Research candidates, not accepted production anatomy.</strong> R294 found zero detected inside-core observations on its sampled jogging case. Continuous clearance, wrist and shoulder realism, age-specific organs and tissue physics remain unqualified.</p><p><a class="primary" href="review/">Open latest interactive review</a> · <a href="review/catalog.json">Machine-readable results</a></p></div>
+<div class="current-models" aria-label="Current human candidates"><a href="review/?model=female75"><strong>Female · age 75</strong><span>R293 jogging / R291 walking</span></a><a href="review/?model=female25"><strong>Female · age 25</strong><span>R291 squat correction</span></a><a href="review/?model=male25"><strong>Male · age 25</strong><span>R283 / R288 contact evidence</span></a><a href="review/?model=male75"><strong>Male · age 75</strong><span>R283 / R288 contact evidence</span></a></div>
+</section>
+<h2>Editable workbenches</h2><div class="product-hub" id="product-hub">
+<section class="status"><h2>Motion Studio</h2><p>Edit authored activities on the versioned source rig; older clips are in the recorded collection.</p><p><a href="motion/">Open motion editor</a></p></section>
+<section class="status"><h2>Body Shape Studio</h2><p>Adjust source morphology and transfer an editable design into motion.</p><p><a href="morph/">Open body editor</a></p></section>
+<section class="status"><h2>Anatomy Explorer</h2><p>Inspect partial adult-reference structures. Pediatric organ binding remains held.</p><p><a href="anatomy/">Open anatomy explorer</a></p></section>
+<section class="status"><h2>Construction Workbench</h2><p>Compose reusable parts and inspect source-compiled assemblies.</p><p><a href="construction/">Open construction editor</a></p></section>
+</div>
+<section aria-labelledby="evidence-title"><h2 id="evidence-title">Latest research evidence</h2><div class="evidence"><a href="https://github.com/SemperSupra/oneirifact/actions/runs/46370039800">R294 containment run</a><a href="https://github.com/SemperSupra/oneirifact/actions/runs/46298977035">R285 real-human reference comparisons</a><a href="https://github.com/SemperSupra/oneirifact/actions/runs/46282431058">R280 generated assembly study</a><a href="https://github.com/SemperSupra/oneirifact/pull/192">R291-I inverse recipe research</a></div><p>Evidence links are research outputs, not native-product release announcements. <a href="archive.html">Earlier pavilion, mechanical and renderer studies</a> are retained separately.</p></section>
+</main><footer>Oneirifact · <a href="ux-capabilities.json">Capabilities and tiers</a> · <a href="https://github.com/SemperSupra/oneirifact">Source repository</a> · <a href="https://github.com/SemperSupra/oneirifact/issues">Feedback</a></footer></body></html>

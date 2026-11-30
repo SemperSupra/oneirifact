@@ -56,9 +56,29 @@ jobs:
           set -euo pipefail
           test "$(git -C checkpoint rev-parse HEAD)" = "$HEAD_SHA"
           test "$(git -C restore rev-parse HEAD)" = 5a8189a794857e5fe46069ef8da00737d60441aa
-          git -C checkpoint config --local core.autocrlf false
-          git -C checkpoint config --local core.eol lf
-          git -C checkpoint checkout-index --all --force
+          # Read the committed fixture blobs directly, bypassing checkout filters.
+          python3 - <<'PYTHON'
+          import subprocess
+          from pathlib import Path
+
+          root = Path("checkpoint")
+          paths = subprocess.check_output([
+              "git", "-C", str(root), "ls-tree", "-r", "--name-only", "-z", "HEAD",
+              "--", "gallery/construction-sources", "gallery/construction-release-lock.json",
+          ]).decode().strip("\0").split("\0")
+          if not paths or "gallery/construction-release-lock.json" not in paths:
+              raise RuntimeError("missing committed construction fixture paths")
+          changed = 0
+          for name in paths:
+              raw = subprocess.check_output(["git", "-C", str(root), "cat-file", "blob", "HEAD:" + name])
+              path = root / name
+              if path.read_bytes() != raw:
+                  path.write_bytes(raw)
+                  changed += 1
+              if path.read_bytes() != raw:
+                  raise RuntimeError("fixture blob readback mismatch: " + name)
+          print(f"Verified {len(paths)} committed fixture blobs; rematerialized {changed} paths")
+          PYTHON
           evidence="$RUNNER_TEMP/strict-evidence"
           mkdir "$evidence"
           curl --proto '=https' --tlsv1.2 -fsSL --retry 2 --max-time 90 \

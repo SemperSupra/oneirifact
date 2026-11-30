@@ -1,0 +1,91 @@
+name: Native strict checkpoint directory flush
+on:
+  push:
+    branches: [rdte/xwave7-ntfs-directory-flush]
+    paths:
+      - 'experiments/xwave5-query-resume/**'
+      - '.github/workflows/xwave7-ntfs-directory-flush.yml'
+permissions:
+  contents: read
+jobs:
+  strict:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, mode: all}
+          - {os: windows-2025, mode: checked}
+          - {os: ubuntu-24.04, mode: all}
+    env:
+      MODE: ${{ matrix.mode }}
+      HEAD_SHA: ${{ github.sha }}
+      GOTOOLCHAIN: local
+      GOWORK: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: checkpoint
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '5a8189a794857e5fe46069ef8da00737d60441aa'
+          path: restore
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Verify scratch volume is NTFS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $drive = (Get-Item -LiteralPath $env:RUNNER_TEMP).PSDrive.Name
+          $filesystem = (Get-Volume -DriveLetter $drive).FileSystem
+          Write-Output "Scratch filesystem: $filesystem"
+          if ($filesystem -ne 'NTFS') { throw 'NTFS is required' }
+      - name: Run strict mode with immutable published input
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C checkpoint rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git -C restore rev-parse HEAD)" = 5a8189a794857e5fe46069ef8da00737d60441aa
+          git -C checkpoint config --local core.autocrlf false
+          git -C checkpoint config --local core.eol lf
+          git -C checkpoint checkout-index --all --force
+          evidence="$RUNNER_TEMP/strict-evidence"
+          mkdir "$evidence"
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 2 --max-time 90 \
+            https://github.com/SemperSupra/oneirifact/releases/download/construction-workbench-assets-v1/construction-workbench-assets-v1.zip \
+            -o "$RUNNER_TEMP/release.zip"
+          python3 restore/experiments/xwave6-release-worker-continuity/restore.py \
+            checkpoint/experiments/xwave3-construction-lineage/lineage.py \
+            "$RUNNER_TEMP/release.zip" "$evidence/graph.json" | tee "$evidence/restore.json"
+          cd checkpoint/experiments/xwave5-query-resume
+          go vet ./...
+          executable="$RUNNER_TEMP/query-resume"
+          if [[ "$RUNNER_OS" == Windows ]]; then executable="$executable.exe"; fi
+          go build -trimpath -o "$executable" .
+          "$executable" run "$MODE" "$evidence/graph.json" "$evidence/checkpoint"
+          python3 verify.py "$evidence/graph.json" "$evidence/checkpoint" "$MODE" "$HEAD_SHA"
+          python3 - "$evidence/checkpoint/worker-receipt.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          receipt = json.loads(Path(sys.argv[1]).read_bytes())
+          assert receipt["strict_directory_sync_gate"] == "PASS"
+          assert receipt["directory_sync"] == "FILE_AND_DIRECTORY_SYNC"
+          assert receipt["requested_process_only"] is False
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: strict-checkpoint-${{ matrix.os }}-${{ matrix.mode }}
+          path: ${{ runner.temp }}/strict-evidence
+          retention-days: 7

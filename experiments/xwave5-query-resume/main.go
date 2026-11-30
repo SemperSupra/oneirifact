@@ -111,7 +111,7 @@ func durable(path string,data []byte,processOnly bool)string{
  f:=must(os.CreateTemp(filepath.Dir(path),".checkpoint-"));defer os.Remove(f.Name());defer f.Close()
  check(f.Chmod(0600));n,e:=f.Write(data);check(e);require(n==len(data),"short write");check(f.Sync());check(f.Close())
  check(os.Link(f.Name(),path))
- d:=must(os.Open(filepath.Dir(path)));syncErr:=d.Sync();check(d.Close())
+ syncErr:=syncDirectory(filepath.Dir(path))
  status:="FILE_AND_DIRECTORY_SYNC"
  if syncErr!=nil {
   if !(processOnly&&runtime.GOOS=="windows"&&errors.Is(syncErr,syscall.Errno(5))){panic(fmt.Errorf("DIRECTORY_SYNC_REQUIRED: %w",syncErr))}

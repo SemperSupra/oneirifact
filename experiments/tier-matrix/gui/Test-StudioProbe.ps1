@@ -16,6 +16,7 @@ public static class R305Window {
   [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr handle, uint command);
   [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr handle, uint flags);
   [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr handle);
+  [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr handle);
   [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr handle);
   [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr handle);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr handle, StringBuilder text, int capacity);
@@ -182,7 +183,17 @@ function File-Dialog([string]$action,[string]$title,[string]$confirm,[string]$pa
   $script:dialogTitle=$title
   $script:dialogForegroundBefore=[R305Window]::GetForegroundWindow().ToInt64()
   Invoke-Control $button
-  $dialog=Wait-Until {Get-Window $title} "native dialog $title"
+  $dialog=Wait-Until {
+    $matches=@([R305Window]::Observe($script:dialogAppHandle,$script:child.Id)|Where-Object {
+      $_.Visible -and $_.Enabled -and $_.ProcessId -eq $script:child.Id -and
+      $_.Owner -eq $script:dialogAppHandle.ToInt64() -and $_.ClassName -ceq '#32770' -and $_.Title -ceq $title
+    })
+    if ($matches.Count -eq 1) {
+      [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$matches[0].Handle)
+    }
+  } "native dialog $title"
+  $dialogHandle=[IntPtr]$dialog.Current.NativeWindowHandle
+  Assert ($dialogHandle -ne [IntPtr]::Zero) 'NATIVE_DIALOG_HANDLE_MISSING'
   $edit=Wait-Until {
     $c=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Edit)
     $m=@($dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants,$c)|Where-Object {$_.Current.AutomationId -in @('1001','1148') -or $_.Current.Name -in @('File name:','File name')})
@@ -190,7 +201,7 @@ function File-Dialog([string]$action,[string]$title,[string]$confirm,[string]$pa
   } 'native file name edit'
   $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($path)
   $ok=Wait-Until {Get-Named $dialog $confirm ([System.Windows.Automation.ControlType]::Button)} "native dialog button $confirm"
-  Invoke-Control $ok;Wait-Until {-not (Get-Window $title)} "dismissed native $title"|Out-Null
+  Invoke-Control $ok;Wait-Until {-not [R305Window]::IsWindow($dialogHandle)} "dismissed native $title"|Out-Null
   $script:dialogAppHandle=$null
 }
 try {

@@ -153,12 +153,39 @@ jobs:
           bash experiments/tier-mobile-android/scripts/build-android.sh "$RUNNER_TEMP/r289-apk"
           stage=sdk_image
           timeout 600 sdkmanager --install "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd -n r289-original -k "system-images;android-35;google_apis;x86_64"
+          stage=avd_create_and_verify
+          export ANDROID_USER_HOME="$RUNNER_TEMP/r291-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" | tee "$out/avd-path.txt"
+          echo no | avdmanager create avd -n r289-original -k "system-images;android-35;google_apis;x86_64" -p "$ANDROID_AVD_HOME/r289-original.avd" 2>&1 | tee "$out/avd-create.txt"
+          avdmanager list avd 2>&1 | tee "$out/avdmanager-list.txt"
+          emulator -list-avds 2>&1 | tee "$out/emulator-avds.txt"
+          test -f "$ANDROID_AVD_HOME/r289-original.ini"
+          test -f "$ANDROID_AVD_HOME/r289-original.avd/config.ini"
+          cp "$ANDROID_AVD_HOME/r289-original.ini" "$out/avd-index.ini"
+          grep -Fx 'r289-original' "$out/emulator-avds.txt"
           stage=software_boot
           emulator -avd r289-original -port 5554 -accel off -cores 2 -memory 2048 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$out/emulator.log" 2>&1 &
           emulator_pid=$!
-          timeout 180 adb -s emulator-5554 wait-for-device
-          timeout 720 bash -c 'until [ "$(adb -s emulator-5554 shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          deadline=$((SECONDS+180))
+          until [ "$(timeout 5 adb -s emulator-5554 get-state 2>/dev/null || true)" = device ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo 'EMULATOR_CHILD_EXIT_BEFORE_ADB' | tee "$out/boot-failure.txt"; exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then echo 'ADB_DEADLINE_EXPIRED' | tee "$out/boot-failure.txt"; exit 124; fi
+            sleep 3
+          done
+          deadline=$((SECONDS+720))
+          until [ "$(timeout 5 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" || true)" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo 'EMULATOR_CHILD_EXIT_BEFORE_BOOT' | tee "$out/boot-failure.txt"; exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then echo 'BOOT_DEADLINE_EXPIRED' | tee "$out/boot-failure.txt"; exit 124; fi
+            sleep 3
+          done
           adb -s emulator-5554 shell input keyevent 82
           stage=actual_system_picker
           timeout 480 python3 experiments/tier-mobile-android/scripts/emulator-hil.py "$RUNNER_TEMP/r289-apk/oneirifact-source-free-debug.apk" "$out"

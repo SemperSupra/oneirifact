@@ -1,0 +1,274 @@
+{
+  "schema": "oneirifact.public-research-composite/v1",
+  "base": "23df2c131c0732c1b6317233d7badb74986cf242",
+  "base_tree": "8fad96b6eb47dca97f1044c30485aa80f2e1733d",
+  "branches": [
+    {
+      "branch": "rdte/xwave2-lineage-bakeoff",
+      "head": "92d412d82a9196df2313cd6d5d286b5abf216033",
+      "tree": "30896aa268c48c5cb4d600a9fe1f41c2e26d1309",
+      "run": 46378344288,
+      "files": [
+        {
+          "path": ".github/workflows/xwave2-lineage-bakeoff.yml",
+          "sha": "67684318059f0944c2aaeefe2a3fce38b08958ac"
+        },
+        {
+          "path": "experiments/xwave2-lineage-bakeoff/README.md",
+          "sha": "3d015e037ac290af413d2e8f426ac9d18ff0448f"
+        },
+        {
+          "path": "experiments/xwave2-lineage-bakeoff/benchmark.py",
+          "sha": "4a40d2a6cb54251bd31133bffeeb64e1e858731f"
+        },
+        {
+          "path": "experiments/xwave2-lineage-bakeoff/requirements.txt",
+          "sha": "7bf0ebcb9924f4da127f10416553dea4ea765116"
+        }
+      ]
+    },
+    {
+      "branch": "rdte/xwave2-lineage-readback",
+      "head": "0b6d46ee89e65972e346b37cdf02beb4133f97e1",
+      "tree": "fd97ac32397f45229e934c462f00c7d2e30cb533",
+      "run": 46379339918,
+      "files": [
+        {
+          "path": ".github/workflows/xwave2-lineage-bakeoff.yml",
+          "sha": "67684318059f0944c2aaeefe2a3fce38b08958ac"
+        },
+        {
+          "path": ".github/workflows/xwave2-lineage-readback.yml",
+          "sha": "7ce56f5e259a0c633e7d2ea9e3deb7b00a38477b"
+        },
+        {
+          "path": "experiments/xwave2-lineage-bakeoff/README.md",
+          "sha": "3d015e037ac290af413d2e8f426ac9d18ff0448f"
+        },
+        {
+          "path": "experiments/xwave2-lineage-bakeoff/benchmark.py",
+          "sha": "4a40d2a6cb54251bd31133bffeeb64e1e858731f"
+        },
+        {
+          "path": "experiments/xwave2-lineage-bakeoff/requirements.txt",
+          "sha": "7bf0ebcb9924f4da127f10416553dea4ea765116"
+        },
+        {
+          "path": "experiments/xwave2-lineage-readback/readback.py",
+          "sha": "445e73e55cb45e21aa704e1fc8b5448907c23a32"
+        },
+        {
+          "path": "experiments/xwave2-lineage-readback/requirements.txt",
+          "sha": "632a503d5f1f9787d43615628bfe83b2c75ea9cb"
+        }
+      ]
+    },
+    {
+      "branch": "rdte/xwave3-construction-lineage",
+      "head": "82118d4380c8e24bd4db608820d38b7248fa16d2",
+      "tree": "0cb6d0fc441f5710cf87f79125d1b5123fc9a81c",
+      "run": 46380462202,
+      "files": [
+        {
+          "path": ".github/workflows/xwave3-construction-lineage.yml",
+          "sha": "5f2f2795e1bd64bcf3c71be2891cf47b84127330"
+        },
+        {
+          "path": "experiments/xwave3-construction-lineage/README.md",
+          "sha": "22be5522be67a0ae093d7a7159e549af797b763b"
+        },
+        {
+          "path": "experiments/xwave3-construction-lineage/lineage.py",
+          "sha": "6e78f9e1d56503eb46d7310853e81a7aa99806ca"
+        },
+        {
+          "path": "experiments/xwave3-construction-lineage/native.py",
+          "sha": "494966af363da19802eed395f96fc4daefbfdc3b"
+        },
+        {
+          "path": "experiments/xwave3-construction-lineage/requirements.txt",
+          "sha": "bc67839a1e3204d8f0e18a85297e5a8be6de4607"
+        }
+      ]
+    },
+    {
+      "branch": "rdte/xwave4-lineage-worker",
+      "head": "5fbf265da0c516eedb544e190c324876ac2af110",
+      "tree": "8b9e1613ac0327a4167708ffa6e835b681110a08",
+      "run": 46382649460,
+      "files": [
+        {
+          "path": ".github/workflows/xwave4-lineage-worker.yml",
+          "sha": "204235c9badee16a8f69e44fa458a8b868704cbe"
+        },
+        {
+          "path": "experiments/xwave4-lineage-worker/README.md",
+          "sha": "bd5bc51b2a1692941ef86a48c56dfd3f7ed9b964"
+        },
+        {
+          "path": "experiments/xwave4-lineage-worker/go.mod",
+          "sha": "cb1bea634bc8eb1c629cc43c1631d9e91155d9a3"
+        },
+        {
+          "path": "experiments/xwave4-lineage-worker/main.go",
+          "sha": "2ff06ab8120a241c9acc3b2ca3ad6afd8b610b73"
+        },
+        {
+          "path": "experiments/xwave4-lineage-worker/oracle.py",
+          "sha": "bf26dc7b51ec031025181b11dca3106465e29a1f"
+        }
+      ]
+    },
+    {
+      "branch": "rdte/xwave5-query-resume",
+      "head": "11d568673ae26dc9ecafdd8c22dd553582d73f27",
+      "tree": "4edd6b6da7d5c7885aee1dda70e99aa74000a14c",
+      "run": 46384613819,
+      "files": [
+        {
+          "path": ".github/workflows/xwave4-lineage-worker.yml",
+          "sha": "204235c9badee16a8f69e44fa458a8b868704cbe"
+        },
+        {
+          "path": ".github/workflows/xwave5-query-resume.yml",
+          "sha": "f76ae4a43a201f934c8273f6f000c8b3cecfb99d"
+        },
+        {
+          "path": "experiments/xwave4-lineage-worker/README.md",
+          "sha": "bd5bc51b2a1692941ef86a48c56dfd3f7ed9b964"
+        },
+        {
+          "path": "experiments/xwave4-lineage-worker/go.mod",
+          "sha": "cb1bea634bc8eb1c629cc43c1631d9e91155d9a3"
+        },
+        {
+          "path": "experiments/xwave4-lineage-worker/main.go",
+          "sha": "2ff06ab8120a241c9acc3b2ca3ad6afd8b610b73"
+        },
+        {
+          "path": "experiments/xwave4-lineage-worker/oracle.py",
+          "sha": "bf26dc7b51ec031025181b11dca3106465e29a1f"
+        },
+        {
+          "path": "experiments/xwave5-query-resume/README.md",
+          "sha": "8d2b431ef28e71b59468f341021450636f2ee0f2"
+        },
+        {
+          "path": "experiments/xwave5-query-resume/go.mod",
+          "sha": "e330a45e76c98a69c12ab2e5c9c472a62663a3ff"
+        },
+        {
+          "path": "experiments/xwave5-query-resume/main.go",
+          "sha": "fa7acb16c430c28d7e4fe0db83fb184684ffd2b6"
+        },
+        {
+          "path": "experiments/xwave5-query-resume/verify.py",
+          "sha": "72a23fc5083398a45ac6253be5600515fde4f35d"
+        }
+      ]
+    }
+  ],
+  "qualified_blobs": [
+    {
+      "path": ".github/workflows/xwave2-lineage-bakeoff.yml",
+      "sha": "67684318059f0944c2aaeefe2a3fce38b08958ac"
+    },
+    {
+      "path": ".github/workflows/xwave2-lineage-readback.yml",
+      "sha": "7ce56f5e259a0c633e7d2ea9e3deb7b00a38477b"
+    },
+    {
+      "path": ".github/workflows/xwave3-construction-lineage.yml",
+      "sha": "5f2f2795e1bd64bcf3c71be2891cf47b84127330"
+    },
+    {
+      "path": ".github/workflows/xwave4-lineage-worker.yml",
+      "sha": "204235c9badee16a8f69e44fa458a8b868704cbe"
+    },
+    {
+      "path": ".github/workflows/xwave5-query-resume.yml",
+      "sha": "f76ae4a43a201f934c8273f6f000c8b3cecfb99d"
+    },
+    {
+      "path": "experiments/xwave2-lineage-bakeoff/benchmark.py",
+      "sha": "4a40d2a6cb54251bd31133bffeeb64e1e858731f"
+    },
+    {
+      "path": "experiments/xwave2-lineage-bakeoff/README.md",
+      "sha": "3d015e037ac290af413d2e8f426ac9d18ff0448f"
+    },
+    {
+      "path": "experiments/xwave2-lineage-bakeoff/requirements.txt",
+      "sha": "7bf0ebcb9924f4da127f10416553dea4ea765116"
+    },
+    {
+      "path": "experiments/xwave2-lineage-readback/readback.py",
+      "sha": "445e73e55cb45e21aa704e1fc8b5448907c23a32"
+    },
+    {
+      "path": "experiments/xwave2-lineage-readback/requirements.txt",
+      "sha": "632a503d5f1f9787d43615628bfe83b2c75ea9cb"
+    },
+    {
+      "path": "experiments/xwave3-construction-lineage/lineage.py",
+      "sha": "6e78f9e1d56503eb46d7310853e81a7aa99806ca"
+    },
+    {
+      "path": "experiments/xwave3-construction-lineage/native.py",
+      "sha": "494966af363da19802eed395f96fc4daefbfdc3b"
+    },
+    {
+      "path": "experiments/xwave3-construction-lineage/README.md",
+      "sha": "22be5522be67a0ae093d7a7159e549af797b763b"
+    },
+    {
+      "path": "experiments/xwave3-construction-lineage/requirements.txt",
+      "sha": "bc67839a1e3204d8f0e18a85297e5a8be6de4607"
+    },
+    {
+      "path": "experiments/xwave4-lineage-worker/go.mod",
+      "sha": "cb1bea634bc8eb1c629cc43c1631d9e91155d9a3"
+    },
+    {
+      "path": "experiments/xwave4-lineage-worker/main.go",
+      "sha": "2ff06ab8120a241c9acc3b2ca3ad6afd8b610b73"
+    },
+    {
+      "path": "experiments/xwave4-lineage-worker/oracle.py",
+      "sha": "bf26dc7b51ec031025181b11dca3106465e29a1f"
+    },
+    {
+      "path": "experiments/xwave4-lineage-worker/README.md",
+      "sha": "bd5bc51b2a1692941ef86a48c56dfd3f7ed9b964"
+    },
+    {
+      "path": "experiments/xwave5-query-resume/go.mod",
+      "sha": "e330a45e76c98a69c12ab2e5c9c472a62663a3ff"
+    },
+    {
+      "path": "experiments/xwave5-query-resume/main.go",
+      "sha": "fa7acb16c430c28d7e4fe0db83fb184684ffd2b6"
+    },
+    {
+      "path": "experiments/xwave5-query-resume/README.md",
+      "sha": "8d2b431ef28e71b59468f341021450636f2ee0f2"
+    },
+    {
+      "path": "experiments/xwave5-query-resume/verify.py",
+      "sha": "72a23fc5083398a45ac6253be5600515fde4f35d"
+    }
+  ],
+  "new_paths": [
+    "experiments/xwave6-public-convergence/manifest.json",
+    "experiments/xwave6-public-convergence/verify_composite.py",
+    "experiments/xwave6-public-convergence/native.py",
+    "experiments/xwave6-public-convergence/README.md",
+    ".github/workflows/xwave6-public-convergence.yml"
+  ],
+  "scope": "Original public research source only; no product publication or changed prior source. Historical jobs are source-specific; artifact IDs are time-bounded and require separately verified custody.",
+  "fixture": {
+    "artifact": 15357398948,
+    "zip_sha256": "b8096018458bc608f8ea579bd97cf55805c7e9d52b290920ff6cc5d8f65b2181",
+    "graph_sha256": "3d1c7c1cb71fe52558c9d69c2ec7a4265bd17e56cca35656ff939911a6bbffa1"
+  }
+}

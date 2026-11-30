@@ -49,6 +49,8 @@ function torsoProxy(p,h){
 }
 const bytes=x=>Buffer.from(x.buffer,x.byteOffset,x.byteLength);
 const write=(name,x)=>fs.writeFile(path.join(out,name),JSON.stringify(x,null,2)+'\n');
+// Explicit large-buffer append negative/regression witness; do not lower male atlas geometry.
+const large=new Float32Array(300000).fill(.25),witness=[];for(const v of large)witness.push(v);assert.equal(witness.length,large.length);assert.equal(witness.at(-1),.25);
 const records=[],organRows=[];let commonFaces=null;
 const organIds=new Set(['early_adulthood','late_adulthood','mass-high','height-high']);
 for(const {id,design,stage} of designs){
@@ -102,8 +104,8 @@ for(const {id,design,stage} of designs){
     if(clipName==='squatting'&&phase===.375){
      const positions=[],indices=[],colors=[];let offset=0;
      for(const m of pose.meshes)if(refs.has(m.node)){
-      const r=refs.get(m.node);positions.push(...m.points);
-      const ix=dec.accessor(m.primitive.indices).data;indices.push(...Array.from(ix,v=>v+offset));
+      const r=refs.get(m.node);for(const v of m.points)positions.push(v);
+      const ix=dec.accessor(m.primitive.indices).data;for(const v of ix)indices.push(v+offset);
       const code={cardiac:1,respiratory:2,digestive:3}[r.primary_system]||4;for(let i=0;i<ix.length/3;i++)colors.push(code);
       offset+=m.points.length/3;
      }

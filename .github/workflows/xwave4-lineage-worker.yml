@@ -1,0 +1,71 @@
+name: Actual construction lineage durable worker
+
+on:
+  push:
+    branches: [rdte/xwave4-lineage-worker]
+    paths:
+      - 'experiments/xwave4-lineage-worker/**'
+      - '.github/workflows/xwave4-lineage-worker.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/xwave4-lineage-worker/**'
+      - '.github/workflows/xwave4-lineage-worker.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  lineage-worker:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [all, checked]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Download and verify frozen original public artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 2 --max-time 90 -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/15357398948/zip -o "$RUNNER_TEMP/frozen.zip"
+          python3 experiments/xwave4-lineage-worker/oracle.py extract "$RUNNER_TEMP/frozen.zip" "$RUNNER_TEMP/graph.json"
+      - name: Execute real local subprocess workload and independent oracle
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          MODE: ${{ matrix.mode }}
+          GOWORK: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          (cd experiments/tier-matrix && go test -race ./... && go vet ./...)
+          cd experiments/xwave4-lineage-worker
+          go vet ./...
+          go build -trimpath -o "$RUNNER_TEMP/lineage-worker" .
+          "$RUNNER_TEMP/lineage-worker" run "$MODE" "$RUNNER_TEMP/graph.json" "$RUNNER_TEMP/evidence"
+          python3 oracle.py verify "$RUNNER_TEMP/graph.json" "$RUNNER_TEMP/evidence" "$MODE" "$HEAD_SHA"
+          "$RUNNER_TEMP/lineage-worker" run "$MODE" "$RUNNER_TEMP/graph.json" "$RUNNER_TEMP/repeat"
+          python3 oracle.py verify "$RUNNER_TEMP/graph.json" "$RUNNER_TEMP/repeat" "$MODE" "$HEAD_SHA"
+          diff -r "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/repeat"
+          sha256sum main.go oracle.py go.mod > "$RUNNER_TEMP/evidence/source-sha256.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: lineage-worker-${{ matrix.mode }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7
+          if-no-files-found: warn

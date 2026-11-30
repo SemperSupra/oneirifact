@@ -1,0 +1,26 @@
+{
+  "schema": "oneirifact.xwave7.durable-lineage/v1",
+  "source": {
+    "baseline": "23df2c131c0732c1b6317233d7badb74986cf242",
+    "native_successor": "13675e9c2c047160546cda1fc3757a6a452710de",
+    "release_continuity": "be400a55db51de215210385e537b4f079966e03a"
+  },
+  "source_blobs": {
+    "experiments/xwave3-construction-lineage/lineage.py": "6e78f9e1d56503eb46d7310853e81a7aa99806ca",
+    "experiments/xwave4-lineage-worker/main.go": "2ff06ab8120a241c9acc3b2ca3ad6afd8b610b73",
+    "experiments/xwave4-lineage-worker/oracle.py": "bf26dc7b51ec031025181b11dca3106465e29a1f",
+    "experiments/xwave4-lineage-worker/go.mod": "cb1bea634bc8eb1c629cc43c1631d9e91155d9a3",
+    "experiments/xwave5-query-resume/main.go": "52eea611ce9723f8da3cf1f2a24881174abccf97",
+    "experiments/xwave5-query-resume/verify.py": "72a23fc5083398a45ac6253be5600515fde4f35d",
+    "experiments/xwave5-query-resume/go.mod": "e330a45e76c98a69c12ab2e5c9c472a62663a3ff",
+    "experiments/xwave6-windows-process-recovery/verify.py": "c4ffa35c8c632a86a43236ed3eab90924e5cb590",
+    "gallery/construction-release-lock.json": "e1d8a8a33978e22f75ff1f25e8cc9f0dfa76d929",
+    "experiments/xwave6-release-worker-continuity/restore.py": "71eeb4ed9634ca3ff8778f62b0701d9bd5ef57f4"
+  },
+  "graph_sha256": "3d1c7c1cb71fe52558c9d69c2ec7a4265bd17e56cca35656ff939911a6bbffa1",
+  "results": {
+    "all": "61e3fe1118f69d0a12c5f66398be3cf706fb02734bddf36ab31de0fc16cdcab6",
+    "checked": "128f0cf32ddfae1b168d424170091adbe51dd8bbf2d6bdfa4cfb544ca47a74db"
+  },
+  "scope": "Public original construction lineage research. Windows process-only interruption; strict Windows directory durability held. No protected product or distributed service."
+}

@@ -1,0 +1,3 @@
+# R298 human inverse multiview qualification
+
+Reproduce the four exact latest R295 adult human GLBs, evaluate actual animated rigs at eight sampled phases per model, create calibrated synthetic labeled 2D joint observations, reconstruct from two views, freeze the results, and validate against a held third view and original source. Noise, missing-view, coincident-camera, and left/right mismatch controls. Actual projected exterior triangle images with x-ray overlays and source GLBs are retained. This qualifies a bounded inverse geometry operation only. Source-derived 2D points are not real-video detector outputs; joint-axis proxies are not anatomical or clinical ROM. No product, site or protected input changes.

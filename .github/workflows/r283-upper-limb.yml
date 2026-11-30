@@ -1,0 +1,60 @@
+name: R283 actual upper limb surface clearance experiment
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r283-upper-limb/**'
+      - '.github/workflows/r283-upper-limb.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/r283-upper-limb/**'
+      - '.github/workflows/r283-upper-limb.yml'
+permissions:
+  contents: read
+jobs:
+  actual-source:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        sex: [male, female]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify public runner and create bounded numerical environment
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          python3 -m venv "$RUNNER_TEMP/r283-venv"
+          "$RUNNER_TEMP/r283-venv/bin/pip" install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 pillow==11.2.1
+          "$RUNNER_TEMP/r283-venv/bin/python" -m py_compile experiments/r283-upper-limb/audit.py
+      - name: Restore admitted original public morphology motion and anatomy
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/r283-source" --download
+          node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/r283-input" "${{ matrix.sex }}-adult"
+      - name: Real source mesh replay and bounded pose correction
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/r283-venv/bin/python" experiments/r283-upper-limb/audit.py "$RUNNER_TEMP/r283-input" "$RUNNER_TEMP/r283-output"
+          test -s "$RUNNER_TEMP/r283-output/receipt.json"
+      - name: Preserve source receipts and experimental GLB / actual rendered PNG
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r283-experimental-upper-limb-${{ matrix.sex }}
+          path: |
+            ${{ runner.temp }}/r283-output/**
+            ${{ runner.temp }}/r283-input/receipt.json
+          retention-days: 30
+          if-no-files-found: warn

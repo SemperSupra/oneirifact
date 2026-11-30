@@ -1,0 +1,36 @@
+name: R292 source custody
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/rdte-inverse-source-custody.yml'
+      - 'experiments/inverse-holdout/audit.py'
+      - '.github/workflows/rdte-inverse-holdout.yml'
+permissions:
+  contents: read
+jobs:
+  source-custody:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Archive exact public-safe experiment source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          cp experiments/inverse-holdout/audit.py result/audit.py
+          cp .github/workflows/rdte-inverse-holdout.yml result/rdte-inverse-holdout.yml
+          cp .github/workflows/rdte-inverse-source-custody.yml result/rdte-inverse-source-custody.yml
+          sha256sum result/audit.py result/rdte-inverse-holdout.yml result/rdte-inverse-source-custody.yml > result/SHA256SUMS
+          printf '%s\n' "${{ github.event.pull_request.head.sha }}" > result/PULL_REQUEST_HEAD_SHA
+          printf '%s\n' "2c7f8bde27e24bd9b565b60af8bdc46f76f777ad" > result/PINNED_CANDIDATE_SHA
+      - name: Upload source custody evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-holdout-source-custody
+          path: result/
+          retention-days: 90

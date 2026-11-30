@@ -5,9 +5,56 @@ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
+using System.Collections.Generic;
+using System.Text;
 public static class R305Window {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+  private delegate bool WindowVisitor(IntPtr handle, IntPtr state);
+  [DllImport("user32.dll")] private static extern bool EnumWindows(WindowVisitor visitor, IntPtr state);
+  [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr handle, out uint pid);
+  [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr handle, uint command);
+  [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr handle, uint flags);
+  [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr handle);
+  [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr handle);
+  [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr handle);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr handle, StringBuilder text, int capacity);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr handle, StringBuilder text, int capacity);
+
+  public sealed class WindowInfo {
+    public long Handle { get; set; }
+    public uint ProcessId { get; set; }
+    public uint ThreadId { get; set; }
+    public long Owner { get; set; }
+    public long RootOwner { get; set; }
+    public string Title { get; set; }
+    public string ClassName { get; set; }
+    public bool Visible { get; set; }
+    public bool Enabled { get; set; }
+  }
+
+  public static WindowInfo[] Observe(IntPtr app, int appProcessId) {
+    var windows = new List<WindowInfo>();
+    EnumWindows(delegate(IntPtr handle, IntPtr state) {
+      uint pid;
+      uint thread = GetWindowThreadProcessId(handle, out pid);
+      IntPtr owner = GetWindow(handle, 4); // GW_OWNER
+      IntPtr rootOwner = GetAncestor(handle, 3); // GA_ROOTOWNER
+      if (handle != app && pid != (uint)appProcessId &&
+          (app == IntPtr.Zero || (owner != app && rootOwner != app))) return true;
+      var title = new StringBuilder(256);
+      var className = new StringBuilder(128);
+      GetWindowText(handle, title, title.Capacity);
+      GetClassName(handle, className, className.Capacity);
+      windows.Add(new WindowInfo {
+        Handle = handle.ToInt64(), ProcessId = pid, ThreadId = thread,
+        Owner = owner.ToInt64(), RootOwner = rootOwner.ToInt64(), Title = title.ToString(),
+        ClassName = className.ToString(), Visible = IsWindowVisible(handle), Enabled = IsWindowEnabled(handle)
+      });
+      return windows.Count < 24;
+    }, IntPtr.Zero);
+    return windows.ToArray();
+  }
 }
 '@
 $Output=[IO.Path]::GetFullPath($Output);[IO.Directory]::CreateDirectory($Output)|Out-Null
@@ -67,9 +114,73 @@ function Stop-App {
   if ($script:child -and -not $script:child.HasExited) {[void]$script:child.CloseMainWindow();if (-not $script:child.WaitForExit(5000)) {$script:child.Kill();$script:child.WaitForExit()}}
   $script:child=$null
 }
+function Read-ModalUiTree([IntPtr]$Handle,$Walker) {
+  $root=[System.Windows.Automation.AutomationElement]::FromHandle($Handle)
+  $queue=[System.Collections.Generic.Queue[object]]::new()
+  $queue.Enqueue(@{element=$root;depth=0;parent=-1})
+  $nodes=[System.Collections.Generic.List[object]]::new()
+  while ($queue.Count -gt 0 -and $nodes.Count -lt 48) {
+    $item=$queue.Dequeue()
+    $element=$item.element
+    $current=$element.Current
+    $index=$nodes.Count
+    $patterns=@($element.GetSupportedPatterns()|ForEach-Object {$_.ProgrammaticName})
+    $nodes.Add([ordered]@{
+      depth=$item.depth;parent=$item.parent;name=$current.Name;process_id=$current.ProcessId
+      hwnd=$current.NativeWindowHandle;class=$current.ClassName;automation_id=$current.AutomationId
+      control_type=$current.ControlType.ProgrammaticName;enabled=$current.IsEnabled;patterns=$patterns
+    })
+    if ($item.depth -lt 3) {
+      $child=$Walker.GetFirstChild($element)
+      while ($null -ne $child -and ($nodes.Count + $queue.Count) -lt 48) {
+        $queue.Enqueue(@{element=$child;depth=$item.depth+1;parent=$index})
+        if (($nodes.Count + $queue.Count) -lt 48) {$child=$Walker.GetNextSibling($child)}
+      }
+    }
+  }
+  return $nodes.ToArray()
+}
+function Capture-ModalTopology {
+  $foreground=[R305Window]::GetForegroundWindow()
+  if ($null -eq $script:dialogAppHandle) {return}
+  $app=$script:dialogAppHandle
+  $popup=[R305Window]::GetLastActivePopup($app)
+  $windows=@([R305Window]::Observe($app,$script:child.Id))
+  $snapshot=[ordered]@{
+    action=$script:dialogAction;app_hwnd=$app.ToInt64();foreground_before_invoke=$script:dialogForegroundBefore
+    foreground_at_failure=$foreground.ToInt64();last_active_popup=$popup.ToInt64()
+    windows=$windows;uia=@()
+  }
+  $windowsPath=Join-Path $Output 'native-modal-windows.json'
+  $snapshot|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $windowsPath -Encoding UTF8
+  foreach ($window in @($windows|Where-Object {
+    $_.Handle -eq $app.ToInt64() -or ($_.Visible -and
+      ($_.Owner -eq $app.ToInt64() -or $_.RootOwner -eq $app.ToInt64() -or
+        $_.Title -ceq $script:dialogTitle -or ($_.Handle -eq $popup.ToInt64() -and $_.ProcessId -eq $script:child.Id)))
+  }|Select-Object -First 4)) {
+    $views=[ordered]@{hwnd=$window.Handle}
+    foreach ($view in @('RawViewWalker','ControlViewWalker')) {
+      try {
+        $walker=if ($view -eq 'RawViewWalker') {
+          [System.Windows.Automation.TreeWalker]::RawViewWalker
+        } else {
+          [System.Windows.Automation.TreeWalker]::ControlViewWalker
+        }
+        $views[$view]=@(Read-ModalUiTree ([IntPtr]$window.Handle) $walker)
+      } catch {$views[$view]=@{error=$_.Exception.Message}}
+    }
+    $snapshot.uia+=,$views
+    $snapshot|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $windowsPath -Encoding UTF8
+  }
+  $report.modal_topology='native-modal-windows.json'
+}
 function File-Dialog([string]$action,[string]$title,[string]$confirm,[string]$path) {
   $w=App-Window
   $button=Wait-Until {Get-Named $w $action ([System.Windows.Automation.ControlType]::Button)} "button $action"
+  $script:dialogAppHandle=[IntPtr]$w.Current.NativeWindowHandle
+  $script:dialogAction=$action
+  $script:dialogTitle=$title
+  $script:dialogForegroundBefore=[R305Window]::GetForegroundWindow().ToInt64()
   Invoke-Control $button
   $dialog=Wait-Until {Get-Window $title} "native dialog $title"
   $edit=Wait-Until {
@@ -80,6 +191,7 @@ function File-Dialog([string]$action,[string]$title,[string]$confirm,[string]$pa
   $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($path)
   $ok=Wait-Until {Get-Named $dialog $confirm ([System.Windows.Automation.ControlType]::Button)} "native dialog button $confirm"
   Invoke-Control $ok;Wait-Until {-not (Get-Window $title)} "dismissed native $title"|Out-Null
+  $script:dialogAppHandle=$null
 }
 try {
   Assert ([Environment]::UserInteractive) 'NONINTERACTIVE_WINDOWS_SESSION'
@@ -111,5 +223,5 @@ try {
   Stop-App;Start-App 'reopen';File-Dialog 'Open project' 'Open portable source' 'Open' $dest
   Wait-Readout 'Custody status' 'READ_ONLY; immutable snapshot captured';Wait-Readout 'Envelope SHA-256' $expected
   Capture-App '04-separate-process-reopen';$report.checks.separate_native_process_reopen='PASS';$report.result='PASS'
-} catch {$report.error=$_.Exception.ToString();if ($script:child) {try {Capture-App 'failure'} catch {$report.failure_screenshot_error=$_.Exception.Message}};throw}
+} catch {$report.error=$_.Exception.ToString();if ($script:child) {try {Capture-ModalTopology} catch {$report.modal_topology_error=$_.Exception.Message};try {Capture-App 'failure'} catch {$report.failure_screenshot_error=$_.Exception.Message}};throw}
 finally {Stop-App;$report|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $Output 'native-gui-receipt.json') -Encoding UTF8}

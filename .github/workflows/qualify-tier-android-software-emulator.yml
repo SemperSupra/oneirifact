@@ -50,6 +50,70 @@ jobs:
           command -v emulator
           command -v adb
           command -v avdmanager
+          # The previous runner had an installed emulator but missing libpulse.so.0.
+          # Inspect the actual executable; install no system packages or permissions.
+          qemu="$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          test -x "$qemu"
+          root="$RUNNER_TEMP/r290-emulator-runtime"
+          mkdir -p "$root/debs" "$root/rootfs"
+          stage_lib="$root/rootfs/usr/lib/x86_64-linux-gnu"
+          staged_path="$stage_lib:$stage_lib/pulseaudio:$root/rootfs/lib/x86_64-linux-gnu"
+          sdk_path="$sdk/emulator/lib64:$sdk/emulator/lib64/qt/lib"
+          prior_ld="${LD_LIBRARY_PATH:-}"
+          export LD_LIBRARY_PATH="$staged_path:$sdk_path${prior_ld:+:$prior_ld}"
+          printf 'qemu=%s\n' "$qemu" > "$out/loader.txt"
+          sha256sum "$qemu" >> "$out/loader.txt"
+          declare -A installed=()
+          for round in {1..8}; do
+            echo "loader_round=$round" | tee -a "$out/loader.txt"
+            ldd "$qemu" 2>&1 | tee "$out/ldd-$round.txt" | tee -a "$out/loader.txt"
+            mapfile -t missing < <(awk '/=> not found/{print $1}' "$out/ldd-$round.txt" | sort -u)
+            if [ "${#missing[@]}" -eq 0 ]; then break; fi
+            for soname in "${missing[@]}"; do
+              case "$soname" in
+                libpulse.so.0|libpulse-simple.so.0|libpulsecommon-*.so) pkg=libpulse0 ;;
+                libasyncns.so.0) pkg=libasyncns0 ;;
+                libsndfile.so.1) pkg=libsndfile1 ;;
+                libFLAC.so.12) pkg=libflac12 ;;
+                libogg.so.0) pkg=libogg0 ;;
+                libvorbis.so.0) pkg=libvorbis0a ;;
+                libvorbisenc.so.2) pkg=libvorbisenc2 ;;
+                libopus.so.0) pkg=libopus0 ;;
+                libmpg123.so.0) pkg=libmpg123-0t64 ;;
+                libmp3lame.so.0) pkg=libmp3lame0 ;;
+                libasound.so.2) pkg=libasound2t64 ;;
+                libdbus-1.so.3) pkg=libdbus-1-3 ;;
+                libX11-xcb.so.1) pkg=libx11-xcb1 ;;
+                libxcb.so.1) pkg=libxcb1 ;;
+                libXau.so.6) pkg=libxau6 ;;
+                libXdmcp.so.6) pkg=libxdmcp6 ;;
+                libsystemd.so.0) pkg=libsystemd0 ;;
+                *) echo "unadmitted_soname=$soname" | tee -a "$out/loader.txt"; exit 1 ;;
+              esac
+              if [[ -v installed[$pkg] ]]; then continue; fi
+              version="$(apt-cache policy "$pkg" | awk '/Candidate:/{print $2; exit}')"
+              test -n "$version" && test "$version" != '(none)'
+              apt-cache policy "$pkg" | tee -a "$out/packages.txt"
+              (
+                cd "$root/debs"
+                timeout 120 apt-get download "$pkg=$version"
+                mapfile -t matches < <(find . -maxdepth 1 -name "${pkg}_*.deb" -type f)
+                test "${#matches[@]}" -eq 1
+                deb="${matches[0]}"
+                test "$(dpkg-deb -f "$deb" Package)" = "$pkg"
+                test "$(dpkg-deb -f "$deb" Version)" = "$version"
+                sha256sum "$deb" | tee -a "$out/packages.txt"
+                dpkg-deb -x "$deb" "$root/rootfs"
+              ) 2>&1 | tee -a "$out/loader.txt"
+              installed[$pkg]=1
+            done
+          done
+          ldd "$qemu" 2>&1 | tee "$out/ldd-final.txt"
+          if grep -q 'not found' "$out/ldd-final.txt"; then
+            echo 'loader=UNRESOLVED' | tee -a "$out/loader.txt"; exit 1
+          fi
+          # Export only job-local paths; the actual emulator version and boot still gate.
+          printf 'LD_LIBRARY_PATH=%s\n' "$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           {
             echo "head=$EXPECTED_HEAD"
             echo 'emulation=SOFTWARE_CPU_ONLY'

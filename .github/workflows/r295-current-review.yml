@@ -1,0 +1,65 @@
+name: R295 current-only public review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/review/**'
+      - 'site/index.html'
+      - 'site/archive.html'
+      - 'gallery/build_current_review.py'
+      - 'tests/smoke_current_review.mjs'
+      - '.github/workflows/r295-current-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  current-review:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify public source and syntax
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          node --check site/review/review.js
+          node --check tests/smoke_current_review.mjs
+          python3 -m py_compile gallery/build_current_review.py
+      - name: Restore admitted original public reference sources
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/current-review-source" --download
+      - name: Recreate exact latest human review models and current-only images
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/current-review-env"
+          "$RUNNER_TEMP/current-review-env/bin/pip" install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 scipy==1.15.3 pillow==11.2.1
+          node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/current-review-input/male" male-adult
+          node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/current-review-input/female" female-adult
+          "$RUNNER_TEMP/current-review-env/bin/python" gallery/build_current_review.py site "$RUNNER_TEMP/current-review-input"
+      - name: Actual current-only browser replay and source contracts
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p test_public_site.py -v
+          node tests/smoke_current_review.mjs site "$RUNNER_TEMP/current-review-witnesses"
+      - name: Keep current-model visual and machine receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r295-current-review-evidence
+          path: |
+            ${{ runner.temp }}/current-review-witnesses/**
+            site/review/data/*.png
+            site/review/data/build-receipt.json
+            site/review/catalog.json
+          retention-days: 30
+          if-no-files-found: warn

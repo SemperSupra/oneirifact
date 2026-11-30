@@ -41,8 +41,12 @@ def main():
                     capture_output=True, text=True, timeout=45, check=True,
                 )
                 assert "<h1>Oneirifact</h1>" in result.stdout
-                assert "Current research review — human models R260 and MotionScore R261" in result.stdout
-                assert "Renderer qualification gallery — standalone Blender studies" in result.stdout
+                assert "Review the newest human models" in result.stdout
+                assert 'href="review/"' in result.stdout
+                assert 'href="archive.html"' in result.stdout
+                assert "Renderer qualification gallery — standalone Blender studies" not in result.stdout
+                with urllib.request.urlopen(url+"archive.html",timeout=10) as response:
+                    assert "Historical archive" in response.read().decode()
                 if (ROOT / "site/gallery").exists():
                     # A test-only page forces all actual PNGs to decode in Chromium.
                     names = ("pavilion-day", "pavilion-night", "pavilion-plan", "pavilion-tall", "bearing-assembled", "bearing-exploded")

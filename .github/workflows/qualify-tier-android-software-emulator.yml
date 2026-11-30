@@ -74,7 +74,7 @@ jobs:
                 libpulse.so.0|libpulse-simple.so.0|libpulsecommon-*.so) pkg=libpulse0 ;;
                 libasyncns.so.0) pkg=libasyncns0 ;;
                 libsndfile.so.1) pkg=libsndfile1 ;;
-                libFLAC.so.12) pkg=libflac12 ;;
+                libFLAC.so.12) pkg=libflac12t64 ;;
                 libogg.so.0) pkg=libogg0 ;;
                 libvorbis.so.0) pkg=libvorbis0a ;;
                 libvorbisenc.so.2) pkg=libvorbisenc2 ;;
@@ -91,9 +91,11 @@ jobs:
                 *) echo "unadmitted_soname=$soname" | tee -a "$out/loader.txt"; exit 1 ;;
               esac
               if [[ -v installed[$pkg] ]]; then continue; fi
-              version="$(apt-cache policy "$pkg" | awk '/Candidate:/{print $2; exit}')"
-              test -n "$version" && test "$version" != '(none)'
               apt-cache policy "$pkg" | tee -a "$out/packages.txt"
+              version="$(apt-cache policy "$pkg" | awk '/Candidate:/{print $2; exit}')"
+              if [ -z "$version" ] || [ "$version" = '(none)' ]; then
+                echo "no_package_candidate=$pkg soname=$soname" | tee -a "$out/loader.txt"; exit 1
+              fi
               (
                 cd "$root/debs"
                 timeout 120 apt-get download "$pkg=$version"
@@ -102,6 +104,7 @@ jobs:
                 deb="${matches[0]}"
                 test "$(dpkg-deb -f "$deb" Package)" = "$pkg"
                 test "$(dpkg-deb -f "$deb" Version)" = "$version"
+                test "$(dpkg-deb -f "$deb" Architecture)" = amd64
                 sha256sum "$deb" | tee -a "$out/packages.txt"
                 dpkg-deb -x "$deb" "$root/rootfs"
               ) 2>&1 | tee -a "$out/loader.txt"

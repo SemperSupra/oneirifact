@@ -1,0 +1,3 @@
+# R302 anchored local wrist corrective geometry
+
+Actual authored push-up palms/fists/fingertips on both previously admitted adult source GLBs. Test bounded locally supported rest-edge projection while freezing source poses, finger/palm-support anchors and nonlocal geometry. Train-only selection, held upper-tail compression/stretch, local nonadjacent triangle intersection, face orientation/area and floor nonregression checks. Actual comparative posed OBJ/PNG; rejected correction remains diagnostic, no physical/clinical/production claims.

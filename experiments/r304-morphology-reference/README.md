@@ -1,0 +1,3 @@
+# R304 age, morphology and anatomical reference evidence
+
+Actual source-qualified seven lifespan stages per sex, four independent adult parameter variations, actual walking/squatting samples, same 13,380 body vertices/163 joints and selected adult-reference GLB exports. Under-18 adult atlas binding must reject. Adult reference structures are proxy-mapped, not age-specific organ anatomy or physiological deformation. NCHS NHANES is statistical reporting only under its data user agreement, no individual rows or product-fit embedding. Shoulder CC BY 4.0 source acquisition is separately pinned and produces aggregate inventory only, not healthy-cohort or frame calibration. No protected data or clinical claims.

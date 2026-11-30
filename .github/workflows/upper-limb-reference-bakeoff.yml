@@ -60,3 +60,43 @@ jobs:
           name: intake-${{ matrix.id }}
           path: receipt.json
           retention-days: 7
+
+  shoulder-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify published archive and inspect geometry without publishing raw data
+        run: |
+          python - <<'PY'
+          import urllib.request, hashlib, zipfile, json, struct
+          from pathlib import Path
+          url='https://zenodo.org/api/records/17632996/files/database_1.2.zip/content'
+          p=Path('donor.zip')
+          h=hashlib.md5(); s=hashlib.sha256(); n=0
+          with urllib.request.urlopen(url,timeout=60) as r,p.open('wb') as f:
+              while b:=r.read(1048576):
+                  n+=len(b)
+                  if n>230000000: raise ValueError('size cap')
+                  h.update(b); s.update(b); f.write(b)
+          assert n==226040767 and h.hexdigest()=='1e8d8ac604c4e30016408ab3a617b290'
+          with zipfile.ZipFile(p) as z:
+              assert sum(i.file_size for i in z.infolist())<3000000000
+              assert z.testzip() is None
+              counts={}; triangles=[]; total=0
+              for i in z.infolist():
+                  ext=Path(i.filename).suffix.lower()
+                  counts[ext]=counts.get(ext,0)+1
+                  if ext=='.stl' and i.file_size<50000000:
+                      with z.open(i) as f: header=f.read(84)
+                      if len(header)==84:
+                          t=struct.unpack('<I',header[80:84])[0]
+                          if 84+50*t==i.file_size: triangles.append(t); total+=t
+          result={'doi':'10.5281/zenodo.17632996','version':'v1.2','license':'CC BY 4.0','bytes':n,'sha256':s.hexdigest(),'md5':h.hexdigest(),'crc':'PASS','extensions':counts,'binary_stl_count':len(triangles),'triangles':total,'scientific_qualification':'NOT_RUN'}
+          Path('shoulder-receipt.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shoulder-archive-inventory
+          path: shoulder-receipt.json
+          retention-days: 7

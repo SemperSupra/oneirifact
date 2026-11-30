@@ -1,0 +1,69 @@
+name: Durable public lineage worker and native checkpoint
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/xwave*/**'
+      - '.github/workflows/xwave7-durable-lineage.yml'
+      - 'gallery/construction-release-lock.json'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/xwave*/**'
+      - '.github/workflows/xwave7-durable-lineage.yml'
+      - 'gallery/construction-release-lock.json'
+permissions:
+  contents: read
+jobs:
+  native:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GOWORK: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      GOTOOLCHAIN: local
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Preserve exact Git fixture bytes on Windows
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          echo 'Before exact-byte checkout:'
+          git ls-files --eol -- gallery/construction-sources
+          git config --local core.autocrlf false
+          git config --local core.eol lf
+          git checkout-index --all --force
+          echo 'After exact-byte checkout:'
+          git ls-files --eol -- gallery/construction-sources
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Fetch immutable public production construction release
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 2 --max-time 90 https://github.com/SemperSupra/oneirifact/releases/download/construction-workbench-assets-v1/construction-workbench-assets-v1.zip -o "$RUNNER_TEMP/xwave7-release.zip"
+      - name: Actual integrated native worker and checkpoint with tamper negatives
+        run: python3 experiments/xwave7-durable-lineage/qualify.py "$RUNNER_TEMP/xwave7-release.zip" "$RUNNER_TEMP/xwave7-evidence" "$HEAD_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: xwave7-durable-lineage-${{ matrix.os }}
+          path: ${{ runner.temp }}/xwave7-evidence
+          retention-days: 7
+          if-no-files-found: warn

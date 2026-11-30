@@ -1,0 +1,55 @@
+name: Synthetic lineage storage bake-off
+
+on:
+  push:
+    branches: [rdte/xwave2-lineage-bakeoff]
+    paths:
+      - 'experiments/xwave2-lineage-bakeoff/**'
+      - '.github/workflows/xwave2-lineage-bakeoff.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/xwave2-lineage-bakeoff/**'
+      - '.github/workflows/xwave2-lineage-bakeoff.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  projection:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [sqlite, parquet]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute bounded synthetic projection
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          cd experiments/xwave2-lineage-bakeoff
+          python3.12 -m venv "$RUNNER_TEMP/lineage-venv"
+          py="$RUNNER_TEMP/lineage-venv/bin/python"
+          if test "$MODE" = parquet; then
+            "$py" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r requirements.txt
+          fi
+          "$py" benchmark.py "$MODE" "$RUNNER_TEMP/lineage-evidence" --source "$HEAD_SHA"
+          sha256sum benchmark.py requirements.txt > "$RUNNER_TEMP/lineage-evidence/source-sha256.txt"
+          "$py" -m pip freeze > "$RUNNER_TEMP/lineage-evidence/dependencies.txt"
+      - name: Retain observed data and failure evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: synthetic-lineage-${{ matrix.mode }}
+          path: ${{ runner.temp }}/lineage-evidence
+          if-no-files-found: warn
+          retention-days: 7

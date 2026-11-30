@@ -1,0 +1,36 @@
+name: R291 held-region inverse recipe refinement
+on:
+  pull_request:
+    branches: [main]
+    paths: ['experiments/inverse-discovery/**','.github/workflows/rdte-inverse-refine.yml']
+permissions:
+  contents: read
+jobs:
+  refine:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [train, transfer, negative, bridge, clutter, near-distinct]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Actual inverse discovery and held-region replay
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          mkdir -p result
+          python3 experiments/inverse-discovery/refine.py "$CASE" result | tee result/console.json
+          (cd result && sha256sum * > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r291-refine-${{ matrix.case }}
+          path: result
+          if-no-files-found: error
+          retention-days: 30

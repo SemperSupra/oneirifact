@@ -39,6 +39,17 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Preserve exact Git fixture bytes on Windows
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          echo 'Before exact-byte checkout:'
+          git ls-files --eol -- gallery/construction-sources
+          git config --local core.autocrlf false
+          git config --local core.eol lf
+          git checkout-index --all --force
+          echo 'After exact-byte checkout:'
+          git ls-files --eol -- gallery/construction-sources
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version: '1.23.2'

@@ -71,8 +71,10 @@ final class PickerTests: XCTestCase {
                      "R305-native-control.json", "R305-text-negative.txt"]
         var rows: [String] = []
         for name in names {
+            // Files omits the extension from the disabled plain-text cell identifier.
+            let renderedName = name == "R305-text-negative.txt" ? "R305-text-negative, txt" : name
             let matches = app.cells.matching(NSPredicate(
-                format: "identifier BEGINSWITH %@ OR label BEGINSWITH %@", name, name))
+                format: "identifier BEGINSWITH %@ OR label BEGINSWITH %@", renderedName, renderedName))
             var row = "name=\(name) count=\(matches.count)"
             if matches.count == 1 {
                 let e = matches.element(boundBy: 0)
@@ -122,8 +124,23 @@ final class PickerTests: XCTestCase {
                 let cell = matches.element(boundBy: 0)
                 if cell.isHittable {
                     XCTAssertTrue(cell.isEnabled, "Actual picker cell is disabled: " + filename)
+                    let filenameLabel = cell.staticTexts.matching(
+                        NSPredicate(format: "label == %@", filename))
+                    XCTAssertEqual(filenameLabel.count, 1, "Expected one filename label inside the picker cell")
+                    let label = filenameLabel.element(boundBy: 0)
+                    XCTAssertTrue(label.isHittable, "Actual filename label is not hittable: " + filename)
+                    let frame = label.frame
+                    XCTAssertFalse(frame.isEmpty, "Actual filename label has no frame")
+                    XCTAssertTrue(cell.frame.contains(CGPoint(x: frame.midX, y: frame.midY)),
+                                  "Filename hit target is outside the selected picker cell")
+                    let hit = "filename=\(filename) cell=\(cell.frame) filename_label=\(frame)"
+                    let attachment = XCTAttachment(string: hit)
+                    attachment.name = "actual-filename-tap-target"
+                    attachment.lifetime = .keepAlways
+                    add(attachment)
+                    print("R309_PICKER_FILENAME_TAP_TARGET: " + hit)
                     capture("picker-" + name)
-                    cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.33)).tap()
+                    label.tap()
                     let dismissed = XCTNSPredicateExpectation(
                         predicate: NSPredicate(format: "exists == false"), object: cell)
                     if XCTWaiter.wait(for: [dismissed], timeout: 10) != .completed {

@@ -14,6 +14,8 @@ import (
  "os/exec"
  "path/filepath"
  "sort"
+ "runtime"
+ "syscall"
  "strconv"
  "time"
 
@@ -67,13 +69,13 @@ func stream(mode,path string,start int){
   require(ack.Scan()&&ack.Text()=="next","ack missing")
  }
 }
-type child struct{cmd *exec.Cmd; in io.WriteCloser; out *bufio.Scanner; cancel context.CancelFunc}
+type child struct{cmd *exec.Cmd; in io.WriteCloser; out *bufio.Scanner; cancel context.CancelFunc; done bool}
 func spawn(mode,path string,start int)*child{
  ctx,cancel:=context.WithTimeout(context.Background(),15*time.Second)
  c:=exec.CommandContext(ctx,must(os.Executable()),"stream",mode,path,strconv.Itoa(start))
  in:=must(c.StdinPipe());out:=must(c.StdoutPipe());c.Stderr=os.Stderr;check(c.Start())
  s:=bufio.NewScanner(out);s.Buffer(make([]byte,1024),128<<10)
- return &child{c,in,s,cancel}
+ return &child{cmd:c,in:in,out:s,cancel:cancel}
 }
 func (c *child) read(g graph,i int)json.RawMessage{
  require(c.out.Scan(),fmt.Sprintf("missing row %d: %v",i,c.out.Err()))
@@ -82,8 +84,18 @@ func (c *child) read(g graph,i int)json.RawMessage{
  return r
 }
 func (c *child) next(){_,e:=io.WriteString(c.in,"next\n");check(e)}
-func (c *child) kill(){check(c.cmd.Process.Kill());require(c.cmd.Wait()!=nil,"interrupted child succeeded");c.cancel()}
-func (c *child) finish(){check(c.in.Close());check(c.cmd.Wait());c.cancel()}
+func (c *child) cleanup(){
+ if c.done{return}
+ _=c.cmd.Process.Kill();_=c.in.Close();_=c.cmd.Wait()
+ c.done=true;c.cancel()
+}
+func (c *child) kill(){
+ check(c.cmd.Process.Kill());err:=c.cmd.Wait();c.done=true;c.cancel()
+ require(err!=nil,"interrupted child succeeded")
+}
+func (c *child) finish(){
+ check(c.in.Close());err:=c.cmd.Wait();c.done=true;c.cancel();check(err)
+}
 
 type checkpoint struct {
  Source string `json:"source_sha256"`
@@ -93,11 +105,20 @@ type checkpoint struct {
  Next int `json:"next_query"`
  Rows []json.RawMessage `json:"rows"`
 }
-func durable(path string,data []byte){
- f:=must(os.CreateTemp(filepath.Dir(path),".checkpoint-"));defer os.Remove(f.Name())
- check(f.Chmod(0600));_,e:=f.Write(data);check(e);check(f.Sync());check(f.Close())
+// Strict by default. The separately requested Windows process-only mode
+// never claims directory persistence or parent crash/power-loss recovery.
+func durable(path string,data []byte,processOnly bool)string{
+ f:=must(os.CreateTemp(filepath.Dir(path),".checkpoint-"));defer os.Remove(f.Name());defer f.Close()
+ check(f.Chmod(0600));n,e:=f.Write(data);check(e);require(n==len(data),"short write");check(f.Sync());check(f.Close())
  check(os.Link(f.Name(),path))
- d:=must(os.Open(filepath.Dir(path)));check(d.Sync());check(d.Close())
+ d:=must(os.Open(filepath.Dir(path)));syncErr:=d.Sync();check(d.Close())
+ status:="FILE_AND_DIRECTORY_SYNC"
+ if syncErr!=nil {
+  if !(processOnly&&runtime.GOOS=="windows"&&errors.Is(syncErr,syscall.Errno(5))){panic(fmt.Errorf("DIRECTORY_SYNC_REQUIRED: %w",syncErr))}
+  status="FILE_SYNC_LINK_READBACK_DIRECTORY_SYNC_DENIED"
+ }
+ require(bytes.Equal(must(os.ReadFile(path)),data),"published bytes mismatch")
+ return status
 }
 func admit(raw []byte,pin,source,mode,job string,old,newEpoch uint64,cut int,g graph)(checkpoint,error){
  var p checkpoint
@@ -109,7 +130,8 @@ func admit(raw []byte,pin,source,mode,job string,old,newEpoch uint64,cut int,g g
  for i,r:=range p.Rows{if !validRow(r,g,i){return p,errors.New("CHECKPOINT_ROW")}}
  return p,nil
 }
-func run(mode,path,dir string){
+func run(mode,path,dir string,processOnly bool){
+ require(!processOnly||runtime.GOOS=="windows","PROCESS_ONLY_WINDOWS_REQUIRED")
  raw:=must(os.ReadFile(path));g:=parse(raw,mode)
  cut:=17;if mode=="checked"{cut=31}
  check(os.Mkdir(dir,0700));root:=filepath.Join(dir,"journal");l:=must(tm.OpenLocalLedger(root))
@@ -120,10 +142,10 @@ func run(mode,path,dir string){
  object:=filepath.Join(root,"objects",graphPin)
  require(bytes.Equal(must(l.ReadObject(graphPin)),raw),"journal source")
  p:=checkpoint{Source:graphPin,Mode:mode,Job:"query",Epoch:first.LeaseEpoch,Next:cut,Rows:[]json.RawMessage{}}
- c:=spawn(mode,object,0)
+ c:=spawn(mode,object,0);defer c.cleanup()
  for i:=0;i<cut;i++{p.Rows=append(p.Rows,c.read(g,i));if i+1<cut{c.next()}}
  cp:=enc(p);pin:=digest(cp);cpPath:=filepath.Join(dir,"checkpoint.json")
- durable(cpPath,cp) // completed and fsynced before kill; no next ACK is sent.
+ directoryStatus:=durable(cpPath,cp,processOnly) // no next ACK is sent before publication.
  c.kill()
  l=must(tm.OpenLocalLedger(root));second:=must(l.Claim("query",15,5))
  saved:=must(os.ReadFile(cpPath))
@@ -134,7 +156,7 @@ func run(mode,path,dir string){
  _,e=admit(saved,pin,graphPin,mode,"query",first.LeaseEpoch,first.LeaseEpoch,cut,g);reject(e,"CHECKPOINT_BINDING")
  _,e=admit(saved,pin,graphPin,mode,"query",first.LeaseEpoch,second.LeaseEpoch,cut+1,g);reject(e,"CHECKPOINT_CURSOR")
  restored:=must(admit(saved,pin,graphPin,mode,"query",first.LeaseEpoch,second.LeaseEpoch,cut,g))
- c=spawn(mode,object,restored.Next)
+ c=spawn(mode,object,restored.Next);defer c.cleanup()
  suffix:=[]json.RawMessage{}
  for i:=restored.Next;i<72;i++{suffix=append(suffix,c.read(g,i));c.next()}
  c.finish()
@@ -144,7 +166,7 @@ func run(mode,path,dir string){
  _,e=l.Complete("query",first.LeaseEpoch,16,output);reject(e,"STALE_OR_EXPIRED_LEASE")
  done:=must(l.Complete("query",second.LeaseEpoch,17,output))
  req.ID="cancel";must(l.Submit(req,provider,raw));cancelled:=must(l.Claim("cancel",18,5))
- c=spawn(mode,object,0);cancelRows:=[]json.RawMessage{}
+ c=spawn(mode,object,0);defer c.cleanup();cancelRows:=[]json.RawMessage{}
  for i:=0;i<3;i++{cancelRows=append(cancelRows,c.read(g,i));if i<2{c.next()}}
  must(l.Cancel("cancel"));c.kill()
  _,e=l.Complete("cancel",cancelled.LeaseEpoch,19,output);reject(e,"STALE_OR_EXPIRED_LEASE")
@@ -152,14 +174,21 @@ func run(mode,path,dir string){
  job,ok:=l.Get("query");require(ok&&job.State==tm.JobComplete&&job.OutputSHA256==done.OutputSHA256,"completed reopen")
  job,ok=l.Get("cancel");require(ok&&job.State==tm.JobCancelled&&job.OutputSHA256=="","cancelled reopen")
  require(bytes.Equal(must(l.ReadObject(done.OutputSHA256)),output),"output bytes")
- durable(filepath.Join(dir,"suffix.json"),enc(suffix));durable(filepath.Join(dir,"queries.json"),output);durable(filepath.Join(dir,"cancelled-prefix.json"),enc(cancelRows))
+ for _,item:=range []struct{name string;data []byte}{{"suffix.json",enc(suffix)},{"queries.json",output},{"cancelled-prefix.json",enc(cancelRows)}}{
+  require(durable(filepath.Join(dir,item.name),item.data,processOnly)==directoryStatus,"inconsistent publication scope")
+ }
  report:=map[string]any{"status":"PASS","schema":"lineage-query-checkpoint-witness/v1","mode":mode,"source_sha256":graphPin,"checkpoint_sha256":pin,"result_sha256":digest(output),"first_epoch":first.LeaseEpoch,"recovered_epoch":second.LeaseEpoch,"prefix_queries":cut,"resumed_queries":len(suffix),"cancelled_queries":len(cancelRows),"journal_revision":l.Revision(),"controls":[]string{"changed_checkpoint_bytes","wrong_source","wrong_mode","wrong_job","stale_epoch","wrong_cursor","stale_completion","cancelled_completion"},"scope":"trusted parent; checkpoint between complete queries; no parent crash, distributed or power-loss qualification"}
- durable(filepath.Join(dir,"worker-receipt.json"),enc(report));fmt.Print(string(enc(report)))
+ report["directory_sync"]=directoryStatus
+ report["requested_process_only"]=processOnly
+ report["strict_directory_sync_gate"]="PASS"
+ if directoryStatus!="FILE_AND_DIRECTORY_SYNC"{report["strict_directory_sync_gate"]="HELD"}
+ report["scope"]="trusted parent; between-query process interruption only; no parent crash, distributed or power-loss qualification"
+ require(durable(filepath.Join(dir,"worker-receipt.json"),enc(report),processOnly)==directoryStatus,"receipt publication scope");fmt.Print(string(enc(report)))
 }
 func main(){
  switch {
  case len(os.Args)==5&&os.Args[1]=="stream":stream(os.Args[2],os.Args[3],must(strconv.Atoi(os.Args[4])))
- case len(os.Args)==5&&os.Args[1]=="run":run(os.Args[2],os.Args[3],os.Args[4])
+ case len(os.Args)==5&&(os.Args[1]=="run"||os.Args[1]=="run-process-only"):run(os.Args[2],os.Args[3],os.Args[4],os.Args[1]=="run-process-only")
  default:os.Exit(2)
  }
 }

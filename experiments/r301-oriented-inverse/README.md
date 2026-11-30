@@ -1,0 +1,3 @@
+# R301 arbitrary-axis inverse cylinder side recovery
+
+Actual original R292 tilted fixture and new rotated, noisy and separated positive cases plus partial, sphere, torus and bridge negatives. Multi-seed PCA and bounded radial fit on training spatial blocks only; held side/extent gate and post-freeze analytic reference. Reconstruct open side OBJ, no inferred end caps or solid admission; compare actual points and legacy unknowns in paired PNGs. Preserve old sources and explicit unknowns. No real-scene or native product claim.

@@ -1,0 +1,95 @@
+name: Published construction worker continuity
+on:
+  workflow_dispatch:
+  push:
+    branches: [rdte/xwave6-release-worker-continuity]
+    paths:
+      - 'experiments/xwave6-release-worker-continuity/**'
+      - '.github/workflows/xwave6-release-worker-continuity.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/xwave6-release-worker-continuity/**'
+      - '.github/workflows/xwave6-release-worker-continuity.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  continuity:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [all, checked]
+    env:
+      BUILDER: '82118d4380c8e24bd4db608820d38b7248fa16d2'
+      WORKER: '5fbf265da0c516eedb544e190c324876ac2af110'
+      MODE: ${{ matrix.mode }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GOWORK: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      GOTOOLCHAIN: local
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          path: continuity
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '82118d4380c8e24bd4db608820d38b7248fa16d2'
+          persist-credentials: false
+          path: builder
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: '5fbf265da0c516eedb544e190c324876ac2af110'
+          persist-credentials: false
+          path: worker
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Restore exact graph without an Actions artifact
+        run: |
+          set -euo pipefail
+          test "$(git -C continuity rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git -C builder rev-parse HEAD)" = "$BUILDER"
+          test "$(git -C worker rev-parse HEAD)" = "$WORKER"
+          mkdir "$RUNNER_TEMP/continuity-evidence"
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 2 --max-time 90 \
+            https://github.com/SemperSupra/oneirifact/releases/download/construction-workbench-assets-v1/construction-workbench-assets-v1.zip \
+            -o "$RUNNER_TEMP/release.zip"
+          restore=continuity/experiments/xwave6-release-worker-continuity/restore.py
+          builder=builder/experiments/xwave3-construction-lineage/lineage.py
+          evidence="$RUNNER_TEMP/continuity-evidence"
+          cp "$RUNNER_TEMP/release.zip" "$RUNNER_TEMP/changed.zip"
+          printf 'x' >> "$RUNNER_TEMP/changed.zip"
+          if python3 "$restore" "$builder" "$RUNNER_TEMP/changed.zip" "$RUNNER_TEMP/rejected.json" > "$evidence/changed-archive.log" 2>&1; then
+            echo 'changed release unexpectedly accepted' >&2
+            exit 1
+          fi
+          grep -F 'ValueError: archive pin' "$evidence/changed-archive.log"
+          test ! -e "$RUNNER_TEMP/rejected.json"
+          python3 "$restore" "$builder" "$RUNNER_TEMP/release.zip" "$evidence/graph.json" | tee "$evidence/restore.json"
+          sha256sum "$restore" "$builder" worker/experiments/xwave4-lineage-worker/{main.go,oracle.py,go.mod} > "$evidence/source-sha256.txt"
+      - name: Execute actual stock worker and independent oracle
+        working-directory: worker/experiments/xwave4-lineage-worker
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/continuity-evidence"
+          go vet ./...
+          go build -trimpath -o "$RUNNER_TEMP/lineage-worker" .
+          "$RUNNER_TEMP/lineage-worker" run "$MODE" "$evidence/graph.json" "$evidence/worker"
+          python3 oracle.py verify "$evidence/graph.json" "$evidence/worker" "$MODE" "$WORKER"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: release-worker-continuity-${{ matrix.mode }}
+          path: ${{ runner.temp }}/continuity-evidence
+          if-no-files-found: warn
+          retention-days: 7

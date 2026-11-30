@@ -1,0 +1,3 @@
+# X-WAVE-7 durable lineage integration
+
+Run the actual current worker and checkpoint consumer against the hash-pinned published construction release. No previous Actions artifact is an input. Standard public Linux, Windows and macOS jobs independently verify graph bytes, two traversal modes, result hashes, lease/cancellation and explicit Windows process-only recovery; strict Windows directory synchronization remains held, not silently downgraded. Historical experiment workflows and their RED evidence remain on original immutable branches; the integrated active workflow set uses only durable release-backed qualification. This is research, not native Foundry, production/distributed service, or full storage durability.

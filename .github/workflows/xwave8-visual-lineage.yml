@@ -52,7 +52,7 @@ jobs:
           python3 experiments/xwave8-visual-lineage/inspector.py "$RUNNER_TEMP/construction.zip" donor "$RUNNER_TEMP/evidence" "$HEAD_SHA"
       - name: Actual offline Chromium inspector traversal and layout
         if: matrix.lane == 'lineage-inspector'
-        run: node experiments/xwave8-visual-lineage/smoke.mjs "$RUNNER_TEMP/evidence" "$HEAD_SHA"
+        run: python3 experiments/xwave8-visual-lineage/smoke.py "$RUNNER_TEMP/evidence" "$HEAD_SHA"
       - name: Actual pinned CPU Blender rendering and scene reopen
         if: matrix.lane == 'native-visual'
         run: |

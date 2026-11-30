@@ -77,7 +77,17 @@ final class PickerTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["project-status"].waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["Export original"].isEnabled)
         choose(valid, in: app)
-        XCTAssertTrue(app.staticTexts["Original bytes imported; geometry not validated"].waitForExistence(timeout: 20))
+        let imported = app.staticTexts["Original bytes imported; geometry not validated"].waitForExistence(timeout: 20)
+        // Capture the real post-selection state before XCTest tears down the app.
+        capture("post-selection")
+        let status = app.staticTexts["project-status"]
+        let diagnostic = "project-status exists=\(status.exists) label=\(status.exists ? status.label : "<absent>")\n" + app.debugDescription
+        let attachment = XCTAttachment(string: diagnostic)
+        attachment.name = "post-selection-hierarchy"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("R296_POST_SELECTION: " + diagnostic)
+        XCTAssertTrue(imported, "Expected actual import status; see post-selection evidence")
         assertDigest(digest, app: app)
         capture("imported-actual")
         app.terminate()

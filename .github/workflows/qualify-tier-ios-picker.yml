@@ -116,6 +116,24 @@ jobs:
           mkdir -p "$out"
           if [ -n "${device:-}" ]; then
             xcrun simctl io "$device" screenshot "$out/final-screen.png" || true
+            # Read only; never seed, fix, or mutate the target app's storage.
+            target="$(xcrun simctl get_app_container "$device" org.oneirifact.tierprobe data 2>"$out/target-container-error.txt" || true)"
+            python3 - "$target" "$out" <<'PY'
+          import hashlib, json, pathlib, sys
+          target, out = sys.argv[1], pathlib.Path(sys.argv[2])
+          source = out / 'R291-valid.json'
+          stored = pathlib.Path(target) / 'Library/Application Support/OneirifactSourceProbe/original-source.bin' if target else None
+          report = {'scope': 'READ_ONLY_POST_TEST_DIAGNOSTIC', 'container_found': bool(target),
+                    'stored_present': bool(stored and stored.is_file()), 'source_present': source.is_file()}
+          if source.is_file():
+              report['source_sha256'] = hashlib.sha256(source.read_bytes()).hexdigest()
+          if stored and stored.is_file():
+              data = stored.read_bytes()
+              report.update(stored_bytes=len(data), stored_sha256=hashlib.sha256(data).hexdigest(),
+                            matches_fixture=source.is_file() and data == source.read_bytes())
+          (out/'post-test-storage-diagnostic.json').write_text(json.dumps(report, sort_keys=True, indent=2)+'\n')
+          print(json.dumps(report, sort_keys=True))
+          PY
             xcrun simctl shutdown "$device" || true
           fi
       - name: Preserve actual qualification evidence

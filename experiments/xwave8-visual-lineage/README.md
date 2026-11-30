@@ -1,0 +1,3 @@
+# X-WAVE-8 visual lineage production
+
+Two independent public free-tier jobs consume only the immutable admitted construction release: native Blender material and source-instance diagnostic views for all three models, derived `.blend` reopen, independent PNG and source-ID verification, and a real Go worker with separately verified all/checked queries exposed in an offline inspector. Outputs are derived review artifacts, not canonical source, structural qualification, new public product or protected material. Unseen instance pixels are reported as unknown/occluded; no automatic product acceptance. The source graph and query output hashes are frozen from X-WAVE-6/7. No previous Actions artifacts are inputs.

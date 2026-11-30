@@ -1,8 +1,9 @@
 """Component-aware fitting experiment; topology islands are not bones."""
-import sys,json,math,hashlib
+import sys,json,math,hashlib,importlib.util
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"maf-static-inverse"))
-from reconstruct import read_bundle,parse_glb,mesh_arrays,fit_parts,reconstruction,heldout_score,overlay_svg
+spec=importlib.util.spec_from_file_location("museum_static_fit",Path(__file__).resolve().parents[1]/"maf-static-inverse"/"reconstruct.py")
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+read_bundle,parse_glb,mesh_arrays,fit_parts,reconstruction,heldout_score,overlay_svg=(getattr(module,k) for k in ("read_bundle","parse_glb","mesh_arrays","fit_parts","reconstruction","heldout_score","overlay_svg"))
 def run(src,digest,out):
     receipt,_,blob=read_bundle(Path(src),digest)
     doc,buf=parse_glb(blob)

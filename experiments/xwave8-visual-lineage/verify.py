@@ -47,9 +47,23 @@ def glb_instances(path):
             k=x["oneirifact_instance_id"];assert k not in result and "mesh" in node
             result[k]=(x["oneirifact_definition_hash"],x["oneirifact_source_scene_sha256"])
     return result
+def frame_metrics(rows):
+    xs=[];ys=[];opaque=white=0
+    for y,row in enumerate(rows):
+        for x in range(0,len(row),4):
+            a=row[x+3]
+            if a>10:xs.append(x//4);ys.append(y)
+            if a>240:
+                opaque+=1
+                if min(row[x:x+3])>=248:white+=1
+    assert opaque and xs and ys
+    bbox=[min(xs),min(ys),max(xs),max(ys)]
+    margins=[bbox[0],bbox[1],639-bbox[2],479-bbox[3]]
+    assert min(margins)>=16, ("foreground clipped or insufficient margin",bbox,margins)
+    return {"bbox":bbox,"margins_px":margins,"opaque_white_fraction":white/opaque}
 receipt=json.loads((out/"native-receipt.json").read_bytes());assert receipt["source_commit"]==head
 catalog=json.loads((pack/"catalog.json").read_bytes());assert set(receipt["cases"])=={r["id"] for r in catalog["recipes"]}
-sheet=[];report={};sections=[];rejected=False
+sheet=[];report={};sections=[];rejected=False;cropping_rejected=False
 for case,r in sorted(receipt["cases"].items()):
     model=pack/r["source_model"];assert digest(model)==r["source_glb_sha256"]
     assert glb_instances(model)=={k:(v["definition"],v["scene"]) for k,v in r["source_instances"].items()}
@@ -65,6 +79,15 @@ for case,r in sorted(receipt["cases"].items()):
             except (AssertionError,ValueError,struct.error,zlib.error):rejected=True
             else:raise AssertionError("bad PNG accepted")
         images.append(decode(raw))
+    metrics=[frame_metrics(rows) for rows in images]
+    assert metrics[0]["opaque_white_fraction"]<.04,(case,metrics[0])
+    if not cropping_rejected:
+        modified=[bytearray(row) for row in images[0]]
+        modified[0][3]=255
+        try:frame_metrics(modified)
+        except AssertionError as e:
+            assert "insufficient margin" in str(e);cropping_rejected=True
+        else:raise AssertionError("border-touching negative accepted")
     foreground=[];counts={k:0 for k in r["palette_srgb"]}
     palettes=[(k,tuple(v)) for k,v in r["palette_srgb"].items()]
     for i,rows in enumerate(images):
@@ -80,7 +103,7 @@ for case,r in sorted(receipt["cases"].items()):
                         if sum((v-w)**2 for v,w in zip(best[1],rgb))<=36:counts[best[0]]+=1
         f=pix/(640*480);assert .015<f<.85,(case,i,f);foreground.append(f)
     assert abs(foreground[0]-foreground[1])<.025 and sum(counts.values())>640*480*foreground[1]*.35,(case,foreground,counts)
-    report[case]={"foreground_fraction":foreground,"visible_instance_pixels":counts,"unseen_or_occluded":[k for k,v in counts.items() if v==0],"instances":len(counts)}
+    report[case]={"foreground_fraction":foreground,"visible_instance_pixels":counts,"unseen_or_occluded":[k for k,v in counts.items() if v==0],"instances":len(counts),"image_metrics":metrics}
     for l,rw in zip(*images):
         row=bytearray()
         for img in (l,rw):
@@ -89,8 +112,8 @@ for case,r in sorted(receipt["cases"].items()):
         sheet.append(row)
     legend="".join('<li><span style="background:rgb('+','.join(map(str,r["palette_srgb"][k]))+');display:inline-block;width:1em;height:1em"></span> '+html.escape(k)+' — '+str(v)+' visible pixels</li>' for k,v in sorted(counts.items()))
     sections.append('<section><h2>'+html.escape(case.replace("_"," ").title())+'</h2><div class="views"><figure><img src="'+case+'-beauty.png" alt="Native material render"><figcaption>Material render</figcaption></figure><figure><img src="'+case+'-instances.png" alt="Source instance color diagnostic"><figcaption>Source instance IDs</figcaption></figure></div><p><a href="'+case+'.blend">Derived editable Blender scene</a></p><details><summary>Source instance legend and visibility</summary><ul>'+legend+'</ul></details></section>')
-assert rejected
+assert rejected and cropping_rejected
 (out/"contact-sheet.png").write_bytes(png(1280,1440,sheet))
 (out/"index.html").write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Oneirifact construction lineage review</title><style>body{font:16px system-ui;margin:1rem auto;max-width:1200px;padding:0 1rem;background:#171b23;color:#f3f4f6}a{color:#9ccfff}section{border-top:1px solid #465060;padding:1rem 0}.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}figure{margin:0}img{width:100%;background:#292e39}summary{cursor:pointer}code{overflow-wrap:anywhere}</style><h1>Construction artifact lineage review</h1><p>Exact public release; paired native CPU renders, visible source instance IDs and derived editable scenes. Zero pixels means unseen or occluded, not missing geometry. Not structural or canonical parametric acceptance.</p><p>Candidate <code>'+head+'</code></p>'+''.join(sections)+'</html>',encoding="utf-8")
-(out/"independent-receipt.json").write_text(json.dumps({"status":"PASS_IMAGE_AND_SOURCE_READBACK","source_commit":head,"crc_negative":"PASS","cases":report,"contact_sheet_sha256":digest(out/"contact-sheet.png")},indent=2,sort_keys=True)+"\n")
+(out/"independent-receipt.json").write_text(json.dumps({"status":"PASS_IMAGE_AND_SOURCE_READBACK","source_commit":head,"crc_negative":"PASS","cropping_negative":"PASS","cases":report,"contact_sheet_sha256":digest(out/"contact-sheet.png")},indent=2,sort_keys=True)+"\n")
 print(json.dumps(report,indent=2))

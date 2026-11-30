@@ -8,6 +8,7 @@ import struct
 import sys
 from pathlib import Path
 from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
 
 pack,out=map(Path,sys.argv[sys.argv.index("--")+1:][:2])
 head=sys.argv[sys.argv.index("--")+3]
@@ -34,7 +35,7 @@ def render(path):
     sc.render.filepath=str(path.resolve())
     bpy.ops.render.render(write_still=True)
     assert path.is_file() and path.stat().st_size>500
-def configure(center,span):
+def configure(center,span,corners):
     sc=bpy.context.scene
     bpy.ops.object.camera_add(location=center+Vector((2,-3,1.8))*span)
     cam=bpy.context.object;cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
@@ -42,8 +43,8 @@ def configure(center,span):
     sc.camera=cam
     sc.world=bpy.data.worlds.new("Review world") if sc.world is None else sc.world
     sc.world.use_nodes=True; bg=sc.world.node_tree.nodes.get("Background")
-    bg.inputs[0].default_value=(0.23,0.25,0.3,1);bg.inputs[1].default_value=0.65
-    for loc,power in [((1,-2,3),1400),((-2,1,1.5),700)]:
+    bg.inputs[0].default_value=(0.23,0.25,0.3,1);bg.inputs[1].default_value=0.45
+    for loc,power in [((1,-2,3),650),((-2,1,1.5),350)]:
         bpy.ops.object.light_add(type="AREA",location=center+Vector(loc)*span)
         light=bpy.context.object;light.rotation_euler=(center-light.location).to_track_quat("-Z","Y").to_euler()
         light.data.energy=power*span*span;light.data.shape="DISK";light.data.size=span*1.4
@@ -51,7 +52,17 @@ def configure(center,span):
     sc.render.resolution_x=640;sc.render.resolution_y=480;sc.render.resolution_percentage=100
     sc.render.film_transparent=True;sc.render.image_settings.file_format="PNG";sc.render.image_settings.color_mode="RGBA";sc.render.image_settings.color_depth="8"
     sc.render.threads_mode="FIXED";sc.render.threads=2
-    sc.view_settings.view_transform="Standard";sc.view_settings.exposure=0;sc.view_settings.gamma=1
+    # Center the actual conservative projected mesh bounds and fit the landscape aspect.
+    q=cam.rotation_euler.to_quaternion()
+    local=[q.inverted() @ (v-cam.location) for v in corners]
+    xmin,xmax=min(v.x for v in local),max(v.x for v in local)
+    ymin,ymax=min(v.y for v in local),max(v.y for v in local)
+    cam.location+=q @ Vector(((xmin+xmax)/2,(ymin+ymax)/2,0))
+    cam.data.ortho_scale=max(xmax-xmin,(ymax-ymin)*640/480)*1.23
+    bpy.context.view_layer.update()
+    uv=[world_to_camera_view(sc,cam,v) for v in corners]
+    assert all(.075<=v.x<=.925 and .075<=v.y<=.925 and v.z>0 for v in uv), "projected camera margin"
+    sc.view_settings.view_transform="AgX";sc.view_settings.exposure=-0.25;sc.view_settings.gamma=1
     return sc
 cases={}
 for recipe in sorted(catalog["recipes"],key=lambda r:r["id"]):
@@ -69,7 +80,7 @@ for recipe in sorted(catalog["recipes"],key=lambda r:r["id"]):
     corners=[o.matrix_world @ Vector(v) for o in meshes for v in o.bound_box]
     low=Vector(tuple(min(v[i] for v in corners) for i in range(3))); high=Vector(tuple(max(v[i] for v in corners) for i in range(3)))
     span=max(high-low); assert span>0 and all(math.isfinite(v) for v in list(low)+list(high))
-    sc=configure((low+high)/2,span)
+    sc=configure((low+high)/2,span,corners)
     beauty=out/(case+"-beauty.png"); mask=out/(case+"-instances.png"); blend=out/(case+".blend")
     render(beauty)
     sc.render.filepath="//"+beauty.name
@@ -87,6 +98,7 @@ for recipe in sorted(catalog["recipes"],key=lambda r:r["id"]):
         mat.node_tree.links.new(em.outputs[0],dest.inputs["Surface"]);o.data.materials.clear();o.data.materials.append(mat)
         for p in o.data.polygons:p.material_index=0
     assert inventory()==orig
+    sc.view_settings.view_transform="Standard";sc.view_settings.exposure=0;sc.view_settings.gamma=1
     sc.cycles.samples=8;sc.cycles.use_denoising=False
     render(mask)
     bpy.ops.wm.open_mainfile(filepath=str(blend.resolve()),load_ui=False)

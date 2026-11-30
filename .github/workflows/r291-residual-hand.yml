@@ -1,0 +1,62 @@
+name: R291 actual residual hand contact experiment
+on:
+  pull_request:
+    branches: [main, rdte/r288-hand-contact-holdout]
+    paths:
+      - 'experiments/r291-residual-hand/**'
+      - '.github/workflows/r291-residual-hand.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/r291-residual-hand/**'
+      - '.github/workflows/r291-residual-hand.yml'
+permissions:
+  contents: read
+jobs:
+  residual-contact:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        stage: [early_adulthood, late_adulthood]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify free public runner and independent oracle
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          python3 -m venv "$RUNNER_TEMP/r291-venv"
+          "$RUNNER_TEMP/r291-venv/bin/pip" install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 pillow==11.2.1
+          mkdir -p "$RUNNER_TEMP/r291-out"
+          "$RUNNER_TEMP/r291-venv/bin/pip" freeze > "$RUNNER_TEMP/r291-out/dependencies.txt"
+          "$RUNNER_TEMP/r291-venv/bin/python" -m py_compile experiments/r291-residual-hand/solve.py
+          "$RUNNER_TEMP/r291-venv/bin/python" -c "import sys;sys.path.insert(0,'experiments/r288-hand-contact');import triangle_holdout as t;print(t.selftest())"
+      - name: Restore original hash-locked model sources
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/r291-source" --download
+          node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/r291-input" female-adult
+      - name: Bounded actual source pose sweep and frozen new holdout
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/r291-venv/bin/python" experiments/r291-residual-hand/solve.py "$RUNNER_TEMP/r291-input" "$RUNNER_TEMP/r291-out" "${{ matrix.stage }}"
+          test -s "$RUNNER_TEMP/r291-out/receipt.json"
+      - name: Retain actual diagnostic GLBs images and negative evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r291-residual-hand-${{ matrix.stage }}
+          path: ${{ runner.temp }}/r291-out/**
+          retention-days: 30
+          if-no-files-found: warn

@@ -1,0 +1,62 @@
+name: R288 actual hand surface intersection holdout
+on:
+  pull_request:
+    branches: [main, integrate/r286h-human-critics]
+    paths:
+      - 'experiments/r288-hand-contact/**'
+      - '.github/workflows/r288-hand-contact.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/r288-hand-contact/**'
+      - '.github/workflows/r288-hand-contact.yml'
+permissions:
+  contents: read
+jobs:
+  triangle-holdout:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        sex: [male, female]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Public free CPU environment and independent oracle preflight
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          python3 -m venv "$RUNNER_TEMP/r288-venv"
+          "$RUNNER_TEMP/r288-venv/bin/pip" install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 pillow==11.2.1
+          mkdir -p "$RUNNER_TEMP/r288-out"
+          "$RUNNER_TEMP/r288-venv/bin/pip" freeze > "$RUNNER_TEMP/r288-out/dependencies.txt"
+          "$RUNNER_TEMP/r288-venv/bin/python" -m py_compile experiments/r288-hand-contact/triangle_holdout.py
+          "$RUNNER_TEMP/r288-venv/bin/python" -c "import sys;sys.path.insert(0,'experiments/r288-hand-contact');import triangle_holdout as t;print(t.selftest())"
+      - name: Restore actual public source and regenerate hash-locked fixtures
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/r288-source" --download
+          node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/r288-input" "${{ matrix.sex }}-adult"
+      - name: Actual hand/core triangle holdout replay and annotated renders
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/r288-venv/bin/python" experiments/r288-hand-contact/triangle_holdout.py "$RUNNER_TEMP/r288-input" "$RUNNER_TEMP/r288-out"
+          test -s "$RUNNER_TEMP/r288-out/receipt.json"
+      - name: Retain numeric and visual evidence including failed runs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r288-hand-contact-${{ matrix.sex }}
+          path: ${{ runner.temp }}/r288-out/**
+          retention-days: 30
+          if-no-files-found: warn

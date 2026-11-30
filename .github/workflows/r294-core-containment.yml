@@ -1,0 +1,57 @@
+name: R294 actual core containment qualification
+on:
+  pull_request:
+    branches: [main, rdte/r293-jog-temporal-contact]
+    paths:
+      - 'experiments/r294-core-containment/**'
+      - '.github/workflows/r294-core-containment.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/r294-core-containment/**'
+      - '.github/workflows/r294-core-containment.yml'
+permissions:
+  contents: read
+jobs:
+  core-containment:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify public runner and execute oracle negative controls
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          python3 -m venv "$RUNNER_TEMP/r294-venv"
+          "$RUNNER_TEMP/r294-venv/bin/pip" install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 pillow==11.2.1
+          mkdir -p "$RUNNER_TEMP/r294-out"
+          "$RUNNER_TEMP/r294-venv/bin/pip" freeze > "$RUNNER_TEMP/r294-out/dependencies.txt"
+          "$RUNNER_TEMP/r294-venv/bin/python" -m py_compile experiments/r294-core-containment/containment.py
+          "$RUNNER_TEMP/r294-venv/bin/python" -c "import sys;sys.path.insert(0,'experiments/r294-core-containment');import containment;print(containment.controls())"
+      - name: Restore original admitted source and frozen correction inputs
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/r294-source" --download
+          node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/r294-input" female-adult
+      - name: Compare actual frozen R291 and R293 posed containment
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/r294-venv/bin/python" experiments/r294-core-containment/containment.py "$RUNNER_TEMP/r294-input" "$RUNNER_TEMP/r294-out"
+          test -s "$RUNNER_TEMP/r294-out/receipt.json"
+      - name: Retain numeric witness and actual rendered comparison
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r294-core-containment
+          path: ${{ runner.temp }}/r294-out/**
+          retention-days: 30
+          if-no-files-found: warn

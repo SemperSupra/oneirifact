@@ -1,0 +1,25 @@
+name: R287 unlabeled inverse discovery
+on:
+  pull_request:
+    branches: [main]
+    paths: ['experiments/inverse-discovery/**','.github/workflows/rdte-inverse-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [train, transfer, negative, bridge]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 experiments/inverse-discovery/discover.py ${{ matrix.case }} result
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: discovery-${{ matrix.case }}
+          path: result

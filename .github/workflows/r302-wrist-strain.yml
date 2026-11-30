@@ -1,0 +1,50 @@
+name: R302 actual wrist corrective geometry for push-up support
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r302-wrist-strain/**'
+      - '.github/workflows/r302-wrist-strain.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wrist:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        sex: [male, female]
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Restore exact admitted motion sources and author actual support GLBs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          node experiments/r302-wrist-strain/author.mjs site "$RUNNER_TEMP/rigs" ${{ matrix.sex }}
+      - name: Actual anchored correction, training and held deformation/contact evidence
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/pip" install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 scipy==1.15.3 pillow==11.2.1
+          "$RUNNER_TEMP/env/bin/python" experiments/r302-wrist-strain/qualify.py . "$RUNNER_TEMP/rigs" "$RUNNER_TEMP/evidence" "$HEAD_SHA"
+          cp "$RUNNER_TEMP/rigs/manifest.json" "$RUNNER_TEMP/evidence/source-manifest.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r302-wrist-strain-${{ matrix.sex }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+          if-no-files-found: warn

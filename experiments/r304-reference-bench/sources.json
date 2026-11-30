@@ -1,0 +1,77 @@
+{
+  "squat": {
+    "file": "Muscle_Strengthening_at_Home_-_Half_squat.webm",
+    "size": 6432925,
+    "sha1": "ae93e0dbccd3d866a9193aace507ec4ef387f642",
+    "kind": "video",
+    "activity": "half squat",
+    "angle": [
+      23,
+      25,
+      27
+    ],
+    "compare": "squatting",
+    "credit": "Centers for Disease Control and Prevention (CDC), US federal work, public domain in the United States",
+    "page": "https://commons.wikimedia.org/wiki/File:Muscle_Strengthening_at_Home_-_Half_squat.webm"
+  },
+  "situp": {
+    "file": "Muscle_Strengthening_at_Home_-_Sit-ups.webm",
+    "size": 7653968,
+    "sha1": "c9f64b8308d241735d4bee5f13de97b380104e45",
+    "kind": "video",
+    "activity": "sit-ups",
+    "angle": [
+      11,
+      23,
+      25
+    ],
+    "compare": null,
+    "credit": "Centers for Disease Control and Prevention (CDC), US federal work, public domain in the United States",
+    "page": "https://commons.wikimedia.org/wiki/File:Muscle_Strengthening_at_Home_-_Sit-ups.webm"
+  },
+  "press": {
+    "file": "Muscle_Strengthening_at_the_Gym_-_Overhead_Press.webm",
+    "size": 3502320,
+    "sha1": "3e6ea77881799a878f5d8cce9e6d5dccd237e2b8",
+    "kind": "video",
+    "activity": "seated overhead press",
+    "angle": [
+      13,
+      11,
+      23
+    ],
+    "compare": null,
+    "credit": "Centers for Disease Control and Prevention (CDC), US federal work, public domain in the United States",
+    "page": "https://commons.wikimedia.org/wiki/File:Muscle_Strengthening_at_the_Gym_-_Overhead_Press.webm"
+  },
+  "toe": {
+    "file": "Muscle_Strengthening_at_Home_-_Toe_Lift.webm",
+    "size": 3920295,
+    "sha1": "8b3a7b398705fa9c30207bfd59557f38ad975f6c",
+    "kind": "video",
+    "activity": "toe lift",
+    "angle": [
+      25,
+      27,
+      31
+    ],
+    "compare": null,
+    "credit": "Centers for Disease Control and Prevention (CDC), US federal work, public domain in the United States",
+    "page": "https://commons.wikimedia.org/wiki/File:Muscle_Strengthening_at_Home_-_Toe_Lift.webm"
+  },
+  "backstretch": {
+    "file": "Backstretch-CDC_strength_training_for_older_adults.gif",
+    "size": 16957,
+    "sha1": "6474f785b1b3a90a15ed3f3a302f94b5a959f53b",
+    "kind": "illustration",
+    "activity": "older-adult backstretch illustration",
+    "angle": [
+      11,
+      23,
+      25
+    ],
+    "compare": null,
+    "credit": "Centers for Disease Control and Prevention (CDC), US federal work, public domain in the United States",
+    "page": "https://commons.wikimedia.org/wiki/File:Backstretch-CDC_strength_training_for_older_adults.gif"
+  }
+}

@@ -1,0 +1,102 @@
+import XCTest
+import CryptoKit
+
+// Actual system document picker interaction; the fixture provider is a different app.
+// No seed or mutation of the target app's sandbox by this test.
+final class PickerTests: XCTestCase {
+    private let fixtureFolder = "R291 Fixture Files"
+    private let valid = "R291-valid"
+    private let invalid = "R291-invalid"
+
+    private func capture(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func element(_ app: XCUIApplication, _ labels: [String]) -> XCUIElement? {
+        for label in labels {
+            let e = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label == %@", label)).firstMatch
+            if e.exists && e.isHittable { return e }
+        }
+        return nil
+    }
+
+    private func locateFixture(_ app: XCUIApplication) -> Bool {
+        let end = Date().addingTimeInterval(45)
+        while Date() < end {
+            if app.navigationBars[fixtureFolder].exists ||
+                element(app, [valid, valid + ".json"]) != nil { return true }
+            if let e = element(app, [fixtureFolder]) {
+                e.tap()
+            } else if let e = element(app, ["On My iPhone"]) {
+                e.tap()
+            } else if let e = element(app, ["Browse", "Locations"]) {
+                e.tap()
+            } else {
+                Thread.sleep(forTimeInterval: 0.8)
+            }
+        }
+        capture("fixture-folder-unavailable")
+        return false
+    }
+
+    private func choose(_ name: String, in app: XCUIApplication) {
+        let open = app.buttons["Open project"]
+        XCTAssertTrue(open.waitForExistence(timeout: 15))
+        open.tap()
+        XCTAssertTrue(locateFixture(app), "Actual system fixture folder unavailable")
+        let end = Date().addingTimeInterval(20)
+        while Date() < end {
+            if let e = element(app, [name, name + ".json"]) {
+                capture("picker-" + name)
+                e.tap()
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        capture("missing-" + name)
+        XCTFail("Actual picker item not found: " + name)
+    }
+
+    private func assertDigest(_ digest: String, app: XCUIApplication) {
+        let value = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", digest)).firstMatch
+        XCTAssertTrue(value.waitForExistence(timeout: 20), "Actual UI digest not displayed")
+    }
+
+    func testActualImportRestartRejectExport() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let bytes = Data("{\"schema\":\"future/v9\",\"x\":1,\"x\":2,\"text\":\"Deutsch / ไทย\"}\n".utf8)
+        let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["project-status"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Export original"].isEnabled)
+        choose(valid, in: app)
+        XCTAssertTrue(app.staticTexts["Original bytes imported; geometry not validated"].waitForExistence(timeout: 20))
+        assertDigest(digest, app: app)
+        capture("imported-actual")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Original source restored; unverified"].waitForExistence(timeout: 20))
+        assertDigest(digest, app: app)
+        capture("reopened-actual")
+        choose(invalid, in: app)
+        XCTAssertTrue(app.staticTexts["Import rejected; previous project preserved"].waitForExistence(timeout: 20))
+        assertDigest(digest, app: app)
+        capture("invalid-rejected")
+        app.buttons["Export original"].tap()
+        XCTAssertTrue(locateFixture(app), "Actual exporter destination unavailable")
+        capture("export-picker")
+        let save = app.buttons["Save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 20))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Original bytes exported"].waitForExistence(timeout: 30))
+        assertDigest(digest, app: app)
+        capture("exported-actual")
+    }
+}

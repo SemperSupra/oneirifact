@@ -24,22 +24,45 @@ final class PickerTests: XCTestCase {
         return nil
     }
 
+    private func fixtureFolderCell(_ app: XCUIApplication) -> XCUIElement? {
+        let exact = app.cells.matching(NSPredicate(
+            format: "identifier == %@ OR label == %@ OR label == %@",
+            fixtureFolder, fixtureFolder, fixtureFolder + ", Folder"))
+        let exactCount = exact.count
+        if exactCount == 1 {
+            let cell = exact.element(boundBy: 0)
+            return cell.isHittable ? cell : nil
+        }
+        if exactCount > 1 { return nil }
+        let titled = app.cells.containing(.staticText, identifier: fixtureFolder)
+        guard titled.count == 1 else { return nil }
+        let cell = titled.element(boundBy: 0)
+        return cell.isHittable ? cell : nil
+    }
+
     private func locateFixture(_ app: XCUIApplication) -> Bool {
-        let end = Date().addingTimeInterval(45)
+        let end = Date().addingTimeInterval(75)
         while Date() < end {
             if app.navigationBars[fixtureFolder].exists ||
                 element(app, [valid, valid + ".json"]) != nil { return true }
-            if let e = element(app, [fixtureFolder]) {
-                e.tap()
-            } else if let e = element(app, ["On My iPhone"]) {
-                e.tap()
-            } else if let e = element(app, ["Browse", "Locations"]) {
-                e.tap()
+            if let folder = fixtureFolderCell(app) {
+                capture("fixture-folder-cell")
+                folder.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.33)).tap()
+                if app.navigationBars[fixtureFolder].waitForExistence(timeout: 10) { return true }
+            } else if let location = element(app, ["On My iPhone"]) {
+                location.tap()
+            } else if let browse = element(app, ["Browse", "Locations"]) {
+                browse.tap()
             } else {
                 Thread.sleep(forTimeInterval: 0.8)
             }
         }
         capture("fixture-folder-unavailable")
+        let diagnostic = XCTAttachment(string: app.debugDescription)
+        diagnostic.name = "fixture-folder-unavailable-hierarchy"
+        diagnostic.lifetime = .keepAlways
+        add(diagnostic)
+        print("R296_FIXTURE_FOLDER_UNAVAILABLE: " + app.debugDescription)
         return false
     }
 

@@ -1,0 +1,3 @@
+# R301 localized skinning
+
+Compare actual source linear-blend skinning with a bounded local dual-quaternion blend near the four wrist/shoulder regions; identical animation joint frames and immutable GLB, rigid influence requirement, training-only alpha selection and held phases with comparative edge and hand/core intersection checks. Actual posed OBJ and close-up heatmap PNG. No clinical or continuous acceptance, production renderer mutation, new animation or anatomical truth.

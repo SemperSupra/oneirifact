@@ -1,92 +1,103 @@
-"""Checks for the static project showcase, not for the procedural engine."""
+"""Current-first public landing, preserved historical archive and exact review data."""
 from html.parser import HTMLParser
 from pathlib import Path
+import hashlib
+import json
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
-
+PROFILES = ('pavilion-day','pavilion-night','pavilion-plan','pavilion-tall','bearing-assembled','bearing-exploded')
+IDS = ('female75','female25','male25','male75')
 
 class SiteParser(HTMLParser):
     def __init__(self):
-        super().__init__()
-        self.tags = []
-        self.attrs = []
-        self.text = []
-
+        super().__init__();self.tags=[];self.attrs=[];self.text=[]
     def handle_starttag(self, tag, attrs):
-        self.tags.append(tag)
-        self.attrs.append((tag, dict(attrs)))
+        self.tags.append(tag);self.attrs.append((tag,dict(attrs)))
+    def handle_data(self,data):self.text.append(data)
 
-    def handle_data(self, data):
-        self.text.append(data)
-
+def parse(path):
+    p=SiteParser();p.feed(path.read_text(encoding='utf-8'));return p
+def links(p):return {a['href'] for tag,a in p.attrs if tag=='a' and 'href' in a}
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 class PublicSiteTests(unittest.TestCase):
     def setUp(self):
-        self.parser = SiteParser()
-        self.parser.feed((SITE / "index.html").read_text(encoding="utf-8"))
-
+        self.home=parse(SITE/'index.html');self.archive=parse(SITE/'archive.html')
     def test_static_showcase_only(self):
         names={p.name for p in SITE.iterdir()}
-        self.assertTrue({'anatomy','construction','index.html','motion'} <= names)
-        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human','ux-capabilities.json','guide.html','viewer-panel-controls.js','viewer-panel-controls.css'})
-        self.assertTrue((SITE / "index.html").is_file())
-        self.assertFalse((SITE / "index.html").is_symlink())
-        self.assertIn("Current research review — human models R260 and MotionScore R261", self.parser.text)
-        self.assertIn("MotionScore R261 is an executable semantic score preview", " ".join(self.parser.text))
-
+        self.assertTrue({'anatomy','construction','index.html','motion','review','archive.html'}<=names)
+        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human','ux-capabilities.json','guide.html','viewer-panel-controls.js','viewer-panel-controls.css','review','archive.html'})
+        self.assertFalse((SITE/'index.html').is_symlink())
+        self.assertIn('Review the newest human models',self.home.text)
+        self.assertIn('R295 review catalog',' '.join(self.home.text))
+        self.assertIn('Research candidates, not accepted production anatomy.',' '.join(self.home.text))
+        self.assertNotIn('Renderer qualification gallery',' '.join(self.home.text))
+        self.assertNotIn('Current research review — human models R260',' '.join(self.home.text))
+        self.assertTrue({'review/','archive.html','motion/','morph/','anatomy/','construction/','review/catalog.json'}<=links(self.home))
+        self.assertEqual({x for x in links(self.home) if x.startswith('review/?model=')},{'review/?model='+i for i in IDS})
     def test_explicit_renderer_source_boundary(self):
-        text = " ".join(self.parser.text)
-        self.assertIn("standalone Python/Blender procedural recipe", text)
-        self.assertIn("not native Oneirifact feature graphs", text)
-        self.assertIn("No native Oneirifact pavilion artifact", text)
-        self.assertIn("Native Oneirifact artifact gallery — not yet published", text)
-
+        text=' '.join(self.archive.text)
+        for s in ('Historical archive','standalone Python/Blender procedural recipe','not native Oneirifact feature graphs','No native Oneirifact pavilion artifact','Native Oneirifact artifact gallery — not yet published'):
+            self.assertIn(s,text)
+        self.assertTrue({'./','review/'}<=links(self.archive))
+        self.assertTrue({f'gallery/{p}{ext}' for p in PROFILES for ext in ('.png','.blend','.glb','.json')}<=links(self.archive))
     def test_semantic_document(self):
-        self.assertEqual(self.parser.tags.count("h1"), 1)
-        self.assertEqual(self.parser.tags.count("main"), 1)
-        self.assertIn(("html", {"lang": "en"}), self.parser.attrs)
-        ids = {a["id"] for _, a in self.parser.attrs if "id" in a}
-        for _, attrs in self.parser.attrs:
-            if "aria-labelledby" in attrs:
-                self.assertIn(attrs["aria-labelledby"], ids)
-
+        for p in (self.home,self.archive,parse(SITE/'review/index.html')):
+            self.assertEqual(p.tags.count('h1'),1);self.assertEqual(p.tags.count('main'),1)
+            self.assertIn(('html',{'lang':'en'}),p.attrs)
+            ids={a['id'] for _,a in p.attrs if 'id' in a}
+            for _,attrs in p.attrs:
+                if 'aria-labelledby' in attrs:self.assertIn(attrs['aria-labelledby'],ids)
     def test_gallery_generated_files(self):
-        if not (SITE / "gallery").exists():
-            self.skipTest("Build gallery with pinned Blender to qualify actual assets")
-        expected = {f"{p}{ext}" for p in ("pavilion-day","pavilion-night","pavilion-plan","pavilion-tall","bearing-assembled","bearing-exploded") for ext in (".png",".blend",".glb",".json")} | {"pavilion.py","specs.json","export_gallery.py","bearing.py"}
-        self.assertEqual({p.name for p in (SITE/"gallery").iterdir()}, expected)
-        for p in (SITE/"gallery").iterdir():
-            self.assertTrue(p.is_file() and not p.is_symlink() and p.stat().st_size > 0)
-
+        if not (SITE/'gallery').exists():self.skipTest('Build pinned gallery for actual assets')
+        expected={f'{p}{ext}' for p in PROFILES for ext in ('.png','.blend','.glb','.json')}|{'pavilion.py','specs.json','export_gallery.py','bearing.py'}
+        self.assertEqual({p.name for p in (SITE/'gallery').iterdir()},expected)
+        for p in (SITE/'gallery').iterdir():self.assertTrue(p.is_file() and not p.is_symlink() and p.stat().st_size>0)
     def test_no_active_external_content(self):
-        self.assertFalse(set(self.parser.tags) & {"script", "iframe", "object", "embed", "form", "link"})
-        profiles = ('pavilion-day', 'pavilion-night', 'pavilion-plan', 'pavilion-tall', 'bearing-assembled', 'bearing-exploded')
-        expected_images = {f'gallery/{p}.png' for p in profiles}
-        links = set()
-        for tag, attrs in self.parser.attrs:
-            self.assertFalse(any(k.startswith("on") for k in attrs))
-            if "src" in attrs:
-                self.assertEqual(tag, "img")
-                self.assertIn(attrs["src"], expected_images)
-                self.assertTrue(attrs.get("alt"))
-            if "href" in attrs:
-                self.assertEqual(tag, "a")
-                links.add(attrs["href"])
-        self.assertEqual(links, {
-            "https://github.com/SemperSupra/oneirifact",
-            "https://github.com/SemperSupra/oneirifact/issues",
-            "anatomy/",
-            "construction/",
-            "morph/",
-            "motion/",
-            "motion/?activity=pushup-palms",
-            "motion/#motion-language",
-            "ux-capabilities.json",
-            "guide.html",
-        } | {f"gallery/{p}{ext}" for p in profiles for ext in (".png",".blend",".glb",".json")} | {f"inspect/{p}.html" for p in profiles} | {"inspect/index.html","inspect/specs.json.html","inspect/pavilion.py.html","inspect/export_gallery.py.html","inspect/bearing.py.html"})
+        for p in (self.home,self.archive):
+            self.assertFalse(set(p.tags)&{'script','iframe','object','embed','form','link'})
+            for tag,a in p.attrs:
+                self.assertFalse(any(k.startswith('on') for k in a))
+                if 'src' in a:
+                    self.assertEqual(tag,'img');self.assertIn(a['src'],{f'gallery/{n}.png' for n in PROFILES});self.assertTrue(a.get('alt'))
+                if 'href' in a:
+                    self.assertEqual(tag,'a');h=a['href']
+                    if h.startswith('https:'):self.assertTrue(h.startswith('https://github.com/SemperSupra/oneirifact'))
+                    else:self.assertFalse(h.startswith(('/',':')) or 'javascript:' in h or '..' in h.split('/'))
+        self.assertFalse(any(x.startswith(('gallery/','inspect/')) for x in links(self.home)))
+        p=parse(SITE/'review/index.html')
+        self.assertFalse(set(p.tags)&{'iframe','object','embed','form'})
+        for tag,a in p.attrs:
+            self.assertFalse(any(k.startswith('on') for k in a))
+            if tag=='script':self.assertEqual(a,{'type':'module','src':'review.js'})
+            if tag=='link':self.assertEqual(a,{'rel':'stylesheet','href':'review.css'})
+    def test_current_catalog(self):
+        c=json.loads((SITE/'review/catalog.json').read_text())
+        self.assertEqual(c['schema'],'oneirifact.current-human-review/v1')
+        self.assertEqual(c['status'],'EXPERIMENTAL_NOT_PRODUCT_ACCEPTED')
+        self.assertEqual(c['default'],'female75')
+        self.assertEqual(tuple(e['id'] for e in c['entries']),IDS)
+        self.assertEqual(c['comparison']['candidate_inside'],0)
+        self.assertEqual(c['comparison']['observations_per_model'],102144)
+        for e in c['entries']:
+            self.assertRegex(e['sha256'],r'^[a-f0-9]{64}$')
+            self.assertIn(e['default_clip'],e['clips']);self.assertTrue(0<e['bytes']<32*1024**2)
+        data=SITE/'review/data'
+        if not data.exists():self.skipTest('Build exact review data to qualify delivered assets')
+        receipt=json.loads((data/'build-receipt.json').read_text())
+        self.assertEqual(receipt['status'],'EXACT_MODELS_REPRODUCED_RESEARCH_ONLY')
+        self.assertEqual(receipt['catalog_sha256'],sha(SITE/'review/catalog.json'))
+        self.assertEqual(tuple(r['id'] for r in receipt['models']),IDS)
+        self.assertEqual({p.name for p in data.iterdir()},{i+ext for i in IDS for ext in ('.png','.glb')}|{'r294-containment.png','build-receipt.json'})
+        for e,r in zip(c['entries'],receipt['models']):
+            model=data/(e['id']+'.glb');image=data/(e['id']+'.png')
+            self.assertEqual(model.stat().st_size,e['bytes']);self.assertEqual(sha(model),e['sha256']);self.assertEqual(r['glb_sha256'],e['sha256'])
+            self.assertEqual(sha(image),r['preview_sha256']);self.assertGreater(r['exterior_triangles'],10000)
+        self.assertEqual(sha(data/'r294-containment.png'),receipt['comparison']['sha256'])
+        self.assertEqual(receipt['comparison']['candidate_inside'],0)
+        self.assertEqual(receipt['comparison']['candidate_unknown'],0)
 
-
-if __name__ == "__main__":
-    unittest.main()
+if __name__=='__main__':unittest.main()

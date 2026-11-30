@@ -168,7 +168,7 @@ jobs:
           cp "$ANDROID_AVD_HOME/r289-original.ini" "$out/avd-index.ini"
           grep -Fx 'r289-original' "$out/emulator-avds.txt"
           stage=software_boot
-          emulator -avd r289-original -port 5554 -accel off -cores 2 -memory 2048 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$out/emulator.log" 2>&1 &
+          ANDROID_I_WANT_MY_TCG=yes emulator -avd r289-original -port 5554 -accel off -cores 2 -memory 2048 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$out/emulator.log" 2>&1 &
           emulator_pid=$!
           deadline=$((SECONDS+180))
           until [ "$(timeout 5 adb -s emulator-5554 get-state 2>/dev/null || true)" = device ]; do

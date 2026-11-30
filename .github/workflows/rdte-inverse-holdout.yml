@@ -1,0 +1,45 @@
+name: R292 independent inverse holdout critic
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/inverse-holdout/**'
+      - '.github/workflows/rdte-inverse-holdout.yml'
+permissions:
+  contents: read
+jobs:
+  holdout:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [permutation, noise, occlusion, tilt, scale, ambiguity, invalid]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Checkout pinned public inverse candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/oneirifact
+          ref: 2c7f8bde27e24bd9b565b60af8bdc46f76f777ad
+          path: pinned-candidate
+          persist-credentials: false
+      - name: Audit synthetic holdout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 experiments/inverse-holdout/audit.py \
+            --case "${{ matrix.case }}" \
+            --candidate pinned-candidate/experiments/inverse-discovery \
+            --out result
+      - name: Preserve exact evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-holdout-${{ matrix.case }}
+          path: result/
+          retention-days: 90

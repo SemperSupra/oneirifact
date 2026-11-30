@@ -1,0 +1,80 @@
+name: R301 Foundry-provenance procedural rig inverse witness
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "experiments/maf-rig-inverse/**"
+      - ".github/workflows/rdte-maf-rig-inverse.yml"
+  push:
+    branches: [main]
+    paths:
+      - "experiments/maf-rig-inverse/**"
+      - ".github/workflows/rdte-maf-rig-inverse.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rig-extraction:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - animal: corgi
+            sha256: 95cd2c4d53d70ee9dd2e1329dcb6de7d4a725301d504a4f2f00ecb34dc1a0851
+          - animal: hippo
+            sha256: 6a911f141482994f890911429e0863353a10fb567822e553b91a273e0fb1d5bd
+    steps:
+      - name: Checkout separately admitted public Oneirifact RDTE
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          path: oneirifact
+          persist-credentials: false
+      - name: Checkout immutable Model Artifact Foundry acquisition code
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: c5481e94f2640804c8402b9c0b62e18d906bfb95
+          path: foundry
+          persist-credentials: false
+      - name: Acquire source ONLY through pinned MAF
+        run: |
+          set -euo pipefail
+          (cd foundry && python3 tools/intake_glb.py --name "${{ matrix.animal }}" --out "../candidate/${{ matrix.animal }}")
+      - name: Inverse-compile procedural rig and source-preserved animation
+        run: |
+          set -euo pipefail
+          python3 oneirifact/experiments/maf-rig-inverse/reconstruct.py \
+            --maf-candidate "candidate/${{ matrix.animal }}" \
+            --source-sha256 "${{ matrix.sha256 }}" \
+            --out "result/${{ matrix.animal }}"
+      - name: Independent Foundry readback of derivative GLB
+        run: |
+          set -euo pipefail
+          python3 foundry/tools/inspect_glb.py "result/${{ matrix.animal }}/procedural-rig.glb" \
+            --out "result/${{ matrix.animal }}/independent-glb-inspection.json"
+          ANIMAL="${{ matrix.animal }}" python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path("result")/os.environ["ANIMAL"]
+          r=json.loads((p/"receipt.json").read_text())
+          inspection=json.loads((p/"independent-glb-inspection.json").read_text())
+          assert r["derived_joint_count"]==16 and r["source_joint_count"]==16
+          assert r["joint_set_recall"]==1.0 and r["joint_set_precision"]==1.0
+          assert r["animation_channels_copied_exactly"]==48
+          assert r["native_oneirifact"]=="NOT_RUN"
+          assert inspection["rigged"] and inspection["animated"]
+          assert inspection["joints"]==16 and inspection["animation_channels"]==48
+          assert inspection["sha256"]==r["derived_glb_sha256"]
+          PY
+      - name: Retain independently regenerable procedural source and visual evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: r301-maf-rig-proxy-${{ matrix.animal }}-${{ github.sha }}
+          path: result/${{ matrix.animal }}/
+          retention-days: 30
+          if-no-files-found: error

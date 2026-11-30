@@ -1,0 +1,41 @@
+name: R307 actual shoulder rig preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r307-shoulder-rig-preflight/**'
+      - '.github/workflows/r307-shoulder-rig-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 418696392bdca15c89fc445db0f7a57d1ae554aa
+          path: donor
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          cd donor
+          test "$(git rev-parse HEAD)" = 418696392bdca15c89fc445db0f7a57d1ae554aa
+          python3 gallery/restore_motion_release.py
+          node experiments/r304-reference-bench/replay.mjs site "$RUNNER_TEMP/replay"
+          python3 -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/pip" install --only-binary=:all: numpy==1.26.4 scipy==1.15.3 pillow==11.2.1
+      - run: |
+          "$RUNNER_TEMP/env/bin/python" experiments/r307-shoulder-rig-preflight/inventory.py donor "$RUNNER_TEMP/replay" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r307-shoulder-rig
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30

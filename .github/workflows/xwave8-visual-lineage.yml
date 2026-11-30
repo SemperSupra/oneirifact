@@ -1,0 +1,81 @@
+name: X-WAVE-8 release-backed visual lineage product
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/xwave8-visual-lineage/**'
+      - '.github/workflows/xwave8-visual-lineage.yml'
+permissions:
+  contents: read
+jobs:
+  production:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [native-visual, lineage-inspector]
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      DONOR: '13675e9c2c047160546cda1fc3757a6a452710de'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Restore exact published construction pack
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 2 --max-time 120 --max-filesize 20000000 https://github.com/SemperSupra/oneirifact/releases/download/construction-workbench-assets-v1/construction-workbench-assets-v1.zip -o "$RUNNER_TEMP/construction.zip"
+          echo "8c478e069122d2536165c6aa4ff02b29fbf95ae63e3b0762805d6a8ff9a28571  $RUNNER_TEMP/construction.zip" | sha256sum -c -
+          python3 gallery/restore_construction_release.py --source "$RUNNER_TEMP/construction.zip" --dest "$RUNNER_TEMP/construction"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: matrix.lane == 'lineage-inspector'
+        with:
+          ref: '13675e9c2c047160546cda1fc3757a6a452710de'
+          path: donor
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        if: matrix.lane == 'lineage-inspector'
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Actual worker and offline inspector
+        if: matrix.lane == 'lineage-inspector'
+        run: |
+          set -euo pipefail
+          test "$(git -C donor rev-parse HEAD)" = "$DONOR"
+          python3 experiments/xwave8-visual-lineage/inspector.py "$RUNNER_TEMP/construction.zip" donor "$RUNNER_TEMP/evidence" "$HEAD_SHA"
+      - name: Actual pinned CPU Blender rendering and scene reopen
+        if: matrix.lane == 'native-visual'
+        run: |
+          set -euo pipefail
+          artifact=blender-5.2.4-linux-x64.tar.xz
+          root="$RUNNER_TEMP/native-blender"
+          mkdir "$root"
+          verified=0
+          for origin in https://download.blender.org https://mirror.blender.org https://mirror.nju.edu.cn/blender; do
+            rm -f "$root/$artifact"
+            if timeout 110s curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error --connect-timeout 12 --speed-limit 32768 --speed-time 12 --max-time 95 "$origin/release/Blender5.2/$artifact" -o "$root/$artifact"; then
+              echo "2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86  $root/$artifact" | sha256sum -c -
+              verified=1
+              break
+            fi
+          done
+          test "$verified" -eq 1
+          timeout 150s tar -xf "$root/$artifact" -C "$root"
+          "$root/blender-5.2.4-linux-x64/blender" --background --factory-startup --disable-autoexec -t 2 --python-exit-code 1 --python experiments/xwave8-visual-lineage/render.py -- "$RUNNER_TEMP/construction" "$RUNNER_TEMP/evidence" "$HEAD_SHA"
+      - name: Independent image decode, semantic identity, and contact sheet
+        if: matrix.lane == 'native-visual'
+        run: python3 experiments/xwave8-visual-lineage/verify.py "$RUNNER_TEMP/construction" "$RUNNER_TEMP/evidence" "$HEAD_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: xwave8-${{ matrix.lane }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7
+          if-no-files-found: warn

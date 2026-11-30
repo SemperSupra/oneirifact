@@ -191,9 +191,34 @@ jobs:
             if [ "$SECONDS" -ge "$deadline" ]; then echo 'BOOT_DEADLINE_EXPIRED' | tee "$out/boot-failure.txt"; exit 124; fi
             sleep 3
           done
+          stage=post_boot_readiness
           adb -s emulator-5554 shell input keyevent 82
+          # Actual boot is necessary but not sufficient for UiAutomation.
+          # Require package manager, a real fresh UI tree, and sustained boot.
+          deadline=$((SECONDS+240))
+          ready=0
+          for attempt in {1..4}; do
+            if [ "$SECONDS" -ge "$deadline" ]; then break; fi
+            remote="/sdcard/r305-readiness-$attempt.xml"
+            timeout 15 adb -s emulator-5554 shell rm -f "$remote"
+            {
+              date -u +%FT%TZ
+              timeout 15 adb -s emulator-5554 shell getprop sys.boot_completed
+              timeout 30 adb -s emulator-5554 shell pm path android
+            } >> "$out/post-boot-readiness.txt" 2>&1 || true
+            if timeout 60 adb -s emulator-5554 shell uiautomator dump "$remote" >> "$out/post-boot-readiness.txt" 2>&1 &&
+               timeout 30 adb -s emulator-5554 exec-out cat "$remote" > "$out/readiness-$attempt.xml" &&
+               python3 -c 'import sys,xml.etree.ElementTree as E; r=E.parse(sys.argv[1]).getroot(); assert r.tag=="hierarchy" and any(r.iter("node"))' "$out/readiness-$attempt.xml"; then
+              test "$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed | tr -d '\r')" = 1
+              ready=1
+              timeout 15 adb -s emulator-5554 shell rm -f "$remote"
+              break
+            fi
+            sleep 12
+          done
+          test "$ready" = 1
           stage=actual_system_picker
-          timeout 480 python3 experiments/tier-mobile-android/scripts/emulator-hil.py "$RUNNER_TEMP/r289-apk/oneirifact-source-free-debug.apk" "$out"
+          timeout 900 python3 experiments/tier-mobile-android/scripts/emulator-hil.py "$RUNNER_TEMP/r289-apk/oneirifact-source-free-debug.apk" "$out"
           stage=independent_hash_check
           python3 - "$out" <<'PY'
           import hashlib,json,pathlib,sys

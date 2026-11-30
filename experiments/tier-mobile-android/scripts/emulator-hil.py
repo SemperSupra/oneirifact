@@ -20,7 +20,7 @@ receipt = {"scope": "ORIGINAL_ANDROID_EMULATOR_SAF_NOT_FOUNDRY_OR_DEVICE",
            "canonical_graph_CAS": "NOT_RUN", "result": "FAIL"}
 step = 0
 
-def adb(*args, timeout=35):
+def adb(*args, timeout=60):
     return subprocess.check_output(["adb", "-s", "emulator-5554", *args],
                                    stderr=subprocess.STDOUT, timeout=timeout)
 
@@ -29,11 +29,36 @@ def screen(label):
 
 def hierarchy():
     global step
-    step += 1
-    adb("shell", "uiautomator", "dump", "/sdcard/r274-window.xml")
-    raw = adb("exec-out", "cat", "/sdcard/r274-window.xml")
-    (out / ("%03d-window.xml" % step)).write_bytes(raw)
-    return ET.fromstring(raw)
+    # Fresh device filename for every bounded attempt. Never read an old XML
+    # after a failed UiAutomation connection or infer UI acceptance from pixels.
+    for attempt in range(1, 4):
+        step += 1
+        stem = "%03d-window" % step
+        remote = "/sdcard/r305-" + stem + ".xml"
+        adb("shell", "rm", "-f", remote, timeout=30)
+        try:
+            result = adb("shell", "uiautomator", "dump", remote, timeout=75)
+            (out / (stem + "-dump.txt")).write_bytes(result)
+            raw = adb("exec-out", "cat", remote, timeout=45)
+            root = ET.fromstring(raw)
+            if root.tag != "hierarchy" or not any(root.iter("node")):
+                raise RuntimeError("UI hierarchy missing actual nodes")
+            (out / (stem + ".xml")).write_bytes(raw)
+            adb("shell", "rm", "-f", remote, timeout=30)
+            return root
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            detail = getattr(exc, "output", b"") or b""
+            diagnostic = repr(exc).encode() + b"\n" + detail
+            (out / (stem + "-failed.txt")).write_bytes(diagnostic)
+            lower = diagnostic.lower()
+            transient = (isinstance(exc, subprocess.TimeoutExpired) or
+                         getattr(exc, "returncode", None) == 137 or
+                         b"timeout while connecting uiautomation" in lower or
+                         b"could not get idle state" in lower)
+            if not transient or attempt == 3:
+                raise
+            time.sleep(8 * attempt)
+    raise RuntimeError("UI hierarchy retry budget exhausted")
 
 def find(root, terms):
     for node in root.iter("node"):
@@ -43,7 +68,7 @@ def find(root, terms):
             return node
     return None
 
-def await_node(terms, timeout=45):
+def await_node(terms, timeout=120):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         node = find(hierarchy(), terms)
@@ -58,7 +83,7 @@ def tap(node):
         raise RuntimeError("Invalid visible bounds")
     adb("shell", "input", "tap", str((nums[0]+nums[2])//2), str((nums[1]+nums[3])//2))
 
-def text_contains(part, timeout=40):
+def text_contains(part, timeout=120):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         if any(part in n.get("text", "") for n in hierarchy().iter("node")):
@@ -69,7 +94,7 @@ def text_contains(part, timeout=40):
 def choose_download(filename):
     tap(await_node(["Open raw project"]))
     node = None
-    end = time.monotonic() + 12
+    end = time.monotonic() + 90
     while time.monotonic() < end:
         root = hierarchy()
         node = find(root, [filename])
@@ -86,7 +111,7 @@ def choose_download(filename):
 
 def restart():
     adb("shell", "am", "force-stop", pkg)
-    adb("shell", "am", "start", "-W", "-n", pkg + "/.MainActivity")
+    adb("shell", "am", "start", "-W", "-n", pkg + "/.MainActivity", timeout=120)
 
 try:
     receipt["device"] = adb("shell", "getprop", "ro.build.fingerprint").decode().strip()
@@ -119,7 +144,7 @@ try:
     tap(await_node(["Save"]))
     # A genuine SAF export should now exist in shared user-visible storage.
     filename = "oneirifact-unverified.graph.json"
-    end = time.monotonic() + 35
+    end = time.monotonic() + 90
     exported = None
     while time.monotonic() < end:
         # Use the common Download destination of the prior picker.

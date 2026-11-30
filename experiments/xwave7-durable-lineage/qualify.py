@@ -61,19 +61,34 @@ def main():
         assert digest(dest/"queries.json") == P[mode]
     exe.unlink()
     assert not exe.exists()
-    recovery = out/"checkpoint"
-    run("strict-or-scoped-recovery",[sys.executable,ROOT/"experiments/xwave6-windows-process-recovery/verify.py",graph,recovery,head],timeout=480)
-    receipt = json.loads((recovery/"receipt.json").read_bytes())
-    assert receipt["source_commit"] == head and receipt["executable_cleanup"] == "PASS"
-    assert len(receipt["cases"]) == 2
-    for case in receipt["cases"]:
-        assert case["result_sha256"] == P[case["mode"]]
-        assert case["process_interruption"] == "PASS"
-        if os.name=="nt":
-            assert case["strict_directory_sync"]=="HELD" and case["strict_no_result"]
-        else:
-            assert case["strict_directory_sync"]=="PASS" and case["inapplicable_opt_in_rejected"]
-    final = {"status":"PASS_SCOPED_NATIVE_LINEAGE","source_commit":head,"platform":platform.platform(),"graph_sha256":digest(graph),"source_blobs":len(MANIFEST["source_blobs"]),"worker_result_sha256":P,"checkpoint_cases":receipt["cases"],"commands":commands,"scope":MANIFEST["scope"]}
+    recovery = out / "checkpoint"
+    recovery.mkdir()
+    checkpoint = ROOT / "experiments/xwave5-query-resume"
+    checkpoint_exe = out.parent / ("xwave7-checkpoint.exe" if os.name == "nt" else "xwave7-checkpoint")
+    run("checkpoint-vet", ["go", "vet", "./..."], checkpoint)
+    run("checkpoint-build", ["go", "build", "-trimpath", "-o", checkpoint_exe, "."], checkpoint)
+    cases = []
+    for mode, prefix, suffix in (("all", 17, 55), ("checked", 31, 41)):
+        dest = recovery / mode
+        run("strict-checkpoint-" + mode, [checkpoint_exe, "run", mode, graph, dest], checkpoint)
+        run("independent-checkpoint-" + mode,
+            [sys.executable, checkpoint / "verify.py", graph, dest, mode, head], checkpoint)
+        report = json.loads((dest / "worker-receipt.json").read_bytes())
+        oracle = json.loads((dest / "independent-receipt.json").read_bytes())
+        assert report["strict_directory_sync_gate"] == "PASS"
+        assert report["directory_sync"] == "FILE_AND_DIRECTORY_SYNC"
+        assert report["requested_process_only"] is False
+        assert report["result_sha256"] == oracle["result_sha256"] == P[mode]
+        assert (oracle["prefix_queries"], oracle["resumed_queries"]) == (prefix, suffix)
+        assert oracle["source_commit"] == head and oracle["cancelled_queries"] == 3
+        cases.append(oracle | {"directory_sync": report["directory_sync"]})
+    checkpoint_exe.unlink()
+    assert not checkpoint_exe.exists()
+    final = {"status": "PASS_STRICT_NATIVE_LINEAGE", "source_commit": head,
+             "platform": platform.platform(), "graph_sha256": digest(graph),
+             "source_blobs": len(MANIFEST["source_blobs"]), "worker_result_sha256": P,
+             "checkpoint_cases": cases, "executable_cleanup": "PASS",
+             "commands": commands, "scope": MANIFEST["scope"]}
     (out/"receipt.json").write_text(json.dumps(final,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     print(json.dumps(final,indent=2))
 if __name__=="__main__":

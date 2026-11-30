@@ -39,17 +39,30 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Preserve exact Git fixture bytes on Windows
+      - name: Verify NTFS and restore exact fixture blobs on Windows
         if: runner.os == 'Windows'
         run: |
           set -euo pipefail
-          echo 'Before exact-byte checkout:'
-          git ls-files --eol -- gallery/construction-sources
-          git config --local core.autocrlf false
-          git config --local core.eol lf
-          git checkout-index --all --force
-          echo 'After exact-byte checkout:'
-          git ls-files --eol -- gallery/construction-sources
+          pwsh -NoProfile -Command '$drive = (Get-Item -LiteralPath $env:RUNNER_TEMP).PSDrive.Name; if ((Get-Volume -DriveLetter $drive).FileSystem -ne "NTFS") { throw "NTFS scratch required" }'
+          python3 - <<'PYTHON'
+          import subprocess
+          from pathlib import Path
+
+          paths = subprocess.check_output([
+              "git", "ls-tree", "-r", "--name-only", "-z", "HEAD",
+              "--", "gallery/construction-sources", "gallery/construction-release-lock.json",
+          ]).decode().strip("\0").split("\0")
+          if not paths or "gallery/construction-release-lock.json" not in paths:
+              raise RuntimeError("missing committed construction fixture paths")
+          for name in paths:
+              raw = subprocess.check_output(["git", "cat-file", "blob", "HEAD:" + name])
+              path = Path(name)
+              if path.read_bytes() != raw:
+                  path.write_bytes(raw)
+              if path.read_bytes() != raw:
+                  raise RuntimeError("fixture blob readback mismatch: " + name)
+          print(f"Verified {len(paths)} committed fixture blobs")
+          PYTHON
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version: '1.23.2'

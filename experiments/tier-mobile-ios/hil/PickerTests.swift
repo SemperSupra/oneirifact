@@ -50,10 +50,28 @@ final class PickerTests: XCTestCase {
         XCTAssertTrue(locateFixture(app), "Actual system fixture folder unavailable")
         let end = Date().addingTimeInterval(20)
         while Date() < end {
-            if let e = element(app, [name, name + ".json"]) {
-                capture("picker-" + name)
-                e.tap()
-                return
+            let filename = name + ".json"
+            let matches = app.cells.matching(NSPredicate(
+                format: "identifier == %@ OR label == %@ OR label == %@",
+                filename + ", json", filename + ", json", filename))
+            if matches.count == 1 {
+                let cell = matches.element(boundBy: 0)
+                if cell.isHittable {
+                    capture("picker-" + name)
+                    cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.33)).tap()
+                    let dismissed = XCTNSPredicateExpectation(
+                        predicate: NSPredicate(format: "exists == false"), object: cell)
+                    if XCTWaiter.wait(for: [dismissed], timeout: 10) != .completed {
+                        capture("picker-selection-not-dismissed-" + name)
+                        let hierarchy = XCTAttachment(string: app.debugDescription)
+                        hierarchy.name = "picker-selection-not-dismissed-hierarchy"
+                        hierarchy.lifetime = .keepAlways
+                        add(hierarchy)
+                        print("R296_PICKER_NOT_DISMISSED: " + app.debugDescription)
+                        XCTFail("System picker did not dismiss after tapping fixture cell: " + filename)
+                    }
+                    return
+                }
             }
             Thread.sleep(forTimeInterval: 0.8)
         }

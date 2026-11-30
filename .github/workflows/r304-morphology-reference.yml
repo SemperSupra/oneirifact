@@ -1,0 +1,92 @@
+name: R304 actual lifespan morphology and anatomical reference qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r304-morphology-reference/**'
+      - '.github/workflows/r304-morphology-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-model:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        sex: [male, female]
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Restore admitted body and atlas source assets
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          ok=0
+          for attempt in 1 2 3; do
+            if python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/human-source" --download; then ok=1; break; fi
+            sleep "$((attempt*3))"
+          done
+          test "$ok" = 1
+      - name: Actual parametric lifespan, motion, and adult organ proxy witnesses
+        run: |
+          set -euo pipefail
+          node experiments/r304-morphology-reference/models.mjs site "$RUNNER_TEMP/evidence" ${{ matrix.sex }} "$HEAD_SHA"
+          python3 -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/pip" install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 scipy==1.15.3 pillow==11.2.1
+          "$RUNNER_TEMP/env/bin/python" experiments/r304-morphology-reference/render.py "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r304-morphology-${{ matrix.sex }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+          if-no-files-found: warn
+  reference:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [nhanes, shoulder]
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Actual NCHS aggregate statistical reporting only
+        if: matrix.case == 'nhanes'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          python3 -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/pip" install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 pandas==2.2.3 pillow==11.2.1
+          "$RUNNER_TEMP/env/bin/python" experiments/r304-morphology-reference/nhanes.py "$RUNNER_TEMP/raw" "$RUNNER_TEMP/evidence" "$HEAD_SHA"
+      - name: Actual CC BY measured shoulder kinematics source intake
+        if: matrix.case == 'shoulder'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          python3 experiments/r304-morphology-reference/shoulder.py "$RUNNER_TEMP/raw" "$RUNNER_TEMP/evidence" "$HEAD_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r304-reference-${{ matrix.case }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+          if-no-files-found: warn

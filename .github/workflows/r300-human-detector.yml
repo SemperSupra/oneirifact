@@ -1,0 +1,90 @@
+name: R300 actual human pixel detector and inverse mapping
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r300-human-detector/**'
+      - '.github/workflows/r300-human-detector.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  detector:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [male, female, reference]
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: matrix.lane != 'reference'
+        with:
+          ref: b974383ffb0ebd5e9979c21b719f154aec09ed0d
+          path: donor
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: matrix.lane != 'reference'
+        with:
+          ref: 000ba41a5119bdcf67b0e040f4a375b74adafd54
+          path: r298
+          persist-credentials: false
+      - name: Regenerate four source-pinned human models using exact original toolchain
+        if: matrix.lane != 'reference'
+        working-directory: donor
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = b974383ffb0ebd5e9979c21b719f154aec09ed0d
+          test "$(git -C ../r298 rev-parse HEAD)" = 000ba41a5119bdcf67b0e040f4a375b74adafd54
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/restore_motion_release.py
+          python3 gallery/build_human_assets.py --cache "$RUNNER_TEMP/human-source" --download
+          node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/human-input" ${{ matrix.lane }}-adult
+          python3 -m venv "$RUNNER_TEMP/source-env"
+          "$RUNNER_TEMP/source-env/bin/pip" install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 scipy==1.15.3 pillow==11.2.1
+          "$RUNNER_TEMP/source-env/bin/python" ../r298/experiments/r298-human-multiview/qualify.py . "$RUNNER_TEMP/human-input" ${{ matrix.lane }} "$RUNNER_TEMP/pinned-rigs" "$HEAD_SHA"
+      - name: Acquire the exact previously qualified official detector
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          mkdir -p "$RUNNER_TEMP/detector"
+          python3 -m venv "$RUNNER_TEMP/detect-env"
+          "$RUNNER_TEMP/detect-env/bin/pip" install --disable-pip-version-check --only-binary=:all: numpy==1.26.4 scipy==1.15.3 opencv-contrib-python==4.11.0.86 mediapipe==0.10.21 jax==0.4.38 jaxlib==0.4.38 protobuf==4.25.8 pillow==11.2.1
+          curl --fail --location --retry 2 --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --max-filesize 10000000 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task' -o "$RUNNER_TEMP/detector/pose.task"
+          echo "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a  $RUNNER_TEMP/detector/pose.task" | sha256sum -c -
+      - name: Actual pixel-only inference and calibrated diagnostic reconstruction
+        if: matrix.lane != 'reference'
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/detect-env/bin/python" experiments/r300-human-detector/detect.py ${{ matrix.lane }} "$RUNNER_TEMP/detector/pose.task" "$RUNNER_TEMP/evidence" "$HEAD_SHA" --donor donor --r298 r298 --source "$RUNNER_TEMP/pinned-rigs"
+      - name: Independent real reference positive control (no original media retained)
+        if: matrix.lane == 'reference'
+        run: |
+          set -euo pipefail
+          ref='Muscle_Strengthening_at_Home_-_Push-ups.webm'
+          md5="$(printf '%s' "$ref" | md5sum | cut -c1-32)"
+          curl --fail --location --retry 2 --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --max-filesize 10000000 --user-agent 'Oneirifact-Reference-RDTE/1.0 (public research reproducibility; SemperSupra/oneirifact)' "https://upload.wikimedia.org/wikipedia/commons/${md5:0:1}/${md5:0:2}/$ref" -o "$RUNNER_TEMP/detector/reference.webm"
+          echo "1cc266f8937536c5c7c54530248ef12334baa9dd  $RUNNER_TEMP/detector/reference.webm" | sha1sum -c -
+          "$RUNNER_TEMP/detect-env/bin/python" experiments/r300-human-detector/detect.py reference "$RUNNER_TEMP/detector/pose.task" "$RUNNER_TEMP/evidence" "$HEAD_SHA" --video "$RUNNER_TEMP/detector/reference.webm"
+      - name: Record actual detector dependency versions
+        if: always()
+        run: |
+          if test -d "$RUNNER_TEMP/evidence" && test -x "$RUNNER_TEMP/detect-env/bin/pip"; then "$RUNNER_TEMP/detect-env/bin/pip" freeze > "$RUNNER_TEMP/evidence/dependencies.txt"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r300-human-detector-${{ matrix.lane }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+          if-no-files-found: warn

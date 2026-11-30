@@ -1,0 +1,47 @@
+name: R300 scale-aware inverse residual repair
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/r300-scale-residual/**'
+      - '.github/workflows/r300-scale-residual.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  residual:
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [scale, scale-new, transfer, clutter, ambiguity, tilt, occlusion, single-pole]
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ff839e5fc7aa78d56331091e2068caedd7683063
+          path: donor
+          persist-credentials: false
+      - name: Execute actual original and repaired inverse pipeline
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git -C donor rev-parse HEAD)" = ff839e5fc7aa78d56331091e2068caedd7683063
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check --only-binary=:all: pillow==11.2.1
+          "$RUNNER_TEMP/venv/bin/python" experiments/r300-scale-residual/repair.py ${{ matrix.case }} donor "$RUNNER_TEMP/evidence" "$HEAD_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r300-residual-${{ matrix.case }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 30
+          if-no-files-found: warn

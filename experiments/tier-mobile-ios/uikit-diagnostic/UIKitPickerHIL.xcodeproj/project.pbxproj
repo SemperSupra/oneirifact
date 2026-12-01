@@ -1,0 +1,35 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+ 000000000000000000000001 = {isa = PBXProject; attributes = {LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {000000000000000000000004 = {CreatedOnToolsVersion = 16.0;}; 000000000000000000000005 = {CreatedOnToolsVersion = 16.0; TestTargetID = 000000000000000000000004;};};}; buildConfigurationList = 000000000000000000000015; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = 000000000000000000000002; productRefGroup = 000000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000004, 000000000000000000000005);};
+ 000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000008, 00000000000000000000000A, 00000000000000000000000B, 000000000000000000000003); sourceTree = "<group>";};
+ 000000000000000000000003 = {isa = PBXGroup; children = (000000000000000000000006, 000000000000000000000007); name = Products; sourceTree = "<group>";};
+ 000000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PickerProbe.swift"; sourceTree = "<group>";};
+ 00000000000000000000000A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerTests.swift; sourceTree = "<group>";};
+ 00000000000000000000000B = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>";};
+ 000000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UIKitPickerProbe.app; sourceTree = BUILT_PRODUCTS_DIR;};
+ 000000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PickerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
+ 00000000000000000000000C = {isa = PBXBuildFile; fileRef = 000000000000000000000008;};
+ 00000000000000000000000E = {isa = PBXBuildFile; fileRef = 00000000000000000000000A;};
+ 00000000000000000000000F = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (00000000000000000000000C); runOnlyForDeploymentPostprocessing = 0;};
+ 000000000000000000000012 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (00000000000000000000000E); runOnlyForDeploymentPostprocessing = 0;};
+ 000000000000000000000010 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+ 000000000000000000000013 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+ 000000000000000000000011 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+ 000000000000000000000014 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;};
+ 00000000000000000000001C = {isa = PBXContainerItemProxy; containerPortal = 000000000000000000000001; proxyType = 1; remoteGlobalIDString = 000000000000000000000004; remoteInfo = UIKitPickerProbe;};
+ 00000000000000000000001B = {isa = PBXTargetDependency; target = 000000000000000000000004; targetProxy = 00000000000000000000001C;};
+ 000000000000000000000004 = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000017; buildPhases = (00000000000000000000000F, 000000000000000000000011, 000000000000000000000010); buildRules = (); dependencies = (); name = UIKitPickerProbe; productName = UIKitPickerProbe; productReference = 000000000000000000000006; productType = "com.apple.product-type.application";};
+ 000000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000019; buildPhases = (000000000000000000000012, 000000000000000000000014, 000000000000000000000013); buildRules = (); dependencies = (00000000000000000000001B); name = PickerTests; productName = PickerTests; productReference = 000000000000000000000007; productType = "com.apple.product-type.bundle.ui-testing";};
+ 000000000000000000000015 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000016); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+ 000000000000000000000017 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000018); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+ 000000000000000000000019 = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000001A); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+ 000000000000000000000016 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphonesimulator; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGNING_ALLOWED = NO; ENABLE_USER_SCRIPT_SANDBOXING = YES;}; name = Debug;};
+ 000000000000000000000018 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = org.oneirifact.uikitdiagnostic; PRODUCT_NAME = UIKitPickerProbe; INFOPLIST_FILE = "../Resources/Info.plist"; GENERATE_INFOPLIST_FILE = NO; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug;};
+ 00000000000000000000001A = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = org.oneirifact.uikitdiagnostic.PickerTests; PRODUCT_NAME = PickerTests; GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = UIKitPickerProbe; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug;};
+ };
+ rootObject = 000000000000000000000001;
+}

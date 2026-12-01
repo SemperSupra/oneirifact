@@ -28,7 +28,7 @@
  000000000000000000000017 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000018); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
  000000000000000000000019 = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000001A); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
  000000000000000000000016 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphonesimulator; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; CODE_SIGNING_ALLOWED = NO; ENABLE_USER_SCRIPT_SANDBOXING = YES;}; name = Debug;};
- 000000000000000000000018 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = org.oneirifact.uikitdiagnostic; PRODUCT_NAME = UIKitPickerProbe; INFOPLIST_FILE = "../Resources/Info.plist"; GENERATE_INFOPLIST_FILE = NO; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug;};
+ 000000000000000000000018 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = org.oneirifact.uikitdiagnostic; PRODUCT_NAME = UIKitPickerProbe; INFOPLIST_FILE = "Info.plist"; GENERATE_INFOPLIST_FILE = NO; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug;};
  00000000000000000000001A = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = org.oneirifact.uikitdiagnostic.PickerTests; PRODUCT_NAME = PickerTests; GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = UIKitPickerProbe; SWIFT_OPTIMIZATION_LEVEL = "-Onone";}; name = Debug;};
  };
  rootObject = 000000000000000000000001;

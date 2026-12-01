@@ -27,15 +27,24 @@ final class PickerTests: XCTestCase {
                 }
             }
             if let label = exact(app, filename) { return label }
-            if let loc = exact(app, "On My iPhone") { loc.tap() }
-            else if let f = exact(app, folder) { f.tap() }
-            else if let f = exact(app, folder + ", Folder") { f.tap() }
-            else if let browse = exact(app, "Browse") ?? exact(app, "Locations") { browse.tap() }
+            let folderCells = app.cells.matching(NSPredicate(format:
+                "identifier == %@ OR identifier == %@ OR label == %@",
+                folder + ", Container", folder + ", Folder", folder))
+            let titled = app.cells.containing(.staticText, identifier: folder)
+            if folderCells.count == 1, folderCells.firstMatch.isHittable {
+                folderCells.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.33)).tap()
+            } else if titled.count == 1, titled.firstMatch.isHittable {
+                titled.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.33)).tap()
+            } else if let loc = app.buttons.matching(NSPredicate(format: "label == %@", "On My iPhone")).allElementsBoundByIndex.first(where: {$0.isHittable}) {
+                loc.tap()
+            } else if let browse = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Browse", "Locations")).allElementsBoundByIndex.first(where: {$0.isHittable}) {
+                browse.tap()
+            }
             else { Thread.sleep(forTimeInterval: 0.8) }
         }
         return nil
     }
-    func testNativeDelegateCancelThenSelect() throws {
+    func testANativeDelegateCancelThenSelect() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -62,7 +71,7 @@ final class PickerTests: XCTestCase {
         snapshot(app, "native-after-selection")
         XCTAssertEqual(result, .completed, "Native delegate did not return exact fixture bytes")
     }
-    func testIndependentFilesPreview() throws {
+    func testBIndependentFilesPreview() throws {
         continueAfterFailure = false
         let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
         files.launch()
@@ -73,9 +82,9 @@ final class PickerTests: XCTestCase {
         let preview = files.navigationBars.matching(NSPredicate(format:"identifier == %@ OR label == %@ OR identifier == %@", filename, filename, "R305-native-control")).firstMatch
         let done = files.buttons["Done"].firstMatch
         let end = Date().addingTimeInterval(15)
-        while Date() < end && !preview.exists && !done.exists { Thread.sleep(forTimeInterval: 0.5) }
+        while Date() < end && !preview.exists && !(done.exists && files.staticTexts[filename].exists) { Thread.sleep(forTimeInterval: 0.5) }
         snapshot(files, "files-after-selection")
         // A visible preview navigation title or Done is only a Files UI control, not a byte receipt.
-        XCTAssertTrue(preview.exists || done.exists, "Files preview not independently observed")
+        XCTAssertTrue(preview.exists || (done.exists && files.staticTexts[filename].exists), "Files preview not independently observed")
     }
 }

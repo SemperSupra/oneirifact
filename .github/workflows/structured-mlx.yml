@@ -64,3 +64,20 @@ jobs:
           path: ${{ runner.temp }}/mlx-result/
           retention-days: 7
           if-no-files-found: error
+      - name: Explicit Metal training on the same standard ARM64 runner
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/mlx_witness.py --data "$RUNNER_TEMP/portable-data" --out "$RUNNER_TEMP/mlx-metal-result" --device gpu
+      - name: Preserve Metal evidence and exact environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/mlx-metal-result"
+          git rev-parse HEAD > "$RUNNER_TEMP/mlx-metal-result/source-commit.txt"
+          python3 -VV > "$RUNNER_TEMP/mlx-metal-result/python-version.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/mlx-metal-result/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mlx-arm64-metal-evidence
+          path: ${{ runner.temp }}/mlx-metal-result/
+          retention-days: 7
+          if-no-files-found: error

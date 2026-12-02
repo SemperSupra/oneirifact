@@ -1,0 +1,58 @@
+name: Frozen pretrained geometry head qualification
+on:
+  pull_request:
+    paths:
+      - 'research/structured_training/geometry_head.py'
+      - '.github/workflows/structured-geometry-head.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-feature-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [173, 419]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: 5eecfbbc0070d401b5135425673414a57ec42bd3
+          path: .candidate-foundry
+          persist-credentials: false
+      - name: Acquire verified candidate
+        run: |
+          python3 .candidate-foundry/tools/intake_smolvlm.py acquire --out "$RUNNER_TEMP/candidate"
+          python3 .candidate-foundry/tools/intake_smolvlm.py verify --out "$RUNNER_TEMP/candidate"
+      - name: Install observed successful CPU environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 transformers==4.57.3 peft==0.18.0 accelerate==1.10.1 safetensors==0.8.0
+      - name: Train and compare matched structured heads
+        run: |
+          HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$RUNNER_TEMP/venv/bin/python" research/structured_training/geometry_head.py --candidate "$RUNNER_TEMP/candidate" --out "$RUNNER_TEMP/head-result" --seed ${{ matrix.seed }} --device cpu
+      - name: Record actual environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/head-result"
+          git rev-parse HEAD > "$RUNNER_TEMP/head-result/source-commit.txt"
+          git -C .candidate-foundry rev-parse HEAD > "$RUNNER_TEMP/head-result/foundry-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/head-result/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: structured-geometry-head-${{ matrix.seed }}
+          path: ${{ runner.temp }}/head-result/
+          retention-days: 7
+          if-no-files-found: error

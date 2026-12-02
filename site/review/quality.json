@@ -1,0 +1,244 @@
+{
+  "schema": "oneirifact.human-review-qualification/v1",
+  "revision": "R335",
+  "observed_public_source": "1192054d1b4cd12d9c31f240740dabb79cec2c91",
+  "scope": "Owner review of fully QA-qualified human models only. Prior diagnostic source is preserved separately. A green experiment/build is not a human fidelity pass.",
+  "required_gates": [
+    "source_integrity",
+    "external_morphology",
+    "internal_anatomy",
+    "dynamic_deformation",
+    "motion_reference",
+    "contact_and_rom",
+    "independent_reasoning",
+    "delivery_rights"
+  ],
+  "candidates": [
+    {
+      "id": "female75",
+      "title": "Female · age 75",
+      "revision": "R293",
+      "source_commit": null,
+      "artifact_sha256": "c7e2b710743363a4b42fe1587ce4e8ebf278918ad3428d1ad610922c38fe1e38",
+      "bytes": 15982892,
+      "asset": "qualified/female75.glb",
+      "gates": {
+        "source_integrity": {
+          "status": "HOLD",
+          "reason": "Exact R295 diagnostic asset reproduced; current admission receipt absent."
+        },
+        "external_morphology": {
+          "status": "HOLD",
+          "reason": "Age- and shape-specific population and landmark comparisons incomplete."
+        },
+        "internal_anatomy": {
+          "status": "HOLD",
+          "reason": "Partial adult-reference proxy inventory; age-specific registration and physiology not qualified."
+        },
+        "dynamic_deformation": {
+          "status": "HOLD",
+          "reason": "Localized skinning and wrist experiments retain deformation failures and lack full animated export."
+        },
+        "motion_reference": {
+          "status": "HOLD",
+          "reason": "Calibrated independent held motion and joint-reference acceptance not established."
+        },
+        "contact_and_rom": {
+          "status": "HOLD",
+          "reason": "Sampled contact evidence only; whole-body motion and range of motion not qualified."
+        },
+        "independent_reasoning": {
+          "status": "HOLD",
+          "reason": "No complete independent all-gate model acceptance."
+        },
+        "delivery_rights": {
+          "status": "HOLD",
+          "reason": "No current qualified-candidate materialization receipt."
+        }
+      }
+    },
+    {
+      "id": "female25",
+      "title": "Female · age 25",
+      "revision": "R291",
+      "source_commit": null,
+      "artifact_sha256": "e8c76158869d6868dcac0eb29dd67bb562f6b758e0f5a02e98b8f2797ee99722",
+      "bytes": 15987736,
+      "asset": "qualified/female25.glb",
+      "gates": {
+        "source_integrity": {
+          "status": "HOLD",
+          "reason": "Exact R295 diagnostic asset reproduced; current admission receipt absent."
+        },
+        "external_morphology": {
+          "status": "HOLD",
+          "reason": "Age- and shape-specific population and landmark comparisons incomplete."
+        },
+        "internal_anatomy": {
+          "status": "HOLD",
+          "reason": "Partial adult-reference proxy inventory; age-specific registration and physiology not qualified."
+        },
+        "dynamic_deformation": {
+          "status": "HOLD",
+          "reason": "Localized skinning and wrist experiments retain deformation failures and lack full animated export."
+        },
+        "motion_reference": {
+          "status": "HOLD",
+          "reason": "Calibrated independent held motion and joint-reference acceptance not established."
+        },
+        "contact_and_rom": {
+          "status": "HOLD",
+          "reason": "Sampled contact evidence only; whole-body motion and range of motion not qualified."
+        },
+        "independent_reasoning": {
+          "status": "HOLD",
+          "reason": "No complete independent all-gate model acceptance."
+        },
+        "delivery_rights": {
+          "status": "HOLD",
+          "reason": "No current qualified-candidate materialization receipt."
+        }
+      }
+    },
+    {
+      "id": "male25",
+      "title": "Male · age 25",
+      "revision": "R283 / R288",
+      "source_commit": null,
+      "artifact_sha256": "9362212391a16432b2650f29f6e1e2c1ea89585dfa6c3b1163aeb6014bffb1d5",
+      "bytes": 19570464,
+      "asset": "qualified/male25.glb",
+      "gates": {
+        "source_integrity": {
+          "status": "HOLD",
+          "reason": "Exact R295 diagnostic asset reproduced; current admission receipt absent."
+        },
+        "external_morphology": {
+          "status": "HOLD",
+          "reason": "Age- and shape-specific population and landmark comparisons incomplete."
+        },
+        "internal_anatomy": {
+          "status": "HOLD",
+          "reason": "Partial adult-reference proxy inventory; age-specific registration and physiology not qualified."
+        },
+        "dynamic_deformation": {
+          "status": "HOLD",
+          "reason": "Localized skinning and wrist experiments retain deformation failures and lack full animated export."
+        },
+        "motion_reference": {
+          "status": "HOLD",
+          "reason": "Calibrated independent held motion and joint-reference acceptance not established."
+        },
+        "contact_and_rom": {
+          "status": "HOLD",
+          "reason": "Sampled contact evidence only; whole-body motion and range of motion not qualified."
+        },
+        "independent_reasoning": {
+          "status": "HOLD",
+          "reason": "No complete independent all-gate model acceptance."
+        },
+        "delivery_rights": {
+          "status": "HOLD",
+          "reason": "No current qualified-candidate materialization receipt."
+        }
+      }
+    },
+    {
+      "id": "male75",
+      "title": "Male · age 75",
+      "revision": "R283 / R288",
+      "source_commit": null,
+      "artifact_sha256": "e6594029990812ec5f9147b48c08bd3d096987ef6665828bec884d81f4b56902",
+      "bytes": 19565840,
+      "asset": "qualified/male75.glb",
+      "gates": {
+        "source_integrity": {
+          "status": "HOLD",
+          "reason": "Exact R295 diagnostic asset reproduced; current admission receipt absent."
+        },
+        "external_morphology": {
+          "status": "HOLD",
+          "reason": "Age- and shape-specific population and landmark comparisons incomplete."
+        },
+        "internal_anatomy": {
+          "status": "HOLD",
+          "reason": "Partial adult-reference proxy inventory; age-specific registration and physiology not qualified."
+        },
+        "dynamic_deformation": {
+          "status": "HOLD",
+          "reason": "Localized skinning and wrist experiments retain deformation failures and lack full animated export."
+        },
+        "motion_reference": {
+          "status": "HOLD",
+          "reason": "Calibrated independent held motion and joint-reference acceptance not established."
+        },
+        "contact_and_rom": {
+          "status": "HOLD",
+          "reason": "Sampled contact evidence only; whole-body motion and range of motion not qualified."
+        },
+        "independent_reasoning": {
+          "status": "HOLD",
+          "reason": "No complete independent all-gate model acceptance."
+        },
+        "delivery_rights": {
+          "status": "HOLD",
+          "reason": "No current qualified-candidate materialization receipt."
+        }
+      }
+    }
+  ],
+  "observations": {
+    "morphology": {
+      "status": "HOLD",
+      "cases": 22,
+      "age_defaults_below_broad_reference_p05": 4,
+      "scope": "Aggregate diagnostic only; not exact-age or universal bounds, not product fitting.",
+      "run": 46433853824,
+      "aggregate_artifact": 15385532342
+    },
+    "internal_anatomy": {
+      "status": "HOLD",
+      "male_reference_geometry_occurrences": 249,
+      "female_reference_geometry_occurrences": 148,
+      "pediatric_binding": "REJECTED_NO_ADMITTED_SOURCE",
+      "tissue_mechanics": "NOT_SIMULATED",
+      "run": 46433853824
+    },
+    "skinning": {
+      "status": "HOLD",
+      "scoped_improvements": 3,
+      "cases": 4,
+      "held_male75_shoulder_flags": 16,
+      "run": 46424722512
+    },
+    "wrist": {
+      "status": "HOLD",
+      "scoped_improvements": 1,
+      "cases": 6,
+      "run": 46426419819
+    },
+    "marker_motion": {
+      "status": "HOLD",
+      "held_reference_accessed": false,
+      "run": 46527066915
+    }
+  },
+  "archive": {
+    "revision": "R295",
+    "href": "diagnostics.html",
+    "status": "HISTORICAL_DIAGNOSTIC_ONLY"
+  },
+  "artifact_checks": {
+    "scope": "Independent archive SHA-256 and ZIP CRC readback; not anatomical acceptance.",
+    "ids": [
+      15382131495,
+      15382065977,
+      15380526713,
+      15379849380,
+      15386871764,
+      15385342647,
+      15385532342,
+      15429992431
+    ]
+  }
+}

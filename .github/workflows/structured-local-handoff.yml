@@ -53,3 +53,34 @@ jobs:
           name: mlx-data-translation-witness
           path: ${{ runner.temp }}/mlx-data/
           retention-days: 7
+
+  portable-kit:
+    needs: portable-data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: 5eecfbbc0070d401b5135425673414a57ec42bd3
+          path: .candidate-foundry
+          persist-credentials: false
+      - name: Package exact portable source, no model weights
+        run: |
+          set -eu
+          K="$RUNNER_TEMP/kit"
+          mkdir -p "$K/research/structured_training" "$K/foundry/tools"
+          cp research/structured_training/train.py research/structured_training/vlm_sft.py research/structured_training/local_run.py research/structured_training/LOCAL-RUN.md "$K/research/structured_training/"
+          cp .candidate-foundry/tools/intake_smolvlm.py "$K/foundry/tools/"
+          git rev-parse HEAD > "$K/oneirifact-source.txt"
+          git -C .candidate-foundry rev-parse HEAD > "$K/foundry-source.txt"
+          printf '%s\n' 'numpy==2.2.6' 'Pillow==11.3.0' 'transformers==4.57.3' 'peft==0.18.0' 'accelerate==1.10.1' > "$K/requirements-vlm-smoke.txt"
+          (cd "$K" && find . -type f -print0 | sort -z | xargs -0 sha256sum > /tmp/kit-sha256.txt && mv /tmp/kit-sha256.txt SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: structured-training-local-kit
+          path: ${{ runner.temp }}/kit/
+          retention-days: 7

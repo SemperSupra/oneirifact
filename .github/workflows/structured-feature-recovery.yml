@@ -1,0 +1,128 @@
+name: Resume interrupted pretrained feature probe
+on:
+  push:
+    branches: [rdte/feature-829-recovery]
+    paths: ['.github/workflows/structured-feature-recovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  resume-829:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: 5eecfbbc0070d401b5135425673414a57ec42bd3
+          path: .candidate-foundry
+          persist-credentials: false
+      - name: Retrieve exact original partial cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 1000000 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/15640031609/zip -o "$RUNNER_TEMP/partial.zip"
+          python3 - <<'PY'
+          import hashlib,json,os,re,zipfile
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          src=root/"partial.zip"; raw=src.read_bytes()
+          assert len(raw)==70387 and hashlib.sha256(raw).hexdigest()=="1b99693dd32161a7a5116c31ff505cb88ad42878db4161794b8137b2cb71e707"
+          out=root/"feature-cache";out.mkdir()
+          with zipfile.ZipFile(src) as z:
+              assert z.testzip() is None
+              assert len(z.namelist())==len(set(z.namelist()))==14
+              progress=[json.loads(line) for line in z.read("head-result/feature-progress.jsonl").splitlines()]
+              assert len(progress)==9 and all(not row["hit"] for row in progress)
+              assert z.read("head-result/source-commit.txt").decode().strip()=="653a8d5cb0a538b281fea977f98b643abc8b18a3"
+              names=[n for n in z.namelist() if re.fullmatch(r"feature-cache/[0-9a-f]{64}\.safetensors",n)]
+              assert len(names)==9 and {Path(n).stem for n in names}=={row["key"] for row in progress}
+              for n in names:
+                  assert 0<z.getinfo(n).file_size<=262144
+                  (out/Path(n).name).write_bytes(z.read(n))
+              (root/"prior-identity.json").write_bytes(z.read("head-result/encoder-identity.json"))
+              (root/"prior-progress.jsonl").write_bytes(z.read("head-result/feature-progress.jsonl"))
+          print("PASS: 9 exact prior feature files staged; reuse requires current environment identity.")
+          PY
+      - name: Acquire verified candidate
+        run: |
+          python3 .candidate-foundry/tools/intake_smolvlm.py acquire --out "$RUNNER_TEMP/candidate"
+          python3 .candidate-foundry/tools/intake_smolvlm.py verify --out "$RUNNER_TEMP/candidate"
+      - name: Install same bounded CPU environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 transformers==4.57.3 peft==0.18.0 accelerate==1.10.1 safetensors==0.8.0
+      - name: Verify recovered feature payloads
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/test_feature_cache.py
+          PYTHONPATH=research/structured_training "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import os
+          from pathlib import Path
+          from feature_cache import read_cache
+          root=Path(os.environ["RUNNER_TEMP"])/"feature-cache"
+          for p in root.glob("*.safetensors"):
+              assert read_cache(root,p.stem,4,512) is not None
+          print("PASS: all nine recovered feature tensors verified")
+          PY
+      - name: Resume exact source and dataset without relaxing cache identity
+        timeout-minutes: 26
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/geometry_head.py --candidate "$RUNNER_TEMP/candidate" --out "$RUNNER_TEMP/head-result" --seed 829 --device cpu --train 32 --valid 8 --test 8 --epochs 24 --batch-size 4 --cache "$RUNNER_TEMP/feature-cache"
+      - name: Cache-only separate-process qualification
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/geometry_head.py --candidate "$RUNNER_TEMP/candidate" --out "$RUNNER_TEMP/head-warm" --seed 829 --device cpu --train 32 --valid 8 --test 8 --epochs 24 --batch-size 4 --cache "$RUNNER_TEMP/feature-cache" --require-cache
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          a=root/"head-result"; b=root/"head-warm"
+          x=json.loads((a/"report.json").read_text());y=json.loads((b/"report.json").read_text())
+          prior=json.loads((root/"prior-identity.json").read_text())
+          hits=sum(v["hits"] for v in x["cache_stats"].values())
+          misses=sum(v["misses"] for v in x["cache_stats"].values())
+          same=prior==x["encoder_identity"]
+          assert hits+misses==12
+          assert hits==(9 if same else 0), (hits,same)
+          assert x["arms"]==y["arms"] and x["gates"]==y["gates"]
+          assert sum(v["hits"] for v in y["cache_stats"].values())==12
+          assert sum(v["misses"] for v in y["cache_stats"].values())==0
+          files=["pretrained-predictions.json","pixels-predictions.json","pretrained.safetensors","pixels.safetensors"]
+          hashes={}
+          for f in files:
+              assert (a/f).read_bytes()==(b/f).read_bytes()
+              hashes[f]=hashlib.sha256((a/f).read_bytes()).hexdigest()
+          report={"status":"PASS","prior_identity_equal":same,"recovered_batch_hits":hits,"new_batch_misses":misses,
+                  "warm_hits":12,"warm_misses":0,"quality_passed":x["quality_passed"],"identical_files":hashes}
+          (a/"recovery-receipt.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          PY
+      - name: Record actual environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/head-result"
+          git rev-parse HEAD > "$RUNNER_TEMP/head-result/source-commit.txt"
+          git -C .candidate-foundry rev-parse HEAD > "$RUNNER_TEMP/head-result/foundry-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/head-result/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: structured-geometry-829-recovered
+          path: |
+            ${{ runner.temp }}/head-result/
+            ${{ runner.temp }}/head-warm/
+            ${{ runner.temp }}/feature-cache/
+            ${{ runner.temp }}/prior-identity.json
+            ${{ runner.temp }}/prior-progress.jsonl
+          retention-days: 7
+          if-no-files-found: error

@@ -16,6 +16,7 @@ jobs:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
       PYTHONHASHSEED: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
       HF_HUB_OFFLINE: '1'
       TRANSFORMERS_OFFLINE: '1'
     steps:
@@ -102,6 +103,14 @@ jobs:
           "$PY" -m pip freeze > "$E/environment.txt"
           cp oneirifact-source.txt foundry-source.txt SHA256SUMS "$E/"
           sha256sum -c SHA256SUMS
+          "$PY" - <<'PY'
+          from pathlib import Path
+          root=Path(".")
+          declared={line.split("  ",1)[1] for line in (root/"SHA256SUMS").read_text().splitlines()}
+          actual={p.as_posix() for p in root.rglob("*") if p.is_file()}
+          assert actual==declared|{"SHA256SUMS"},actual-declared
+          print("PASS: no undeclared files in source-only kit")
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: structured-composite-local-source-kit

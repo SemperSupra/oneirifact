@@ -127,7 +127,9 @@ class PublicSiteTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'qualified').mkdir()
             (root/'qualification-evidence'/'fixture').mkdir(parents=True)
-            blob=struct.pack('<4sII',b'glTF',2,12)
+            doc=json.dumps({'asset':{'version':'2.0'},'nodes':[{}],'meshes':[{}],'skins':[{}],'animations':[{}],'scenes':[{}],'buffers':[{'byteLength':4}]}).encode()
+            doc+=b' '*((-len(doc))%4)
+            blob=struct.pack('<4sII',b'glTF',2,12+8+len(doc)+8+4)+struct.pack('<I4s',len(doc),b'JSON')+doc+struct.pack('<I4s',4,b'BIN\x00')+b'\x00'*4
             model=root/'qualified/fixture.glb';model.write_bytes(blob)
             digest=sha(model);source='a'*40
             c={'id':'fixture','title':'Fixture only','revision':'R0','source_commit':source,'artifact_sha256':digest,'bytes':len(blob),'asset':'qualified/fixture.glb','gates':{}}

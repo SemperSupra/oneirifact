@@ -8,7 +8,6 @@ import hashlib
 import json
 import re
 import struct
-import unittest
 
 GATES = ("source_integrity", "external_morphology", "internal_anatomy",
          "dynamic_deformation", "motion_reference", "contact_and_rom",
@@ -23,7 +22,7 @@ def require(ok, message):
     if not ok:
         raise ValueError(message)
 
-def strict_json(path):
+def parse_json(text):
     def pairs(xs):
         d = {}
         for k, v in xs:
@@ -32,7 +31,10 @@ def strict_json(path):
         return d
     def invalid(x):
         raise ValueError("nonfinite JSON value")
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs, parse_constant=invalid)
+    return json.loads(text, object_pairs_hook=pairs, parse_constant=invalid)
+
+def strict_json(path):
+    return parse_json(path.read_text(encoding="utf-8"))
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -94,7 +96,18 @@ def evaluate(review, manifest):
         require(f.stat().st_size == c["bytes"] and sha(f) == c["artifact_sha256"], "qualified GLB digest/size")
         with f.open("rb") as stream:
             magic, version, length = struct.unpack("<4sII", stream.read(12))
-        require(magic == b"glTF" and version == 2 and length == c["bytes"], "qualified GLB header")
+            require(magic == b"glTF" and version == 2 and length == c["bytes"], "qualified GLB header")
+            require(length >= 20, "missing GLB JSON chunk")
+            n, kind = struct.unpack("<I4s", stream.read(8))
+            require(kind == b"JSON" and n % 4 == 0 and 0 < n <= length - 20, "GLB JSON chunk")
+            doc = parse_json(stream.read(n).decode("utf-8"))
+            require(isinstance(doc, dict) and doc.get("asset", {}).get("version") == "2.0", "glTF version")
+            require(all(isinstance(doc.get(k), list) and doc[k] for k in ("nodes", "meshes", "skins", "animations", "scenes")), "missing human rig/animation inventory")
+            require(length - stream.tell() >= 8, "missing GLB binary chunk")
+            size, kind = struct.unpack("<I4s", stream.read(8))
+            require(kind == b"BIN\x00" and size > 0 and size % 4 == 0 and stream.tell() + size == length, "GLB binary chunk")
+            # This envelope check is not independent glTF geometry/skin validation.
+            require(not any("uri" in x for x in doc.get("buffers", [])), "external buffer prohibited")
         admitted[ident] = expected
     return admitted
 

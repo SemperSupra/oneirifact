@@ -46,10 +46,10 @@ def export_mlx(data,out):
     data=data.resolve(strict=True)
     if not data.is_dir(): raise ValueError("dataset root")
     out=out.absolute()
-    out.parent.mkdir(parents=True,exist_ok=True)
     out=out.parent.resolve()/out.name
     if os.path.lexists(out): raise FileExistsError(out)
     if data==out or data in out.parents: raise ValueError("destination inside source")
+    out.parent.mkdir(parents=True,exist_ok=True)
     if (data/"images").is_symlink() or not (data/"images").is_dir(): raise ValueError("image directory")
     raw=read_regular(data/"manifest.json");m=json.loads(raw)
     if m.get("schema")!="primitive-program/v1" or set(m["files"])!={"train.jsonl","valid.jsonl","test.jsonl"} or set(m["splits"])!={"train","valid","test"}:

@@ -1,5 +1,11 @@
 name: Atomic structured dataset translation
 on:
+  push:
+    branches: [rdte/atomic-mlx-translation]
+    paths:
+      - 'research/structured_training/local_run.py'
+      - 'research/structured_training/test_atomic_translation.py'
+      - '.github/workflows/structured-atomic-translation.yml'
   pull_request:
     paths:
       - 'research/structured_training/local_run.py'

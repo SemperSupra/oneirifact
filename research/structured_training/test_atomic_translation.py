@@ -76,7 +76,8 @@ class AtomicTranslation(unittest.TestCase):
         reference=self.root/"reference";export_mlx(self.data,reference)
         self.assertEqual(contents(out),contents(reference));self.no_stage()
     def test_reject_source_subdirectory(self):
-        out=self.data/"out"
-        with self.assertRaises(ValueError):export_mlx(self.data,out)
-        self.assertFalse(out.exists())
+        for out in (self.data/"out",self.data/"nested"/"out"):
+            with self.assertRaises(ValueError):export_mlx(self.data,out)
+            self.assertFalse(out.exists())
+        self.assertFalse((self.data/"nested").exists())
 if __name__=="__main__":unittest.main(verbosity=2)

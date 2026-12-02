@@ -1,0 +1,27 @@
+name: Atomic structured dataset translation
+on:
+  pull_request:
+    paths:
+      - 'research/structured_training/local_run.py'
+      - 'research/structured_training/test_atomic_translation.py'
+      - '.github/workflows/structured-atomic-translation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  atomic:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.11'
+      - name: Verify native atomic publish and late-failure rollback
+        run: python research/structured_training/test_atomic_translation.py

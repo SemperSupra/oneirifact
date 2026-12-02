@@ -37,6 +37,8 @@ class CacheTests(unittest.TestCase):
         write_cache(self.root,self.key,self.z,[4,4])
         with self.assertRaises(ValueError):read_cache(self.root,self.key,1,16)
         with self.assertRaises(ValueError):write_cache(self.root,"d"*64,self.z*float("nan"),[4,4])
+        with self.assertRaises(ValueError):write_cache(self.root,"e"*64,self.z,[0,4])
+        self.assertFalse((self.root/("e"*64+".safetensors")).exists())
     def test_no_overwrite(self):
         write_cache(self.root,self.key,self.z,[4,4]);p=self.root/(self.key+".safetensors");b=p.read_bytes()
         write_cache(self.root,self.key,self.z,[4,4]);self.assertEqual(p.read_bytes(),b)

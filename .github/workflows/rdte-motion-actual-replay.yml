@@ -26,6 +26,8 @@ jobs:
           set -euo pipefail
           test "${{ github.event.repository.private }}" = "false"
           python3 gallery/restore_motion_release.py
+          python3 gallery/restore_adult_design_release.py
+          test -f site/morph/core.mjs
       - name: Replay actual source human geometry
         run: |
           set -euo pipefail

@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'research/structured_training/geometry_head.py'
+      - 'research/structured_training/feature_cache.py'
+      - 'research/structured_training/test_feature_cache.py'
       - '.github/workflows/structured-geometry-head.yml'
   workflow_dispatch:
 permissions:
@@ -10,11 +12,11 @@ permissions:
 jobs:
   visual-feature-probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        seed: [173, 419]
+        seed: [617, 829]
     env:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -39,9 +41,31 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
           "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 transformers==4.57.3 peft==0.18.0 accelerate==1.10.1 safetensors==0.8.0
-      - name: Train and compare matched structured heads
+      - name: Cache integrity and replay controls
+        run: "$RUNNER_TEMP/venv/bin/python" research/structured_training/test_feature_cache.py
+      - name: Bounded cold feature probe
         run: |
-          HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$RUNNER_TEMP/venv/bin/python" research/structured_training/geometry_head.py --candidate "$RUNNER_TEMP/candidate" --out "$RUNNER_TEMP/head-result" --seed ${{ matrix.seed }} --device cpu
+          HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$RUNNER_TEMP/venv/bin/python" research/structured_training/geometry_head.py --candidate "$RUNNER_TEMP/candidate" --out "$RUNNER_TEMP/head-result" --seed ${{ matrix.seed }} --device cpu --train 32 --valid 8 --test 8 --epochs 24 --batch-size 4 --cache "$RUNNER_TEMP/feature-cache"
+      - name: Independent warm-process replay without feature recomputation
+        run: |
+          HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$RUNNER_TEMP/venv/bin/python" research/structured_training/geometry_head.py --candidate "$RUNNER_TEMP/candidate" --out "$RUNNER_TEMP/head-warm" --seed ${{ matrix.seed }} --device cpu --train 32 --valid 8 --test 8 --epochs 24 --batch-size 4 --cache "$RUNNER_TEMP/feature-cache" --require-cache
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import json, os, hashlib
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"]); a=root/"head-result"; b=root/"head-warm"
+          x=json.loads((a/"report.json").read_text()); y=json.loads((b/"report.json").read_text())
+          assert x["encoder_identity"]==y["encoder_identity"]
+          assert x["arms"]==y["arms"] and x["gates"]==y["gates"]
+          assert sum(v["misses"] for v in x["cache_stats"].values())==12
+          assert sum(v["hits"] for v in y["cache_stats"].values())==12
+          assert sum(v["misses"] for v in y["cache_stats"].values())==0
+          files=["pretrained-predictions.json","pixels-predictions.json","pretrained.safetensors","pixels.safetensors"]
+          hashes={}
+          for f in files:
+              assert (a/f).read_bytes()==(b/f).read_bytes(), f
+              hashes[f]=hashlib.sha256((a/f).read_bytes()).hexdigest()
+          (a/"cache-replay.json").write_text(json.dumps({"status":"PASS","cold_misses":12,"warm_hits":12,"warm_misses":0,"identical_files":hashes,"quality_passed":x["quality_passed"]},indent=2)+"\n")
+          PY
       - name: Record actual environment
         if: always()
         run: |
@@ -53,6 +77,9 @@ jobs:
         if: always()
         with:
           name: structured-geometry-head-${{ matrix.seed }}
-          path: ${{ runner.temp }}/head-result/
+          path: |
+            ${{ runner.temp }}/head-result/
+            ${{ runner.temp }}/head-warm/
+            ${{ runner.temp }}/feature-cache/
           retention-days: 7
           if-no-files-found: error

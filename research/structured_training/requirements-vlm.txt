@@ -1,0 +1,7 @@
+# Observed public CPU LoRA/feature probe environment; torch/torchvision installed separately for backend.
+numpy==2.2.6
+Pillow==11.3.0
+transformers==4.57.3
+peft==0.18.0
+accelerate==1.10.1
+safetensors==0.8.0

@@ -1,0 +1,66 @@
+{
+  "schema": "structured-training-source-kit/v1",
+  "scope": "experimental public synthetic source only",
+  "files": [
+    {
+      "path": "research/structured_training/train.py",
+      "ref": "5dbdf72905c62baafe48b91bb108f76dd6f29be7",
+      "blob": "23c1d4775303a007e81e1cbb1eb464f4a4004e6d"
+    },
+    {
+      "path": "research/structured_training/vlm_sft.py",
+      "ref": "5dbdf72905c62baafe48b91bb108f76dd6f29be7",
+      "blob": "44d0254f1f0d7a1de535f01b13e57327aaffc25d"
+    },
+    {
+      "path": "research/structured_training/local_run.py",
+      "ref": "5dbdf72905c62baafe48b91bb108f76dd6f29be7",
+      "blob": "9deca80cb095a89568b9ace398fe572b3d52d1d1"
+    },
+    {
+      "path": "research/structured_training/test_atomic_translation.py",
+      "ref": "5dbdf72905c62baafe48b91bb108f76dd6f29be7",
+      "blob": "9f6ede5cee5da56d0ba534f99536f879fc582da2"
+    },
+    {
+      "path": "research/structured_training/LOCAL-RUN.md",
+      "ref": "5dbdf72905c62baafe48b91bb108f76dd6f29be7",
+      "blob": "faed4ea7cf5342590737341144311ba4e47c0200"
+    },
+    {
+      "path": "research/structured_training/mlx_witness.py",
+      "ref": "4ffe63fa24b95c035f7a88ce977ea387661f6b7d",
+      "blob": "4730c68c6d5d1389065f906816f93991af098908"
+    },
+    {
+      "path": "research/structured_training/exact_resume.py",
+      "ref": "300fc235b27cc5a1eb3ab49a19ed9ae9fab955b1",
+      "blob": "b100bc010f805404fbf9936ef9ce3975ce1577c5"
+    },
+    {
+      "path": "research/structured_training/geometry_head.py",
+      "ref": "653a8d5cb0a538b281fea977f98b643abc8b18a3",
+      "blob": "31897748bc289676f11f76bf9a7f664b29410a05"
+    },
+    {
+      "path": "research/structured_training/feature_cache.py",
+      "ref": "653a8d5cb0a538b281fea977f98b643abc8b18a3",
+      "blob": "c1121a06a9ba7245832ddb03b5049d77b4b1f528"
+    },
+    {
+      "path": "research/structured_training/test_feature_cache.py",
+      "ref": "653a8d5cb0a538b281fea977f98b643abc8b18a3",
+      "blob": "fde73330e00617024283efee30886df803f55c28"
+    },
+    {
+      "path": "research/structured_training/articulation_witness.py",
+      "ref": "73805a704c57e03c690bf327dc358fcb1af1ef4b",
+      "blob": "e743942b0dc696e9092a8080eb4b2174d59d4f0c"
+    }
+  ],
+  "foundry": {
+    "repository": "SemperSupra/model-artifact-foundry",
+    "revision": "5eecfbbc0070d401b5135425673414a57ec42bd3",
+    "path": "tools/intake_smolvlm.py"
+  }
+}

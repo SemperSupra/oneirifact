@@ -1,0 +1,46 @@
+name: Structured mixed-domain articulation training
+on:
+  pull_request:
+    paths:
+      - 'research/structured_training/articulation_witness.py'
+      - '.github/workflows/structured-articulation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  articulation-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [103, 207]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install bounded dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0
+      - name: Train three matched-exposure ablation arms
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/articulation_witness.py --out "$RUNNER_TEMP/articulation" --seed ${{ matrix.seed }}
+      - name: Capture environment and exact source
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/articulation"
+          git rev-parse HEAD > "$RUNNER_TEMP/articulation/source-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/articulation/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mixed-domain-articulation-seed-${{ matrix.seed }}
+          path: ${{ runner.temp }}/articulation/
+          retention-days: 7
+          if-no-files-found: error

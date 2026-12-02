@@ -116,7 +116,7 @@ def main():
     if not (1<=a.epochs<=100 and 1<=a.batch_size<=16 and 2<=a.train<=4096 and 1<=a.valid<=1024 and 2<=a.test<=1024):raise ValueError("budget")
     if a.device=="cuda" and not torch.cuda.is_available():raise RuntimeError("CUDA unavailable")
     if a.device=="mps" and not torch.backends.mps.is_available():raise RuntimeError("MPS unavailable")
-    a.out.mkdir(parents=True,exist_ok=False);start=time.monotonic();torch.set_num_threads(2);torch.manual_seed(a.seed)
+    a.out.mkdir(parents=True,exist_ok=False);start=time.monotonic();torch.set_num_threads(2);torch.use_deterministic_algorithms(True);torch.manual_seed(a.seed)
     device=torch.device(a.device);manifest,modeldir=verify_model(a.candidate)
     corpus,splits=split_data(a.seed,(a.train,a.valid,a.test))
     proc=AutoProcessor.from_pretrained(modeldir,local_files_only=True,trust_remote_code=False)

@@ -1,0 +1,117 @@
+name: Structured training composite source kit
+on:
+  push:
+    branches: [rdte/portable-training-composite-kit]
+    paths:
+      - 'research/structured_training/**'
+      - '.github/workflows/structured-composite-kit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-kit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: 5eecfbbc0070d401b5135425673414a57ec42bd3
+          path: .candidate-foundry
+          persist-credentials: false
+      - name: Materialize exact allowlisted source kit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast,hashlib,json,os,shutil,subprocess
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"]);kit=root/"kit";kit.mkdir()
+          sub=Path("research/structured_training");pins=json.loads((sub/"source-kit-pins.json").read_text())
+          seen=set()
+          for f in pins["files"]:
+              p=Path(f["path"])
+              assert p.parent==sub and p.name not in seen and p.is_file() and not p.is_symlink()
+              seen.add(p.name); b=p.read_bytes()
+              actual=hashlib.sha1(b"blob "+str(len(b)).encode()+b"\x00"+b).hexdigest()
+              assert actual==f["blob"],p
+              if p.suffix==".py":ast.parse(b,filename=str(p))
+              dst=kit/p;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(b)
+          for f in ["source-kit-pins.json","requirements-vlm.txt","requirements-mlx-witness.txt","PORTABLE-KIT.md"]:
+              shutil.copyfile(sub/f,kit/sub/f)
+          r=pins["foundry"];f=Path(".candidate-foundry")/r["path"]
+          rev=subprocess.check_output(["git","-C",".candidate-foundry","rev-parse","HEAD"],text=True).strip()
+          assert rev==r["revision"]
+          dest=kit/"foundry"/r["path"];dest.parent.mkdir(parents=True);shutil.copyfile(f,dest);ast.parse(dest.read_bytes())
+          (kit/"foundry-source.txt").write_text(rev+"\n")
+          (kit/"oneirifact-source.txt").write_text(subprocess.check_output(["git","rev-parse","HEAD"],text=True))
+          files=sorted(p for p in kit.rglob("*") if p.is_file())
+          (kit/"SHA256SUMS").write_text("".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.relative_to(kit).as_posix()+"\n" for p in files))
+          print("PASS: verified",len(pins["files"]),"exact source blobs; packaged",len(files),"files plus SHA256SUMS")
+          PY
+          (cd "$RUNNER_TEMP/kit" && sha256sum -c SHA256SUMS)
+      - name: Install minimal CPU regression dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 safetensors==0.8.0
+      - name: Exercise packaged source, full corpus and optimizer recovery
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/kit"
+          PY="$RUNNER_TEMP/venv/bin/python"
+          SRC=research/structured_training
+          E="$RUNNER_TEMP/kit-evidence"
+          mkdir "$E"
+          "$PY" "$SRC/test_atomic_translation.py" 2>&1 | tee "$E/atomic-tests.txt"
+          "$PY" "$SRC/test_feature_cache.py" 2>&1 | tee "$E/cache-tests.txt"
+          "$PY" "$SRC/train.py" export --out "$RUNNER_TEMP/full-corpus" --seed 37 --train 4096 --valid 512 --test 512
+          "$PY" "$SRC/local_run.py" --backend export-mlx --data "$RUNNER_TEMP/full-corpus" --out "$RUNNER_TEMP/translation-a"
+          "$PY" "$SRC/local_run.py" --backend export-mlx --data "$RUNNER_TEMP/full-corpus" --out "$RUNNER_TEMP/translation-b"
+          PYTHONPATH="$SRC" "$PY" - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from local_run import export_mlx
+          root=Path(os.environ["RUNNER_TEMP"])
+          def manifest(d):
+              return {p.relative_to(d).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in d.rglob("*") if p.is_file()}
+          a=manifest(root/"translation-a");b=manifest(root/"translation-b")
+          assert a==b and len(a)==5124
+          p=root/"full-corpus/test.jsonl";p.write_bytes(p.read_bytes()+b"tamper")
+          dest=root/"rejected"
+          try:export_mlx(root/"full-corpus",dest)
+          except ValueError:pass
+          else:raise AssertionError("accepted corrupt test split")
+          assert not dest.exists() and not list(root.glob(".mlx-stage-*"))
+          receipt=json.loads((root/"translation-a/translation-receipt.json").read_text())
+          assert receipt["counts"]=={"train":4096,"valid":512,"test":512}
+          (root/"kit-evidence/full-corpus-report.json").write_text(json.dumps({"status":"PASS","counts":receipt["counts"],"byte_identical_files":len(a),"late_tamper_no_publication":True,"translation_manifest_sha256":hashlib.sha256(json.dumps(a,sort_keys=True).encode()).hexdigest()},indent=2)+"\n")
+          PY
+          "$PY" "$SRC/exact_resume.py" train --steps 120 --out "$RUNNER_TEMP/full-run"
+          "$PY" "$SRC/exact_resume.py" train --steps 47 --out "$RUNNER_TEMP/partial-run"
+          "$PY" "$SRC/exact_resume.py" train --steps 120 --resume "$RUNNER_TEMP/partial-run" --out "$RUNNER_TEMP/resumed-run"
+          "$PY" "$SRC/exact_resume.py" compare --first "$RUNNER_TEMP/full-run" --second "$RUNNER_TEMP/resumed-run" --out "$E/resume-report.json"
+          "$PY" -m pip freeze > "$E/environment.txt"
+          cp oneirifact-source.txt foundry-source.txt SHA256SUMS "$E/"
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: structured-composite-local-source-kit
+          path: ${{ runner.temp }}/kit/
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: structured-composite-kit-evidence
+          path: ${{ runner.temp }}/kit-evidence/
+          retention-days: 7
+          if-no-files-found: warn

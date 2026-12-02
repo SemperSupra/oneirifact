@@ -53,28 +53,49 @@ def ambiguity():
     return {"a":program(a),"b":program(b),"all_nine_observation_channels_equal":same,"different_occupied_voxels":int((av^bv).sum()),"voxel_iou":overlap(av,bv),"interpretation":"observations do not identify hidden cavities uniquely"}
 def corpus(seed):
     rng=random.Random(seed);groups=list(itertools.product(range(2),range(4),range(4),range(4)));rng.shuffle(groups)
-    seen=set();splits={};manifest={};cursor=0
+    partitions={};cursor=0
     for split,ng in (("train",64),("valid",16),("test",16)):
-        chosen=groups[cursor:cursor+ng];cursor+=ng;xs=[];ys=[];view_ids=[];voxel_ids=[];rejected=0
+        partitions[split]=groups[cursor:cursor+ng];cursor+=ng
+    # Reserve each clean base's silhouette for its own split, before sampling any scene.
+    # This prevents an added part in one split from consuming an otherwise necessary
+    # subtraction observation in another split.
+    owner={};reserved={}
+    for split,chosen in partitions.items():
         for g in chosen:
+            base=solid(program([0,*g,0,0,0,0,0,0,0])["base"])
+            obs=render(base);sid=sha(obs[[0,3,6]].astype(np.uint8).tobytes())
+            if sid in reserved and reserved[sid]!=split:raise RuntimeError("base silhouette partition collision")
+            reserved[sid]=split
+    seen_full=set();splits={};manifest={}
+    for split,chosen in partitions.items():
+        xs=[];ys=[];view_ids=[];full_ids=[];voxel_ids=[];rejected=0
+        for g in chosen:
+            base=render(solid(program([0,*g,0,0,0,0,0,0,0])["base"]))
             for op in range(2):
                 count=0
                 for _ in range(20000):
                     t=[op,*g,rng.randrange(2),*(rng.randrange(5) for _ in range(3)),*(rng.randrange(4) for _ in range(3))]
                     try:v=compile_tokens(t)
                     except ValueError:rejected+=1;continue
-                    im=render(v);sid=sha(im[[0,3,6]].astype(np.uint8).tobytes())
-                    # No duplicate silhouette across any split, even where depth differs.
-                    if sid in seen:rejected+=1;continue
-                    seen.add(sid);view_ids.append(sid);voxel_ids.append(sha(v.astype(np.uint8).tobytes()));xs.append(im);ys.append(t);count+=1
+                    im=render(v);sid=sha(im[[0,3,6]].astype(np.uint8).tobytes());fid=sha(im.astype("<f4").tobytes())
+                    # Full observations must be unique. Silhouettes may recur only
+                    # within a split: invisible-to-silhouette but depth-visible cuts
+                    # are a central part of this comparison. Totally hidden cuts
+                    # remain in the separate explicit ambiguity witness.
+                    if np.array_equal(im,base) or fid in seen_full or (sid in reserved and reserved[sid]!=split) or (sid in owner and owner[sid]!=split):
+                        rejected+=1;continue
+                    seen_full.add(fid);owner[sid]=split;view_ids.append(sid);full_ids.append(fid);voxel_ids.append(sha(v.astype(np.uint8).tobytes()));xs.append(im);ys.append(t);count+=1
                     if count==12:break
-                if count!=12:raise RuntimeError("group sampling exhausted")
+                if count!=12:raise RuntimeError("group sampling exhausted: "+canon({"split":split,"group":g,"op":op,"count":count}))
         splits[split]=(torch.from_numpy(np.stack(xs)),torch.tensor(ys,dtype=torch.long))
         manifest[split]={"groups":[list(g) for g in chosen],"count":len(ys),"union":len(ys)//2,"difference":len(ys)//2,
-                         "program_sha256":sha(canon(ys).encode()),"silhouette_hashes_sha256":sha(canon(view_ids).encode()),"voxel_hashes_sha256":sha(canon(voxel_ids).encode()),"rejected_draws":rejected}
+                         "unique_silhouettes":len(set(view_ids)),"within_split_silhouette_repetitions":len(view_ids)-len(set(view_ids)),
+                         "program_sha256":sha(canon(ys).encode()),"silhouette_hashes_sha256":sha(canon(view_ids).encode()),
+                         "full_observation_hashes_sha256":sha(canon(full_ids).encode()),"voxel_hashes_sha256":sha(canon(voxel_ids).encode()),"rejected_draws":rejected}
     sets=[{tuple(g) for g in x["groups"]} for x in manifest.values()]
     assert not any(a&b for a,b in itertools.combinations(sets,2))
-    assert len(seen)==sum(v["count"] for v in manifest.values())
+    assert len(seen_full)==sum(v["count"] for v in manifest.values())
+    assert len(owner)==sum(v["unique_silhouettes"] for v in manifest.values())
     return splits,manifest
 class Net(nn.Module):
     def __init__(self):
@@ -145,11 +166,11 @@ def main():
     for mode in ("silhouette","depth"):
         arms[mode],preds[mode]=train_arm(data,mode,a.seed,a.epochs,a.out);print(canon({"mode":mode,"scores":arms[mode]["learned"]}),flush=True)
     montage(a.out,data["test"][1],preds)
-    gates={"group_disjoint":True,"silhouette_duplicates_zero":True,"hidden_cavity_control":amb["all_nine_observation_channels_equal"],
+    gates={"group_disjoint":True,"silhouette_cross_split_duplicates_zero":True,"full_observation_duplicates_zero":True,"hidden_cavity_control":amb["all_nine_observation_channels_equal"],
            "weights_changed":all(x["weights_changed"] for x in arms.values()),"reload_exact":all(x["reload_exact"] for x in arms.values()),
            "matched_parameters":arms["silhouette"]["parameters"]==arms["depth"]["parameters"]}
     quality={k:v["learned"]["valid_rate"]>=.95 and v["learned"]["voxel_iou"]>=.85 and v["learned"]["difference_iou"]>=.80 and v["learned"]["voxel_iou"]>v["shuffled"]["voxel_iou"] for k,v in arms.items()}
-    report={"scope":"synthetic two-operand voxel CSG with group-disjoint holdout; no real-world/native human claim","seed":a.seed,"corpus":m,
+    report={"scope":"synthetic two-operand voxel CSG, group-disjoint holdout, full observations unique; repeated silhouettes only within split; no real-world/native human claim","seed":a.seed,"corpus":m,
             "epochs":a.epochs,"ambiguity":amb,"arms":arms,"gates":gates,"smoke_passed":all(gates.values()),"quality_passed":quality,
             "source_sha256":sha(Path(__file__).read_bytes()),"seconds":time.monotonic()-start}
     write(a.out/"report.json",report);print(canon({"gates":gates,"quality_passed":quality,"smoke_passed":report["smoke_passed"]}),flush=True)

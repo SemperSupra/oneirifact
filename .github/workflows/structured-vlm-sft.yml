@@ -1,0 +1,53 @@
+name: Pretrained visual-to-program LoRA smoke
+on:
+  pull_request:
+    paths:
+      - 'research/structured_training/vlm_sft.py'
+      - '.github/workflows/structured-vlm-sft.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pretrained-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: 5eecfbbc0070d401b5135425673414a57ec42bd3
+          path: .candidate-foundry
+          persist-credentials: false
+      - name: Acquire and independently verify pinned candidate
+        run: |
+          python3 .candidate-foundry/tools/intake_smolvlm.py acquire --out "$RUNNER_TEMP/candidate"
+          python3 .candidate-foundry/tools/intake_smolvlm.py verify --out "$RUNNER_TEMP/candidate"
+      - name: Install bounded CPU toolchain
+        run: |
+          python3 -m venv "$RUNNER_TEMP/vlm-venv"
+          "$RUNNER_TEMP/vlm-venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
+          "$RUNNER_TEMP/vlm-venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 transformers==4.57.3 peft==0.18.0 accelerate==1.10.1
+      - name: Export synthetic dataset and run real pretrained adapter training
+        run: |
+          "$RUNNER_TEMP/vlm-venv/bin/python" research/structured_training/train.py export --out "$RUNNER_TEMP/vlm-data" --seed 37 --train 64 --valid 16 --test 16
+          HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$RUNNER_TEMP/vlm-venv/bin/python" research/structured_training/vlm_sft.py --candidate "$RUNNER_TEMP/candidate" --data "$RUNNER_TEMP/vlm-data" --out "$RUNNER_TEMP/vlm-result" --steps 24 --eval-count 4
+          "$RUNNER_TEMP/vlm-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/vlm-result/environment.txt"
+          git rev-parse HEAD > "$RUNNER_TEMP/vlm-result/source-commit.txt"
+      - name: Preserve evidence only (no base weights)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: structured-pretrained-vlm-evidence
+          path: |
+            ${{ runner.temp }}/vlm-result/
+            ${{ runner.temp }}/candidate/manifest.json
+          if-no-files-found: warn
+          retention-days: 7

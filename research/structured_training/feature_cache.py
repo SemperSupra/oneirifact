@@ -19,6 +19,8 @@ def checked_path(root,key):
     if not re.fullmatch(r"[a-f0-9]{64}",key):raise ValueError("invalid feature key")
     if root.is_symlink():raise ValueError("symlink cache root")
     return root/(key+".safetensors")
+def validate_visual_shape(shape):
+    if type(shape) is not list or len(shape)!=2 or any(type(n) is not int or n<1 for n in shape):raise ValueError("invalid visual shape")
 def read_cache(root,key,rows,dim):
     p=checked_path(root,key)
     if not os.path.lexists(p):return None
@@ -30,9 +32,10 @@ def read_cache(root,key,rows,dim):
         shape=json.loads(meta["visual_shape"])
     if z.shape!=(rows,dim) or z.dtype!=torch.float32 or not torch.isfinite(z).all():raise ValueError("invalid cached feature tensor")
     if feature_hash(z)!=meta.get("tensor_sha256"):raise ValueError("feature digest mismatch")
-    if type(shape) is not list or len(shape)!=2 or any(type(n) is not int or n<1 for n in shape):raise ValueError("invalid visual shape")
+    validate_visual_shape(shape)
     return z,shape
 def write_cache(root,key,z,shape):
+    validate_visual_shape(shape)
     root.mkdir(parents=True,exist_ok=True)
     dst=checked_path(root,key);z=z.detach().cpu().float().contiguous()
     if z.ndim!=2 or not torch.isfinite(z).all():raise ValueError("bad feature tensor")

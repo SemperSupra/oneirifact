@@ -1,0 +1,4 @@
+# Qualified hosted native ARM64 MLX primitive witness; Python 3.11.
+mlx==0.29.4
+numpy==2.2.6
+Pillow==11.3.0

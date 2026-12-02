@@ -5,6 +5,10 @@ import hashlib
 import json
 import re
 import unittest
+import copy
+import tempfile
+import struct
+from gallery.human_review_gate import GATES, SCHEMA, RECEIPT_SCHEMA, evaluate, verify_review
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -32,12 +36,13 @@ class PublicSiteTests(unittest.TestCase):
         self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human','ux-capabilities.json','guide.html','viewer-panel-controls.js','viewer-panel-controls.css','review','archive.html'})
         self.assertFalse((SITE/'index.html').is_symlink())
         self.assertIn('Review the newest human models',self.home.text)
-        self.assertIn('R295 review catalog',' '.join(self.home.text))
-        self.assertIn('Research candidates, not accepted production anatomy.',' '.join(self.home.text))
+        self.assertIn('QA-gated human review',' '.join(self.home.text))
+        self.assertIn('No model has yet passed all required fidelity gates.',' '.join(self.home.text))
         self.assertNotIn('Renderer qualification gallery',' '.join(self.home.text))
         self.assertNotIn('Current research review — human models R260',' '.join(self.home.text))
-        self.assertTrue({'review/','archive.html','motion/','morph/','anatomy/','construction/','review/catalog.json'}<=links(self.home))
-        self.assertEqual({x for x in links(self.home) if x.startswith('review/?model=')},{'review/?model='+i for i in IDS})
+        self.assertTrue({'review/','archive.html','motion/','morph/','anatomy/','construction/','review/quality.json'}<=links(self.home))
+        self.assertFalse(any(x.startswith('review/?model=') for x in links(self.home)))
+        self.assertIn('review/diagnostics.html',links(self.archive))
     def test_explicit_renderer_source_boundary(self):
         text=' '.join(self.archive.text)
         for s in ('Historical archive','standalone Python/Blender procedural recipe','not native Oneirifact feature graphs','No native Oneirifact pavilion artifact','Native Oneirifact artifact gallery — not yet published'):
@@ -45,7 +50,7 @@ class PublicSiteTests(unittest.TestCase):
         self.assertTrue({'./','review/'}<=links(self.archive))
         self.assertTrue({f'gallery/{p}{ext}' for p in PROFILES for ext in ('.png','.blend','.glb','.json')}<=links(self.archive))
     def test_semantic_document(self):
-        for p in (self.home,self.archive,parse(SITE/'review/index.html')):
+        for p in (self.home,self.archive,parse(SITE/'review/index.html'),parse(SITE/'review/diagnostics.html')):
             self.assertEqual(p.tags.count('h1'),1);self.assertEqual(p.tags.count('main'),1)
             self.assertIn(('html',{'lang':'en'}),p.attrs)
             ids={a['id'] for _,a in p.attrs if 'id' in a}
@@ -68,7 +73,7 @@ class PublicSiteTests(unittest.TestCase):
                     if h.startswith('https:'):self.assertTrue(h.startswith('https://github.com/SemperSupra/oneirifact'))
                     else:self.assertFalse(h.startswith(('/',':')) or 'javascript:' in h or '..' in h.split('/'))
         self.assertFalse(any(x.startswith(('gallery/','inspect/')) for x in links(self.home)))
-        p=parse(SITE/'review/index.html')
+        p=parse(SITE/'review/diagnostics.html')
         self.assertFalse(set(p.tags)&{'iframe','object','embed','form'})
         for tag,a in p.attrs:
             self.assertFalse(any(k.startswith('on') for k in a))
@@ -99,5 +104,48 @@ class PublicSiteTests(unittest.TestCase):
         self.assertEqual(sha(data/'r294-containment.png'),receipt['comparison']['sha256'])
         self.assertEqual(receipt['comparison']['candidate_inside'],0)
         self.assertEqual(receipt['comparison']['candidate_unknown'],0)
+
+    def test_current_review_admission(self):
+        manifest=json.loads((SITE/'review/quality.json').read_text())
+        self.assertEqual(verify_review(SITE),{})
+        self.assertEqual(len(manifest['candidates']),4)
+        self.assertTrue(all(any(v['status']!='PASS' for v in c['gates'].values()) for c in manifest['candidates']))
+        broken=copy.deepcopy(manifest)
+        broken['required_gates'].remove('internal_anatomy')
+        with self.assertRaises(ValueError):evaluate(SITE/'review',broken)
+        broken=copy.deepcopy(manifest)
+        broken['candidates'][0]['gates']['internal_anatomy']['status']='UNKNOWN'
+        with self.assertRaises(ValueError):evaluate(SITE/'review',broken)
+        broken=copy.deepcopy(manifest)
+        broken['candidates'].append(copy.deepcopy(broken['candidates'][0]))
+        with self.assertRaises(ValueError):evaluate(SITE/'review',broken)
+        broken=copy.deepcopy(manifest)
+        for g in broken['candidates'][0]['gates'].values():g['status']='PASS'
+        with self.assertRaises(ValueError):evaluate(SITE/'review',broken)
+    def test_admission_positive_and_negative_controls(self):
+        # Synthetic transport/control only. Not a real human or scientific PASS.
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'qualified').mkdir()
+            (root/'qualification-evidence'/'fixture').mkdir(parents=True)
+            doc=json.dumps({'asset':{'version':'2.0'},'nodes':[{}],'meshes':[{}],'skins':[{}],'animations':[{}],'scenes':[{}],'buffers':[{'byteLength':4}]}).encode()
+            doc+=b' '*((-len(doc))%4)
+            blob=struct.pack('<4sII',b'glTF',2,12+8+len(doc)+8+4)+struct.pack('<I4s',len(doc),b'JSON')+doc+struct.pack('<I4s',4,b'BIN\x00')+b'\x00'*4
+            model=root/'qualified/fixture.glb';model.write_bytes(blob)
+            digest=sha(model);source='a'*40
+            c={'id':'fixture','title':'Fixture only','revision':'R0','source_commit':source,'artifact_sha256':digest,'bytes':len(blob),'asset':'qualified/fixture.glb','gates':{}}
+            m={'schema':SCHEMA,'revision':'R0','observed_public_source':source,'required_gates':list(GATES),'candidates':[c]}
+            for key in GATES:
+                rel='qualification-evidence/fixture/'+key+'.json'
+                p=root/rel;p.write_text(json.dumps({'schema':RECEIPT_SCHEMA,'gate':key,'verdict':'PASS','candidate_id':'fixture','artifact_sha256':digest,'source_commit':source,'critic':'independent-test-oracle','producer':'synthetic-control','criteria_revision':'control-v1','execution_receipt':'test-only'}))
+                c['gates'][key]={'status':'PASS','reason':'synthetic control','receipt':rel,'receipt_sha256':sha(p)}
+            self.assertEqual(evaluate(root,m),{'fixture':'qualified/fixture.glb'})
+            c['gates']['motion_reference']['status']='HOLD';self.assertEqual(evaluate(root,m),{})
+            c['gates']['motion_reference']['status']='PASS'
+            p=root/c['gates']['internal_anatomy']['receipt'];r=json.loads(p.read_text());r['source_commit']='b'*40;p.write_text(json.dumps(r))
+            c['gates']['internal_anatomy']['receipt_sha256']=sha(p)
+            with self.assertRaises(ValueError):evaluate(root,m)
+            r['source_commit']=source;p.write_text(json.dumps(r));c['gates']['internal_anatomy']['receipt_sha256']=sha(p)
+            model.write_bytes(blob[:-1]+b'X')
+            with self.assertRaises(ValueError):evaluate(root,m)
 
 if __name__=='__main__':unittest.main()

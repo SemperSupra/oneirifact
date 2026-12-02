@@ -36,7 +36,11 @@ try{
  await call('Page.navigate',{url:base});await until("document.readyState==='complete'&&document.querySelector('h1')?.textContent==='Oneirifact'");
  assert(await val("document.body.innerText.includes('Review the newest human models')&&!document.querySelector('img[src^=\"gallery/\"]')"));
  await shot('r295-home-desktop');
- await call('Page.navigate',{url:base+'review/'});await until("window.currentReview&&currentReview.getState().modelCount===4&&document.getElementById('preview').naturalWidth>0");
+ await call('Page.navigate',{url:base+'review/'});await until("document.readyState==='complete'&&document.querySelector('[data-qualified-count]')?.getAttribute('data-qualified-count')==='0'");
+ assert(await val("document.querySelectorAll('[data-qualified-id],img,canvas,video').length===0&&!document.querySelector('a[href$=\".glb\"]')"),'Held model leaked into active review');
+ checks.push({id:'qualified_only_no_stale_model',status:'PASS'});await shot('r335-qualified-review-desktop');
+ await size(390,844,2);assert(await val('document.documentElement.scrollWidth<=document.documentElement.clientWidth+2'));await shot('r335-qualified-review-phone');await size(1920,1080);
+ await call('Page.navigate',{url:base+'review/diagnostics.html'});await until("window.currentReview&&currentReview.getState().modelCount===4&&document.getElementById('preview').naturalWidth>0");
  const initial=await val('currentReview.getState()');assert.equal(initial.selected,'female75');assert.equal(initial.clip,'jogging');assert.equal(initial.loaded,false);
  assert(!requests.some(p=>p.endsWith('.glb')),'Heavy asset preloaded');
  let l=await layout();assert(l.scroll<=l.viewport+2&&l.models===4&&l.preview===480,JSON.stringify(l));checks.push({id:'current_only_lazy_default',...l});

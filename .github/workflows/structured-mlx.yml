@@ -1,0 +1,83 @@
+name: Structured native MLX portability witness
+on:
+  pull_request:
+    paths:
+      - 'research/structured_training/mlx_witness.py'
+      - '.github/workflows/structured-mlx.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/train.py export --out "$RUNNER_TEMP/portable-data" --seed 37 --train 4096 --valid 512 --test 512
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portable-synthetic-data
+          path: ${{ runner.temp }}/portable-data/
+          retention-days: 7
+          if-no-files-found: error
+  mlx-arm64:
+    needs: portable-data
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: portable-synthetic-data
+          path: ${{ runner.temp }}/portable-data
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.11'
+          architecture: arm64
+      - name: Explicit standard-runner ARM64 and CPU MLX training
+        run: |
+          test "$(uname -m)" = arm64
+          python3 -VV
+          python3 -c 'import sys, platform; assert sys.version_info[:2] == (3, 11) and platform.machine() == "arm64"'
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check mlx==0.29.4 numpy==2.2.6 Pillow==11.3.0
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/mlx_witness.py --data "$RUNNER_TEMP/portable-data" --out "$RUNNER_TEMP/mlx-result" --device cpu
+      - name: Capture environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/mlx-result"
+          git rev-parse HEAD > "$RUNNER_TEMP/mlx-result/source-commit.txt"
+          python3 -VV > "$RUNNER_TEMP/mlx-result/python-version.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/mlx-result/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mlx-arm64-evidence
+          path: ${{ runner.temp }}/mlx-result/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Explicit Metal training on the same standard ARM64 runner
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/mlx_witness.py --data "$RUNNER_TEMP/portable-data" --out "$RUNNER_TEMP/mlx-metal-result" --device gpu
+      - name: Preserve Metal evidence and exact environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/mlx-metal-result"
+          git rev-parse HEAD > "$RUNNER_TEMP/mlx-metal-result/source-commit.txt"
+          python3 -VV > "$RUNNER_TEMP/mlx-metal-result/python-version.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/mlx-metal-result/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mlx-arm64-metal-evidence
+          path: ${{ runner.temp }}/mlx-metal-result/
+          retention-days: 7
+          if-no-files-found: error

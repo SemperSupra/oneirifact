@@ -1,0 +1,58 @@
+name: Structured exact training continuation
+on:
+  pull_request:
+    paths:
+      - 'research/structured_training/exact_resume.py'
+      - '.github/workflows/structured-exact-resume.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resume-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [173, 419]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0
+      - name: Separate-process interruption and exact state comparison
+        run: |
+          set -euo pipefail
+          PY="$RUNNER_TEMP/venv/bin/python"
+          SRC=research/structured_training/exact_resume.py
+          OUT="$RUNNER_TEMP/resume-evidence"
+          mkdir "$OUT"
+          "$PY" "$SRC" train --seed ${{ matrix.seed }} --steps 120 --out "$OUT/full"
+          "$PY" "$SRC" train --seed ${{ matrix.seed }} --steps 47 --out "$OUT/partial"
+          "$PY" "$SRC" train --seed ${{ matrix.seed }} --steps 120 --resume "$OUT/partial" --out "$OUT/resumed"
+          "$PY" "$SRC" compare --seed ${{ matrix.seed }} --first "$OUT/full" --second "$OUT/resumed" --out "$OUT/report.json"
+          # Every negative control must fail before producing an output checkpoint.
+          cp -r "$OUT/partial" "$RUNNER_TEMP/corrupted"
+          printf x >> "$RUNNER_TEMP/corrupted/state.pt"
+          if "$PY" "$SRC" train --seed ${{ matrix.seed }} --steps 120 --resume "$RUNNER_TEMP/corrupted" --out "$OUT/unexpected-corrupt"; then exit 1; fi
+          test ! -e "$OUT/unexpected-corrupt"
+          if "$PY" "$SRC" train --seed 999 --steps 120 --resume "$OUT/partial" --out "$OUT/unexpected-identity"; then exit 1; fi
+          test ! -e "$OUT/unexpected-identity"
+          if "$PY" "$SRC" train --seed ${{ matrix.seed }} --steps 120 --resume "$OUT/partial" --out "$OUT/full"; then exit 1; fi
+          "$PY" "$SRC" compare --seed ${{ matrix.seed }} --first "$OUT/full" --second "$OUT/resumed" --out "$OUT/report.json"
+          printf 'PASS: tamper, mismatched corpus identity and overwrite rejected\n' > "$OUT/negative-controls.txt"
+          git rev-parse HEAD > "$OUT/source-commit.txt"
+          "$PY" -m pip freeze > "$OUT/environment.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exact-resume-seed-${{ matrix.seed }}
+          path: ${{ runner.temp }}/resume-evidence/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,48 @@
+name: Structured compositional CSG curriculum
+on:
+  push:
+    branches: [rdte/compositional-csg-curriculum]
+    paths:
+      - 'research/structured_training/compositional_csg.py'
+      - '.github/workflows/structured-compositional-csg.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  csg-curriculum:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1049, 1301]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install bounded CPU dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 safetensors==0.8.0
+      - name: Train matched silhouette and depth-enhanced decoders
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/compositional_csg.py --out "$RUNNER_TEMP/csg-evidence" --seed ${{ matrix.seed }}
+      - name: Record actual source and environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/csg-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/csg-evidence/source-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/csg-evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: compositional-csg-seed-${{ matrix.seed }}
+          path: ${{ runner.temp }}/csg-evidence/
+          retention-days: 7
+          if-no-files-found: error

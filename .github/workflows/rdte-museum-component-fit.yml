@@ -1,0 +1,36 @@
+name: Museum component fit comparison
+on:
+  pull_request:
+    paths: ['experiments/maf-component-fit/**','.github/workflows/rdte-museum-component-fit.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - specimen: mammoth
+            digest: 9633d983babfddbe7379c8e03394e3670ab36c337242709ebbdccea2beb8e530
+          - specimen: triceratops
+            digest: cd8525c7371d14876bcdefe3f579d216bf597db892c2de6ed597da86bf1a98b3
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: c5481e94f2640804c8402b9c0b62e18d906bfb95
+          path: foundry
+          persist-credentials: false
+      - run: python3 foundry/tools/intake_smithsonian_oneirifact.py --specimen "${{ matrix.specimen }}" --out candidate
+      - run: python3 experiments/maf-component-fit/compare.py candidate "${{ matrix.digest }}" result
+      - run: python3 foundry/tools/inspect_glb.py result/proxy.glb --out result/inspection.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: component-fit-${{ matrix.specimen }}
+          path: result
+          if-no-files-found: error

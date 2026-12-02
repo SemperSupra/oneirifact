@@ -9,28 +9,85 @@ def validate_target(t):
     if set(t)!={"schema","op","origin","size"} or t["schema"]!="primitive-program/v1" or t["op"] not in ("box","elliptic-cylinder"): raise ValueError("schema")
     for k,lo,hi in (("origin",1,5),("size",4,7)):
         if type(t[k])!=list or len(t[k])!=3 or any(type(v)!=int or not lo<=v<=hi for v in t[k]): raise ValueError("domain")
+def publish_new_directory(stage,out):
+    """Atomic no-replace rename on supported local filesystems. Fail closed."""
+    import ctypes
+    if os.name=="nt":
+        # Windows rename rejects an existing destination, including empty directories.
+        os.rename(stage,out)
+        return
+    lib=ctypes.CDLL(None,use_errno=True)
+    src,dst=os.fsencode(stage),os.fsencode(out)
+    if sys.platform=="linux":
+        fn=getattr(lib,"renameat2",None)
+        if fn is None: raise RuntimeError("atomic no-replace rename unavailable")
+        fn.argtypes=[ctypes.c_int,ctypes.c_char_p,ctypes.c_int,ctypes.c_char_p,ctypes.c_uint]
+        fn.restype=ctypes.c_int
+        rc=fn(-100,src,-100,dst,1)
+    elif sys.platform=="darwin":
+        fn=getattr(lib,"renamex_np",None)
+        if fn is None: raise RuntimeError("atomic no-replace rename unavailable")
+        fn.argtypes=[ctypes.c_char_p,ctypes.c_char_p,ctypes.c_uint]
+        fn.restype=ctypes.c_int
+        rc=fn(src,dst,4)
+    else:
+        raise RuntimeError("unsupported atomic directory publication platform")
+    if rc!=0:
+        err=ctypes.get_errno()
+        raise OSError(err,os.strerror(err),str(out))
+
+def read_regular(path):
+    if path.is_symlink() or not path.is_file(): raise ValueError("nonregular dataset file")
+    return path.read_bytes()
+
 def export_mlx(data,out):
-    m=json.loads((data/"manifest.json").read_text())
-    out.mkdir(parents=True,exist_ok=False);(out/"images").mkdir()
-    seen=set();images=set();counts={}
-    for split in ("train","valid","test"):
-        p=data/(split+".jsonl")
-        if sha(p)!=m["files"][p.name]: raise ValueError("dataset manifest")
-        count=0
-        with (out/p.name).open("x") as f:
-            for line in p.read_text().splitlines():
-                r=json.loads(line);validate_target(r["target"])
-                ident=hashlib.sha256(canonical(r["target"]).encode()).hexdigest()
-                rel="images/"+ident+".png";src=data/rel
-                if ident!=r["id"] or ident in seen or r["image"]!=rel or src.is_symlink() or sha(src)!=r["image_sha256"] or r["image_sha256"] in images: raise ValueError("split or image integrity")
-                seen.add(ident);images.add(r["image_sha256"]);shutil.copyfile(src,out/rel)
-                row={"images":[rel],"messages":[{"role":"user","content":r["prompt"]},{"role":"assistant","content":canonical(r["target"])}]}
-                f.write(canonical(row)+"\n");count+=1
-        if not count: raise ValueError("empty split")
-        counts[split]=count
-    receipt={"source_manifest_sha256":sha(data/"manifest.json"),"counts":counts,"files":{p.name:sha(p) for p in out.glob("*.jsonl")},"status":"translated-not-MLX-trained"}
-    (out/"translation-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
-    return receipt
+    """Stage privately; never publish an incomplete or overwritten dataset."""
+    import tempfile
+    data=data.resolve(strict=True)
+    if not data.is_dir(): raise ValueError("dataset root")
+    out=out.absolute()
+    out.parent.mkdir(parents=True,exist_ok=True)
+    out=out.parent.resolve()/out.name
+    if os.path.lexists(out): raise FileExistsError(out)
+    if data==out or data in out.parents: raise ValueError("destination inside source")
+    if (data/"images").is_symlink() or not (data/"images").is_dir(): raise ValueError("image directory")
+    raw=read_regular(data/"manifest.json");m=json.loads(raw)
+    if m.get("schema")!="primitive-program/v1" or set(m["files"])!={"train.jsonl","valid.jsonl","test.jsonl"} or set(m["splits"])!={"train","valid","test"}:
+        raise ValueError("dataset manifest schema")
+    stage=Path(tempfile.mkdtemp(prefix=".mlx-stage-",dir=out.parent))
+    try:
+        (stage/"images").mkdir()
+        seen=set();images=set();counts={}
+        for split in ("train","valid","test"):
+            name=split+".jsonl";payload=read_regular(data/name)
+            if hashlib.sha256(payload).hexdigest()!=m["files"][name]: raise ValueError("dataset manifest")
+            tokens=[];count=0
+            with (stage/name).open("x",encoding="utf-8",newline="\n") as f:
+                for line in payload.decode("utf-8").splitlines():
+                    r=json.loads(line);t=r["target"];validate_target(t)
+                    ident=hashlib.sha256(canonical(t).encode()).hexdigest()
+                    rel="images/"+ident+".png";src=data/rel
+                    if ident!=r["id"] or ident in seen or r["image"]!=rel or r["image_sha256"] in images or not isinstance(r["prompt"],str):
+                        raise ValueError("split or image integrity")
+                    content=read_regular(src)
+                    if hashlib.sha256(content).hexdigest()!=r["image_sha256"]: raise ValueError("image integrity")
+                    seen.add(ident);images.add(r["image_sha256"])
+                    (stage/rel).write_bytes(content)
+                    tokens.append([int(t["op"]=="elliptic-cylinder")]+t["origin"]+t["size"])
+                    row={"images":[rel],"messages":[{"role":"user","content":r["prompt"]},{"role":"assistant","content":canonical(t)}]}
+                    f.write(canonical(row)+"\n");count+=1
+            if count==0 or count!=m["splits"][split]["count"]: raise ValueError("split count")
+            if hashlib.sha256(canonical(tokens).encode()).hexdigest()!=m["splits"][split]["program_sha256"]:
+                raise ValueError("split program digest")
+            counts[split]=count
+        receipt={"source_manifest_sha256":hashlib.sha256(raw).hexdigest(),"counts":counts,
+                 "files":{p.name:sha(p) for p in sorted(stage.glob("*.jsonl"))},
+                 "status":"translated-not-MLX-trained"}
+        (stage/"translation-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8",newline="\n")
+        publish_new_directory(stage,out)
+        return receipt
+    finally:
+        if stage.exists():shutil.rmtree(stage)
 def run(argv,env):
     print(json.dumps({"command":list(map(str,argv))}),flush=True)
     subprocess.run(list(map(str,argv)),check=True,env=env)

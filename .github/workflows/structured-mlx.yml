@@ -38,9 +38,15 @@ jobs:
         with:
           name: portable-synthetic-data
           path: ${{ runner.temp }}/portable-data
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.11'
+          architecture: arm64
       - name: Explicit standard-runner ARM64 and CPU MLX training
         run: |
           test "$(uname -m)" = arm64
+          python3 -VV
+          python3 -c 'import sys, platform; assert sys.version_info[:2] == (3, 11) and platform.machine() == "arm64"'
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check mlx==0.29.4 numpy==2.2.6 Pillow==11.3.0
           "$RUNNER_TEMP/venv/bin/python" research/structured_training/mlx_witness.py --data "$RUNNER_TEMP/portable-data" --out "$RUNNER_TEMP/mlx-result" --device cpu
@@ -49,6 +55,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/mlx-result"
           git rev-parse HEAD > "$RUNNER_TEMP/mlx-result/source-commit.txt"
+          python3 -VV > "$RUNNER_TEMP/mlx-result/python-version.txt"
           if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/mlx-result/environment.txt"; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

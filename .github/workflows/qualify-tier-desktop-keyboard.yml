@@ -56,7 +56,14 @@ jobs:
           go build -trimpath -o $cli ./cmd/tierstudio
           if ($LASTEXITCODE -ne 0) {throw 'GO_BUILD_FAILED'}
           if ((git hash-object gui/StudioProbe.ps1) -ne '717416e5495c43dad533a15c9cb5f2141c3e1526') {throw 'ORIGINAL_GUI_CHANGED'}
-          try { & ./gui/Test-StudioKeyboard.ps1 -Cli $cli -Output $out }
+          try {
+            & ./gui/Test-StudioKeyboard.ps1 -Cli $cli -Output $out
+            $receipt=Get-Content -Raw -LiteralPath (Join-Path $out 'native-keyboard-receipt.json') | ConvertFrom-Json
+            $trace=@(Get-Content -Raw -LiteralPath (Join-Path $out 'keyboard-focus-trace.json') | ConvertFrom-Json)
+            if ($receipt.result -cne 'PASS' -or @($receipt.checks.PSObject.Properties).Count -lt 10 -or @($receipt.checks.PSObject.Properties | Where-Object Value -ne 'PASS').Count -ne 0) {throw 'KEYBOARD_RECEIPT_NOT_ACCEPTED'}
+            if ($trace.Count -lt 20) {throw 'KEYBOARD_FOCUS_TRACE_MISSING'}
+            $receipt | ConvertTo-Json -Depth 8
+          }
           finally {
             Get-ChildItem -LiteralPath $out -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object {
               '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(),$_.Name
@@ -67,6 +74,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-native-keyboard-custody
-          path: ${{ runner.temp }}/r305-native-studio
+          path: ${{ runner.temp }}/native-keyboard-custody
           retention-days: 14
-          if-no-files-found: warn
+          if-no-files-found: error

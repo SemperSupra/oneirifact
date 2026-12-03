@@ -261,7 +261,7 @@ function File-Dialog([string]$action,[string]$title,[string]$confirm,[string]$pa
     $m=@($dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants,$c)|Where-Object {$_.Current.AutomationId -in @('1001','1148') -or $_.Current.Name -in @('File name:','File name')})
     if ($m.Count -eq 1) {return $m[0]};return $null
   } 'native file name edit'
-  if ($confirm -ceq 'Cancel') {
+  if ($confirm -ceq 'Cancel' -and [string]::IsNullOrEmpty($path)) {
     Send-Key $dialogHandle '{ESC}'
   } else {
     $f=Observe-Focus $dialogHandle 'dialog-initial'
@@ -273,7 +273,7 @@ function File-Dialog([string]$action,[string]$title,[string]$confirm,[string]$pa
     Send-Key $dialogHandle '^a'
     Send-Key $dialogHandle (Literal-Keys $path)
     Assert ((Read-Value $edit) -ceq $path) 'KEYBOARD_FILENAME_MISMATCH'
-    Send-Key $dialogHandle '{ENTER}'
+    if ($confirm -ceq 'Cancel') {Send-Key $dialogHandle '{ESC}'} else {Send-Key $dialogHandle '{ENTER}'}
   }
   Wait-Until {-not [R305Window]::IsWindow($dialogHandle)} "dismissed native $title"|Out-Null
   $restored=Observe-Focus $script:dialogAppHandle 'dialog-dismissed'
@@ -310,7 +310,7 @@ try {
   $before=Read-State
   File-Dialog 'Open project' 'Open portable source' 'Cancel' ''
   Assert ((Read-State) -ceq $before) 'LOADED_OPEN_CANCEL_CHANGED_STATE'
-  File-Dialog 'Export original' 'Export immutable snapshot' 'Cancel' ''
+  File-Dialog 'Export original' 'Export immutable snapshot' 'Cancel' $dest
   Assert ((Read-State) -ceq $before) 'SAVE_CANCEL_CHANGED_STATE'
   Assert (-not (Test-Path -LiteralPath $dest)) 'SAVE_CANCEL_CREATED_OUTPUT'
   $report.checks.loaded_open_and_save_escape_preserve_snapshot='PASS'

@@ -1,0 +1,85 @@
+name: Actual facial targeted sequential repair
+on:
+  push:
+    branches:
+      - rdte/face-critic-targeted-repair-20261203
+    paths:
+      - .github/workflows/rdte-face-critic-targeted.yml
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact source and evaluate fixed targeted repair experiment
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          node --check tests/rdte_face_critic_targeted_repair.mjs
+          python3 gallery/restore_motion_release.py
+          node tests/rdte_face_critic_targeted_repair.mjs "$RUNNER_TEMP/face-targeted"
+      - name: Verify bounded per-step gates and output custody
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"face-targeted"
+          d=json.loads((p/"receipt.json").read_text())
+          assert d["status"]=="FINITE_SAMPLE_TARGETED_DERIVED_TRIAL_ONLY"
+          summary={"poses":0,"trials":0,"attempts":0,"accepted_steps":0,"advances":0,"rescued_prior_holds":0,"products":0,"cases":[]}
+          def retained(v):
+            return .90<=v["displacement_l2_retention"]<=1.10 and .85<=v["peak_displacement_retention"]<=1.15 and .85<=v["top5pct_median_amplitude_ratio"]<=1.15 and v["relative_target_error"]<=.20 and v["max_outside_crop_correction_m"]<=1e-12 and v["max_exact_rest_seam_delta_m"]<=1e-10
+          for m in d["models"]:
+            for r in m["results"]:
+              assert r["case"] in ("surprise","bite")
+              summary["poses"]+=1
+              original=r["variants"][0];t=r["targeted"];assert len(t["trials"])==2
+              summary["trials"]+=2
+              assert {q["cap"] for q in t["trials"]}=={.0015,.003}
+              for q in t["trials"]:
+                rows=q["attempts"];assert len(rows)<=48
+                summary["attempts"]+=len(rows)
+                prev=(original["edge_flags"],original["area_flags"]);accepted=0
+                for a in rows:
+                  assert 0<=a["step"]<16
+                  if a["state"] in ("CAP_HOLD","DEGENERATE_HOLD"):continue
+                  assert (a["before_edges"],a["before_areas"])==prev
+                  gate=retained(a) and a["edge_flags"]<prev[0] and a["area_flags"]<=prev[1] and a["added_edges"]==a["added_areas"]==0
+                  assert (a["state"]=="ACCEPT_STEP")==gate
+                  if gate:prev=(a["edge_flags"],a["area_flags"]);accepted+=1
+                assert accepted==q["accepted_steps"];summary["accepted_steps"]+=accepted
+                v=q["metrics"];assert (v["edge_flags"],v["area_flags"])==prev and v["new_edge_flags"]==v["new_area_flags"]==0
+                assert v["peak_correction_m"]<=q["cap"]+1e-10
+                assert v["diagnostic_candidate"]==(retained(v) and v["edge_flags"]<original["edge_flags"] and v["area_flags"]<=original["area_flags"])
+              if t["advances_prior"]:
+                assert t["selected"] and t["selected"]["metrics"]["diagnostic_candidate"]
+                summary["advances"]+=1
+                summary["rescued_prior_holds"]+=r["guard"]["decision"]=="HOLD"
+                assert len(r["products"])==1
+              else:assert not r["products"]
+              for obj in r["products"]:
+                b=(p/obj["file"]).read_bytes()
+                assert hashlib.sha256(b).hexdigest()==obj["sha256"]
+                assert sum(x.startswith(b"v ") for x in b.splitlines())==obj["vertices"]
+                assert sum(x.startswith(b"f ") for x in b.splitlines())==obj["triangles"]
+                summary["products"]+=1
+              prior=next((x for x in r["guard"]["grid"] if r["guard"]["selected"] and x["kind"]==r["guard"]["selected"]["kind"]),None)
+              summary["cases"].append({"sex":m["sex"],"pose":r["case"],"original_edges":original["edge_flags"],"original_areas":original["area_flags"],"prior":None if prior is None else [prior["edge_flags"],prior["area_flags"]],"targeted":None if t["selected"] is None else [t["selected"]["metrics"]["edge_flags"],t["selected"]["metrics"]["area_flags"]],"decision":t["decision"],"accepted_steps":[q["accepted_steps"] for q in t["trials"]]})
+          assert summary["poses"]==4 and summary["trials"]==8 and summary["attempts"]<=384
+          (p/"summary.json").write_text(json.dumps(summary,sort_keys=True,indent=2)+"\n")
+          print("TARGETED_READBACK="+json.dumps(summary,sort_keys=True))
+          PY
+      - name: Preserve exact candidate and negative results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: face-targeted-repair
+          path: ${{ runner.temp }}/face-targeted
+          if-no-files-found: warn
+          retention-days: 14

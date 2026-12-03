@@ -1,0 +1,59 @@
+name: Real captured object media observation
+on:
+  push:
+    branches: [rdte/real-media-observation-v1]
+    paths:
+      - 'experiments/real-media-observation-v1/**'
+      - '.github/workflows/structured-real-media-observation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  captured-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [photo, video]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: ab7269df12d0e612194721fde4b29cd9b3156690
+          path: .candidate-foundry
+          persist-credentials: false
+      - name: Foundry rights and source-pin controls
+        run: python3 .candidate-foundry/tests/test_oneirifact_cc0_media.py
+      - name: Install bounded observation environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 opencv-python-headless==4.12.0.88
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+      - name: Acquire captured sources through exact Foundry candidate and execute observation
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/media-evidence"
+          if test "${{ matrix.group }}" = photo; then assets="vase instrument_photo"; else assets="instrument_video"; fi
+          for asset in $assets; do
+            python3 .candidate-foundry/tools/intake_oneirifact_cc0_media.py --asset "$asset" --out "$RUNNER_TEMP/media-evidence/$asset-candidate"
+            "$RUNNER_TEMP/venv/bin/python" experiments/real-media-observation-v1/observe.py --asset "$asset" --candidate "$RUNNER_TEMP/media-evidence/$asset-candidate" --out "$RUNNER_TEMP/media-evidence/$asset-observation"
+          done
+      - name: Record actual source and environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/media-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/media-evidence/source-commit.txt"
+          git -C .candidate-foundry rev-parse HEAD > "$RUNNER_TEMP/media-evidence/foundry-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/media-evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: real-media-${{ matrix.group }}
+          path: ${{ runner.temp }}/media-evidence/
+          retention-days: 7
+          if-no-files-found: error

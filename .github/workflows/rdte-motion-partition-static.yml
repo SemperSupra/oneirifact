@@ -1,0 +1,24 @@
+name: Sampled mesh pair partition witness
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/rdte_motion_partition_static.mjs'
+      - '.github/workflows/rdte-motion-partition-static.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run bounded deterministic witness
+        run: |
+          node --version
+          test "$(git hash-object site/human/contact-audit.js)" = 403c5c99ea64efef7cc139a4a6753864307c432a
+          node --check tests/rdte_motion_partition_static.mjs
+          node --test tests/rdte_motion_partition_static.mjs

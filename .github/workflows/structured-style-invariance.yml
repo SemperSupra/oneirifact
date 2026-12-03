@@ -1,0 +1,48 @@
+name: Structured schematic style invariance
+on:
+  push:
+    branches: [rdte/style-invariance-v1]
+    paths:
+      - 'research/structured_training/style_invariance_witness.py'
+      - '.github/workflows/structured-style-invariance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  style-invariance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1901, 2027]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install bounded CPU dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 safetensors==0.8.0
+      - name: Train four matched schematic appearance ablations
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/style_invariance_witness.py --out "$RUNNER_TEMP/style-evidence" --seed ${{ matrix.seed }}
+      - name: Capture actual environment and source
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/style-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/style-evidence/source-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/style-evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: style-invariance-seed-${{ matrix.seed }}
+          path: ${{ runner.temp }}/style-evidence/
+          retention-days: 7
+          if-no-files-found: error

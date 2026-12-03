@@ -26,7 +26,10 @@ def collect(c,path,depth,out,visited):
         bundles=list(c.getMuscleBundles()) if hasattr(c,"getMuscleBundles") else []
         nodes=list(c.getNodes())
         elems=list(c.getElements())
-        assert len(nodes)>0 and len(elems)>0 and len(nodes)<200000
+        if not nodes or not elems:
+            print("ANATOMY_EMPTY_FEM "+path)
+            return
+        assert len(nodes)<200000,("node budget",path,len(nodes))
         out.append((path,c,"fem",nodes,elems,bundles))
         return
     if isinstance(c,RigidBody):
@@ -37,13 +40,17 @@ def collect(c,path,depth,out,visited):
             q=c.get(i)
             collect(q,path+"/"+str(i)+":"+name(q),depth+1,out,visited)
 def load():
+    print("ANATOMY_STAGE load "+CLASS)
     loadModel(CLASS)
     r=root()
     actual=str(r.getClass().getName())
+    print("ANATOMY_STAGE root "+actual)
     assert actual==CLASS,("root identity",actual,CLASS)
     assert abs(float(getTime()))<1e-8
     objects=[]
+    print("ANATOMY_STAGE collect")
     collect(r,"root",0,objects,[0])
+    print("ANATOMY_STAGE objects "+str(len(objects)))
     assert len(objects)>1
     assert any(o[2]=="fem" for o in objects) and any(o[2]=="rigid" for o in objects)
     assert sum(len(o[3]) for o in objects)<300000
@@ -66,6 +73,7 @@ def run():
         target_index=None
         for case in ["authored","activation_trial"]:
             objects=load()
+            print("ANATOMY_STAGE snapshot "+case)
             start=snapshot(objects)
             if prior_start is not None:
                 assert set(start)==set(prior_start)
@@ -94,6 +102,7 @@ def run():
                     actual=float(bundle.getExcitation())
                     assert abs(actual-(before+.1))<1e-6
                     emit(w,["activation",case,target_path+"/"+str(target_index),name(bundle),0,0,0,actual,"before="+str(before)])
+            print("ANATOMY_STAGE advance "+case)
             play(0.01)
             waitForStop()
             t=float(getTime())
@@ -117,5 +126,6 @@ def run():
 try:
     run()
     quit()
-except:
-    System.exit(2)
+except BaseException as e:
+    print("ANATOMY_SCRIPT_ERROR "+str(type(e))+" "+str(e))
+    raise

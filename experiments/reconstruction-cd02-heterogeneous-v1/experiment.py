@@ -102,7 +102,11 @@ def candidate_options(q):
     if not res or res[0][0]!=primary:return []
     return res
 def search(obs,seed):
-    known=np.concatenate([a["known"].ravel() for a in obs]);t=s.targets(obs)[known];fg=int(np.isfinite(t).sum());assert fg>=80
+    known=np.concatenate([a["known"].ravel() for a in obs]);t=s.targets(obs)[known];fg=int(np.isfinite(t).sum())
+    evidence={"known_rays":int(known.sum()),"unknown_rays":int((~known).sum()),"observed_foreground_samples":fg}
+    # A hidden or barely visible object is a valid negative treatment, not a harness failure.
+    if fg<80:
+        return {},{},{},{},{"part_rasters":0,"loss_evaluations":0,"partitions_attempted":0,"status":"INSUFFICIENT_OBSERVED_FOREGROUND",**evidence}
     pts=np.concatenate([o.lift(x) for x in obs]);pts=pts[np.linspace(0,len(pts)-1,min(len(pts),12000),dtype=int)]
     partitions=[]
     try:groups,_=m.clusters(obs);partitions.append(("occupancy",groups))
@@ -112,7 +116,7 @@ def search(obs,seed):
             groups=cd.kmeans(pts,k,seed+101*k+j)
             if groups is not None:partitions.append((f"split-{k}-{j}",groups))
     assert len(partitions)<=16
-    records={};meshes={};count={"part_rasters":0,"loss_evaluations":0,"partitions_attempted":len(partitions)}
+    records={};meshes={};count={"part_rasters":0,"loss_evaluations":0,"partitions_attempted":len(partitions),"status":"SEARCH_EXECUTED",**evidence}
     def loss(arr):
         count["loss_evaluations"]+=1
         return float(s.total_loss(np.minimum.reduce(arr),t)/fg)
@@ -124,7 +128,8 @@ def search(obs,seed):
         meshes[tag]=(rec,v,f,rb,b)
     for name,groups in partitions:
         if not 1<=len(groups)<=8:continue
-        opts=[candidate_options(q) for q in groups]
+        try:opts=[candidate_options(q) for q in groups]
+        except (ValueError,np.linalg.LinAlgError):continue
         if any(not x for x in opts):continue
         cache=[]
         for options in opts:
@@ -152,6 +157,7 @@ def search(obs,seed):
         other=[records[k]["penalized"] for k in tags if records[k]["parts"]!=r["parts"]]
         gap=max(0.,min(other)-r["penalized"]) if other else None
         choices[arm]=tag;features[arm]={"loss":r["observed_loss"],"gap":gap,"count":r["parts"]}
+    if not choices:count["status"]="NO_ADMISSIBLE_PROPOSAL"
     return records,meshes,choices,features,count
 def matches(parts,truth):
     c=np.asarray([center(q) for q in parts]);t=np.asarray(truth["centers"]);d=np.linalg.norm(c[:,None,:]-t[None,:,:],axis=2);ii,jj=linear_sum_assignment(d)
@@ -198,12 +204,17 @@ def summarize(rows,policies):
             scored=[r["scores"][arm] for r in rr if arm in r["scores"]]
             out[arm]={"proposals":len(scored),"correct_count":sum(x["matched"]["correct"] for x in scored),"joint_correct":sum(x["joint_correct"] for x in scored),"mean_held_iou":float(np.mean([x["held_iou"] for x in scored])) if scored else None}
         accepted=[r for r in rr if allows(r["features"].get("mixed"),policies[condition])]
-        out["guard"]={"accepted":len(accepted),"incorrect":sum(not r["scores"]["mixed"]["joint_correct"] for r in accepted),"abstained":len(rr)-len(accepted)}
+        out["guard"]={"accepted":len(accepted),"incorrect":sum(not r["scores"]["mixed"]["joint_correct"] for r in accepted),"abstained":len(rr)-len(accepted),"insufficient_evidence":sum(r["counts"]["status"]=="INSUFFICIENT_OBSERVED_FOREGROUND" for r in rr),"no_proposal":sum("mixed" not in r["scores"] for r in rr)}
         by[condition]=out
     return by
 def main():
     a=argparse.ArgumentParser();a.add_argument("--block",type=int,choices=(0,1),required=True);a.add_argument("--out",type=Path,required=True);a=a.parse_args();a.out.mkdir(parents=True,exist_ok=False)
     assert p.blob(Path(cd.__file__).read_bytes())=="872670880da0aed314031d4e71802db9918bda7b";o.control();assert not set(OBS)&set(HELD)
+    # Empty and fully unknown observations must abstain without proposal generation.
+    for known in (np.ones((o.N,o.N),bool),np.zeros((o.N,o.N),bool)):
+        blank={"known":known,"mask":np.zeros((o.N,o.N),bool),"depth":np.zeros((o.N,o.N),np.float32),"camera":o.camera(*OBS[0])}
+        rr,mm,cc,ff,nn=search([blank],0)
+        assert not rr and not mm and not cc and not ff and nn["status"]=="INSUFFICIENT_OBSERVED_FOREGROUND" and nn["loss_evaluations"]==0
     design=list(itertools.product(*FACTORS.values()));seeds=BLOCKS[a.block]
     write(a.out/"design.json",{"design":"3x2x2 full factorial; randomized order per seed; paired algorithm arms; separate calibration/test seeds","factors":FACTORS,"block":a.block,"seeds":seeds,"loss_limits":LOSS_LIMITS,"gap_limits":GAP_LIMITS,"complexity_penalty":PENALTY,"primary":"exact count and all centers within .10; joint endpoint also held IoU>=.90","risk_scope":"calibration selects zero observed failures with >=2 accepted per condition; exploratory, not population bound","budget":"at most16 common partitions; mixed extra coordinate evaluations counted, not equal compute"})
     groups=[]

@@ -33,7 +33,7 @@ class PublicSiteTests(unittest.TestCase):
     def test_static_showcase_only(self):
         names={p.name for p in SITE.iterdir()}
         self.assertTrue({'anatomy','construction','index.html','motion','review','archive.html'}<=names)
-        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human','ux-capabilities.json','guide.html','viewer-panel-controls.js','viewer-panel-controls.css','review','archive.html'})
+        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human','ux-capabilities.json','guide.html','viewer-panel-controls.js','viewer-panel-controls.css','review','archive.html','reconstruction-review'})
         self.assertFalse((SITE/'index.html').is_symlink())
         self.assertIn('Review the newest human models',self.home.text)
         self.assertIn('QA-gated human review',' '.join(self.home.text))
@@ -43,6 +43,35 @@ class PublicSiteTests(unittest.TestCase):
         self.assertTrue({'review/','archive.html','motion/','morph/','anatomy/','construction/','review/quality.json'}<=links(self.home))
         self.assertFalse(any(x.startswith('review/?model=') for x in links(self.home)))
         self.assertIn('review/diagnostics.html',links(self.archive))
+    def test_exact_reconstruction_review(self):
+        root=SITE/'reconstruction-review'
+        self.assertEqual({p.name for p in root.iterdir()},{'index.html','evidence.json','images'})
+        for p in root.iterdir():self.assertFalse(p.is_symlink())
+        p=parse(root/'index.html');self.assertEqual(p.tags.count('h1'),1);self.assertEqual(p.tags.count('main'),1)
+        self.assertFalse(set(p.tags)&{'script','iframe','object','embed','form','link','video','audio'})
+        self.assertIn('Research diagnostics', ' '.join(p.text))
+        self.assertIn('not accepted models', ' '.join(p.text))
+        m=json.loads((root/'evidence.json').read_text())
+        self.assertEqual(m['schema'],'oneirifact.reconstruction-review/v1')
+        expected={'mammoth.png','triceratops.png','walking-male.png','walking-female.png','repeat.png','alternating.png','taper.png','bend.png','ray-mammoth.png'}
+        self.assertEqual({g['id'] for g in m['groups']},{15704131185,15703393272,15700314287,15699783917,15704092640})
+        entries=[i for g in m['groups'] for i in g['items']]
+        self.assertEqual(len(entries),9);self.assertEqual({i['file'] for i in entries},expected)
+        self.assertEqual({q.name for q in (root/'images').iterdir()},expected)
+        for i in entries:
+            q=root/'images'/i['file'];self.assertTrue(q.is_file() and not q.is_symlink())
+            b=q.read_bytes();self.assertEqual(len(b),i['bytes']);self.assertEqual(hashlib.sha256(b).hexdigest(),i['sha256'])
+            self.assertEqual(b[:8],b'\x89PNG\r\n\x1a\n');self.assertEqual(b[12:16],b'IHDR')
+            self.assertEqual(struct.unpack_from('>II',b,16),(i['width'],i['height']))
+        self.assertEqual({a['src'] for tag,a in p.attrs if tag=='img'},{'images/'+n for n in expected})
+        for tag,a in p.attrs:
+            self.assertFalse(any(k.startswith('on') for k in a))
+            if 'src' in a:
+                self.assertEqual(tag,'img');self.assertTrue(a.get('alt'));self.assertIn(a['src'],{'images/'+n for n in expected})
+            if 'href' in a:
+                self.assertEqual(tag,'a');h=a['href']
+                self.assertTrue(h in {'../','../review/','../motion/','evidence.json'} or h.startswith('#group-') or h in {'images/'+n for n in expected} or h.startswith('https://github.com/SemperSupra/oneirifact/') or h.startswith('https://3d.si.edu/object/3d/'))
+        self.assertFalse(any(x.startswith('review/?model=') for x in links(p)))
     def test_explicit_renderer_source_boundary(self):
         text=' '.join(self.archive.text)
         for s in ('Historical archive','standalone Python/Blender procedural recipe','not native Oneirifact feature graphs','No native Oneirifact pavilion artifact','Native Oneirifact artifact gallery — not yet published'):

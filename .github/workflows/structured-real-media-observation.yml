@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: SemperSupra/model-artifact-foundry
-          ref: 224e02aa03cfb987cb5abde6c4669798e9caded0
+          ref: a22ad039aebb8aa3a5e95c2b7858b9a060013e52
           path: .candidate-foundry
           persist-credentials: false
       - name: Foundry rights and source-pin controls
@@ -31,9 +31,8 @@ jobs:
       - name: Install bounded observation environment
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 opencv-python-headless==4.12.0.88
-          ffmpeg -version | head -1
-          ffprobe -version | head -1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 opencv-python-headless==4.12.0.88 av==15.1.0
+          "$RUNNER_TEMP/venv/bin/python" -c 'import av; print(av.__version__, av.library_versions)'
       - name: Acquire captured sources through exact Foundry candidate and execute observation
         run: |
           set -euo pipefail

@@ -99,14 +99,28 @@ def photo(data,key,out):
 def video(data,out):
     p=out/"input-temporary.webm";p.write_bytes(data)
     try:
-        # Authoritative source timestamps, independent of OpenCV frame index.
-        raw=subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_streams","-show_frames","-show_entries","stream=width,height,time_base:frame=best_effort_timestamp","-of","json",str(p)],timeout=30)
-        q=json.loads(raw);s=q["streams"][0];times=[int(f["best_effort_timestamp"]) for f in q["frames"]]
-        assert 12<=len(times)<=300 and all(b>a for a,b in zip(times,times[1:]))
-        w,h=int(s["width"]),int(s["height"]);scale=320/max(w,h);ww,hh=max(1,round(w*scale)),max(1,round(h*scale))
-        raw_frames=subprocess.check_output(["ffmpeg","-v","error","-i",str(p),"-map","0:v:0","-an","-sn","-vf",f"scale={ww}:{hh}","-vsync","0","-f","rawvideo","-pix_fmt","rgb24","-"],timeout=60)
-        assert len(raw_frames)==len(times)*ww*hh*3
-        frames=np.frombuffer(raw_frames,np.uint8).reshape(len(times),hh,ww,3)
+        # Decode actual presentation-ordered frames with the pinned PyAV wheel,
+        # not host-dependent ffprobe/ffmpeg executables or a guessed frame rate.
+        import av
+        from fractions import Fraction
+        times=[];decoded=[];tb=None
+        with av.open(str(p),mode="r") as container:
+            if len(container.streams.video)!=1:raise ValueError("ambiguous video stream")
+            stream=container.streams.video[0];w,h=stream.width,stream.height
+            if not 1<=w*h<=10000000:raise ValueError("video resolution cap")
+            scale=320/max(w,h);ww,hh=max(1,round(w*scale)),max(1,round(h*scale))
+            for frame in container.decode(video=0):
+                if len(times)>=300:raise ValueError("frame cap")
+                if frame.pts is None or frame.time_base is None:raise ValueError("missing PTS")
+                t=Fraction(frame.time_base)
+                if tb is None:tb=t
+                if t!=tb:raise ValueError("varying timestamp timebase")
+                pts=int(frame.pts)
+                if times and pts<=times[-1]:raise ValueError("nonincreasing decoded PTS")
+                times.append(pts)
+                decoded.append(frame.reformat(width=ww,height=hh,format="rgb24").to_ndarray())
+        if len(times)<12:raise ValueError("insufficient decoded video frames")
+        frames=np.stack(decoded);s={"time_base":str(tb)}
         gray=[cv2.cvtColor(f,cv2.COLOR_RGB2GRAY) for f in frames]
         pts=cv2.goodFeaturesToTrack(gray[0],maxCorners=240,qualityLevel=.015,minDistance=6)
         if pts is None:raise ValueError("no image feature points")
@@ -135,7 +149,7 @@ def video(data,out):
                 for x,y in points[:,0,:]:cv2.circle(rgb,(round(float(x)),round(float(y))),2,(255,70,30),-1)
             x=(j%4)*ww;y=(j//4)*(hh+22);panel.paste(Image.fromarray(rgb),(x,y+20));d.text((x+3,y+3),f"Frame {i}, PTS {times[i]}",fill="black")
         panel.save(out/"review.png")
-        return {"frames_decoded":len(frames),"source_frame_count":len(times),"time_base":s["time_base"],"strictly_increasing_pts":True,
+        return {"frames_decoded":len(frames),"pts_observation_count":len(times),"decoder":"PyAV 15.1.0","time_base":s["time_base"],"strictly_increasing_pts":True,
             "initial_features":len(tracks),"tracks_surviving_last_frame":sum(len(r["points"])==len(frames) for r in tracks),
             "tracks_with_10_or_more_observations":sum(len(r["points"])>=10 for r in tracks),
             "median_forward_backward_error_pixels":float(np.median(fb)) if fb else None,

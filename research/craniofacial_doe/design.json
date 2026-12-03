@@ -1,0 +1,440 @@
+{
+  "schema": "craniofacial-factorial-v1",
+  "fixed": {
+    "max_step_s": 0.0005,
+    "frame_interval_s": 0.01,
+    "release_s": 0.03,
+    "end_s": 0.04,
+    "frames": 5,
+    "integrator": "authored",
+    "donor_core": "0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c",
+    "donor_models": "e37be3f1b4831f347c055cbf7124b6bd57414f98"
+  },
+  "designs": {
+    "material": {
+      "factors": [
+        {
+          "name": "deep_scale",
+          "low": 0.5,
+          "high": 1
+        },
+        {
+          "name": "superficial_scale",
+          "low": 0.5,
+          "high": 1
+        },
+        {
+          "name": "OOM",
+          "low": 0,
+          "high": 0.1
+        }
+      ],
+      "shuffle_seed": 2601203,
+      "rows": [
+        {
+          "id": "corner_1",
+          "role": "corner",
+          "codes": [
+            -1,
+            -1,
+            1
+          ],
+          "order": 0,
+          "values": [
+            0.5,
+            0.5,
+            0.1
+          ]
+        },
+        {
+          "id": "repeat_low",
+          "role": "repeat",
+          "reference": "corner_0",
+          "codes": [
+            -1,
+            -1,
+            -1
+          ],
+          "order": 1,
+          "values": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        {
+          "id": "corner_3",
+          "role": "corner",
+          "codes": [
+            -1,
+            1,
+            1
+          ],
+          "order": 2,
+          "values": [
+            0.5,
+            1,
+            0.1
+          ]
+        },
+        {
+          "id": "corner_7",
+          "role": "corner",
+          "codes": [
+            1,
+            1,
+            1
+          ],
+          "order": 3,
+          "values": [
+            1,
+            1,
+            0.1
+          ]
+        },
+        {
+          "id": "center_1",
+          "role": "center",
+          "codes": [
+            0,
+            0,
+            0
+          ],
+          "order": 4,
+          "values": [
+            0.75,
+            0.75,
+            0.05
+          ]
+        },
+        {
+          "id": "corner_6",
+          "role": "corner",
+          "codes": [
+            1,
+            1,
+            -1
+          ],
+          "order": 5,
+          "values": [
+            1,
+            1,
+            0
+          ]
+        },
+        {
+          "id": "corner_0",
+          "role": "corner",
+          "codes": [
+            -1,
+            -1,
+            -1
+          ],
+          "order": 6,
+          "values": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        {
+          "id": "repeat_high",
+          "role": "repeat",
+          "reference": "corner_7",
+          "codes": [
+            1,
+            1,
+            1
+          ],
+          "order": 7,
+          "values": [
+            1,
+            1,
+            0.1
+          ]
+        },
+        {
+          "id": "corner_4",
+          "role": "corner",
+          "codes": [
+            1,
+            -1,
+            -1
+          ],
+          "order": 8,
+          "values": [
+            1,
+            0.5,
+            0
+          ]
+        },
+        {
+          "id": "center_2",
+          "role": "center",
+          "codes": [
+            0,
+            0,
+            0
+          ],
+          "order": 9,
+          "values": [
+            0.75,
+            0.75,
+            0.05
+          ]
+        },
+        {
+          "id": "corner_5",
+          "role": "corner",
+          "codes": [
+            1,
+            -1,
+            1
+          ],
+          "order": 10,
+          "values": [
+            1,
+            0.5,
+            0.1
+          ]
+        },
+        {
+          "id": "corner_2",
+          "role": "corner",
+          "codes": [
+            -1,
+            1,
+            -1
+          ],
+          "order": 11,
+          "values": [
+            0.5,
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    "activation": {
+      "factors": [
+        {
+          "name": "ZYG",
+          "low": 0,
+          "high": 0.1
+        },
+        {
+          "name": "OOM",
+          "low": 0,
+          "high": 0.1
+        },
+        {
+          "name": "GGP_L",
+          "low": 0,
+          "high": 0.1
+        }
+      ],
+      "shuffle_seed": 2601204,
+      "rows": [
+        {
+          "id": "corner_6",
+          "role": "corner",
+          "codes": [
+            1,
+            1,
+            -1
+          ],
+          "order": 0,
+          "values": [
+            0.1,
+            0.1,
+            0
+          ]
+        },
+        {
+          "id": "corner_5",
+          "role": "corner",
+          "codes": [
+            1,
+            -1,
+            1
+          ],
+          "order": 1,
+          "values": [
+            0.1,
+            0,
+            0.1
+          ]
+        },
+        {
+          "id": "center_1",
+          "role": "center",
+          "codes": [
+            0,
+            0,
+            0
+          ],
+          "order": 2,
+          "values": [
+            0.05,
+            0.05,
+            0.05
+          ]
+        },
+        {
+          "id": "corner_4",
+          "role": "corner",
+          "codes": [
+            1,
+            -1,
+            -1
+          ],
+          "order": 3,
+          "values": [
+            0.1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "repeat_low",
+          "role": "repeat",
+          "reference": "corner_0",
+          "codes": [
+            -1,
+            -1,
+            -1
+          ],
+          "order": 4,
+          "values": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "corner_1",
+          "role": "corner",
+          "codes": [
+            -1,
+            -1,
+            1
+          ],
+          "order": 5,
+          "values": [
+            0,
+            0,
+            0.1
+          ]
+        },
+        {
+          "id": "corner_0",
+          "role": "corner",
+          "codes": [
+            -1,
+            -1,
+            -1
+          ],
+          "order": 6,
+          "values": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "center_2",
+          "role": "center",
+          "codes": [
+            0,
+            0,
+            0
+          ],
+          "order": 7,
+          "values": [
+            0.05,
+            0.05,
+            0.05
+          ]
+        },
+        {
+          "id": "corner_3",
+          "role": "corner",
+          "codes": [
+            -1,
+            1,
+            1
+          ],
+          "order": 8,
+          "values": [
+            0,
+            0.1,
+            0.1
+          ]
+        },
+        {
+          "id": "repeat_high",
+          "role": "repeat",
+          "reference": "corner_7",
+          "codes": [
+            1,
+            1,
+            1
+          ],
+          "order": 9,
+          "values": [
+            0.1,
+            0.1,
+            0.1
+          ]
+        },
+        {
+          "id": "corner_2",
+          "role": "corner",
+          "codes": [
+            -1,
+            1,
+            -1
+          ],
+          "order": 10,
+          "values": [
+            0,
+            0.1,
+            0
+          ]
+        },
+        {
+          "id": "corner_7",
+          "role": "corner",
+          "codes": [
+            1,
+            1,
+            1
+          ],
+          "order": 11,
+          "values": [
+            0.1,
+            0.1,
+            0.1
+          ]
+        }
+      ]
+    }
+  },
+  "analysis": {
+    "primary_responses": [
+      "face_rms_at_30ms_native",
+      "tongue_rms_at_30ms_native",
+      "deep_rms_at_30ms_native",
+      "middle_rms_at_30ms_native",
+      "superficial_rms_at_30ms_native",
+      "face_rms_at_40ms_native",
+      "min_detF"
+    ],
+    "contrast": "mean high minus mean low using eight original corners; interactions via product signs; all seven contrasts",
+    "curvature": "mean two center responses minus mean eight original corners",
+    "repeatability": "maximum absolute difference of repeated low/high corner and repeated midpoint; descriptive floor max(1e-8,3*max_repeat_difference)",
+    "failed": "retain all failed/truncated trials and withhold contrasts if any original corner incomplete or nonpositive; never impute",
+    "unit": "independent model reload/trajectory, not node or integration point",
+    "scope": "deterministic single-donor screening; no population inference or convergence claim"
+  }
+}

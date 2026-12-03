@@ -1,0 +1,63 @@
+name: Indexed pole topology correction
+on:
+  push:
+    branches: [rdte/reconstruction-indexed-poles-v1]
+    paths:
+      - 'experiments/reconstruction-indexed-poles-v1/**'
+      - '.github/workflows/structured-indexed-poles.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: museum
+            artifact: 15694384644
+          - group: character
+            artifact: 15694848075
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      NUMBA_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.11'
+      - name: Fetch exact archived public library candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ matrix.artifact }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 3000000 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/$ARTIFACT_ID/zip" -o "$RUNNER_TEMP/input.zip"
+      - name: Install pinned public CPU dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 numba==0.61.2 scipy==1.15.3
+      - name: Execute isolated qualification
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" experiments/reconstruction-indexed-poles-v1/repair.py --group ${{ matrix.group }} --archive "$RUNNER_TEMP/input.zip" --out "$RUNNER_TEMP/evidence"
+      - name: Record actual source and environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/evidence/source-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: indexed-poles-${{ matrix.group }}
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 7
+          if-no-files-found: error

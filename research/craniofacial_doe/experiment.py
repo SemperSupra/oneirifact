@@ -152,14 +152,37 @@ def layer_partition(face):
     return groups,len(inner),len(outer),len(inner&outer)
 # Two preregistered, independently executable full factorial designs.
 # No coordinates, raw donor meshes, or per-node trajectories leave process memory.
-import json, os
+from java.nio.file import Files
+from java.security import MessageDigest
+from java.lang import String
 DESIGN=System.getenv("ONEIRIFACT_DESIGN")
+def load_schedule():
+    path=System.getenv("ONEIRIFACT_SCHEDULE")
+    expected=System.getenv("ONEIRIFACT_SCHEDULE_SHA256")
+    assert path and expected and len(expected)==64
+    raw=Files.readAllBytes(File(path).toPath())
+    actual="".join("%02x"%(int(x)&255) for x in MessageDigest.getInstance("SHA-256").digest(raw))
+    assert actual==expected,("schedule SHA256",actual,expected)
+    lines=str(String(raw,"UTF-8")).splitlines()
+    keys=["case","order","role","deep_scale","superficial_scale","ZYG","OOM","GGP_L"]
+    assert lines[0].split("\t")==keys and len(lines)==13
+    trials=[]
+    for i,line in enumerate(lines[1:]):
+        vals=line.split("\t");assert len(vals)==len(keys)
+        r=dict(zip(keys,vals));assert int(r["order"])==i
+        r["order"]=i
+        assert r["role"] in ("corner","repeat","center")
+        for k in keys[3:]:
+            r[k]=float(r[k]);assert finite(r[k])
+            assert (.5<=r[k]<=1.) if k.endswith("_scale") else (0.<=r[k]<=.1)
+        trials.append(r)
+    assert len(set(r["case"] for r in trials))==12
+    print("DOE_SCHEDULE_SHA256 "+actual+" "+DESIGN)
+    return trials
 def run():
     assert CLASS.endswith("BadinJawTongueFaceDemo")
     assert DESIGN in ("material","activation")
-    d=json.load(open(os.path.join(os.path.dirname(System.getenv("ONEIRIFACT_ANATOMY_SCRIPT")),"design.json")))
-    spec=d["designs"][DESIGN]; trials=spec["rows"]; factors=[x["name"] for x in spec["factors"]]
-    assert len(trials)==12
+    trials=load_schedule()
     w=PrintWriter(File(OUT,"elements.tsv")); meta=PrintWriter(File(OUT,"cases.tsv")); layer=PrintWriter(File(OUT,"layers.tsv")); response=PrintWriter(File(OUT,"motion.tsv")); ctrl=PrintWriter(File(OUT,"controls.tsv"))
     try:
         emit(w,["case","frame","time_s","path","element_class","elements","integration_points","nonpositive_points","min_detF","max_detF","volume_ratio","independent_checks","max_relative_native_det_error"])
@@ -169,9 +192,9 @@ def run():
         emit(ctrl,["case","frame","time_s","bundle","command","primary_excitation","net_excitation"])
         initial=None;prior_partition=None;integrator=None
         for trial in trials:
-            case=trial["id"];values=dict(zip(factors,trial["values"]))
-            deep=float(values.get("deep_scale",1.));superficial=float(values.get("superficial_scale",1.))
-            cmds={k:float(values.get(k,0.)) for k in ("ZYG","OOM","GGP_L")}
+            case=trial["case"]
+            deep=trial["deep_scale"];superficial=trial["superficial_scale"]
+            cmds={k:trial[k] for k in ("ZYG","OOM","GGP_L")}
             objects=load();root().setMaxStepSize(.0005)
             assert abs(float(root().getMaxStepSize())-.0005)<1e-10
             mech=find("models/jawmodel");assert mech is not None
@@ -253,6 +276,4 @@ try:
     run();quit()
 except BaseException as e:
     print("DOE_RUNTIME_ERROR "+str(type(e))+" "+str(e))
-    import traceback
-    traceback.print_exc()
     System.exit(1)

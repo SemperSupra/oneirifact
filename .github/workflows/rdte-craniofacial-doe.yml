@@ -35,6 +35,9 @@ jobs:
           sha256sum research/craniofacial_doe/design.json research/craniofacial_doe/experiment.py research/craniofacial_doe/analyze.py > craniofacial-doe-evidence/experiment-fingerprints.txt
           git rev-parse HEAD HEAD^{tree} > craniofacial-doe-evidence/source-revision.txt
           python3 research/craniofacial_doe/analyze.py --design "$ONEIRIFACT_DESIGN" --manifest research/craniofacial_doe/design.json --selftest
+          python3 research/craniofacial_doe/schedule.py --design "$ONEIRIFACT_DESIGN" --manifest craniofacial-doe-evidence/design.json --schedule craniofacial-doe-evidence/schedule.tsv
+          python3 research/craniofacial_doe/schedule.py --design "$ONEIRIFACT_DESIGN" --manifest craniofacial-doe-evidence/design.json --schedule craniofacial-doe-evidence/schedule.tsv --verify
+          sha256sum research/craniofacial_doe/schedule.py craniofacial-doe-evidence/schedule.tsv >> craniofacial-doe-evidence/experiment-fingerprints.txt
       - name: Pinned publisher research package and attribution
         run: |
           set -euxo pipefail
@@ -96,7 +99,9 @@ jobs:
           printf '%s\n' /tmp/artisynth_models/classes > "$HOME/ArtiSynthConfig/EXTCLASSPATH"
       - name: Run publisher anatomical models, aggregate-only receipts
         run: |
-          set -uo pipefail
+          set -euo pipefail
+          export ONEIRIFACT_SCHEDULE="$GITHUB_WORKSPACE/craniofacial-doe-evidence/schedule.tsv"
+          export ONEIRIFACT_SCHEDULE_SHA256="$(sha256sum "$ONEIRIFACT_SCHEDULE" | cut -d' ' -f1)"
           export ONEIRIFACT_ANATOMY_SCRIPT="$GITHUB_WORKSPACE/research/craniofacial_doe/experiment.py"
           printf '%s\n' 'from java.lang import System; execfile(System.getenv("ONEIRIFACT_ANATOMY_SCRIPT"))' >/tmp/oneirifact-anatomy-launch.py
           for cls in artisynth.models.face.BadinJawTongueFaceDemo; do
@@ -104,10 +109,15 @@ jobs:
             export ONEIRIFACT_ANATOMY_CLASS="$cls"
             export ONEIRIFACT_ANATOMY_OUT="$GITHUB_WORKSPACE/craniofacial-doe-evidence/$name"
             mkdir -p "$ONEIRIFACT_ANATOMY_OUT"
-            (cd /tmp/artisynth_core && timeout 850 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py) || true
+            (cd /tmp/artisynth_core && timeout 850 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py)
+            test -s "$ONEIRIFACT_ANATOMY_OUT/cases.tsv"
+            test "$(wc -l < "$ONEIRIFACT_ANATOMY_OUT/cases.tsv")" -eq 13
           done
       - name: Independent case-level DOE analysis
         run: |
+          set -euo pipefail
+          cmp research/craniofacial_doe/design.json craniofacial-doe-evidence/design.json
+          python3 research/craniofacial_doe/schedule.py --design "$ONEIRIFACT_DESIGN" --manifest craniofacial-doe-evidence/design.json --schedule craniofacial-doe-evidence/schedule.tsv --verify
           python3 research/craniofacial_doe/analyze.py --design "$ONEIRIFACT_DESIGN" --manifest craniofacial-doe-evidence/design.json --evidence craniofacial-doe-evidence
       - uses: actions/upload-artifact@v4
         if: always()

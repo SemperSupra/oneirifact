@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: SemperSupra/model-artifact-foundry
-          ref: e5468d1916ec48e0d22df8a1656772c80d4906d3
+          ref: 224e02aa03cfb987cb5abde6c4669798e9caded0
           path: .candidate-foundry
           persist-credentials: false
       - name: Foundry rights and source-pin controls

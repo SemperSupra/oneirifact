@@ -1,0 +1,73 @@
+name: Candidate CPU VLM critic ablation
+on:
+  push:
+    branches:
+      - rdte/critic-smolvlm-baseline-20261203
+    paths:
+      - rdte/critic_pilot/**
+      - .github/workflows/critic-cpu-vlm.yml
+permissions:
+  contents: read
+jobs:
+  cpu-vlm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: 5eecfbbc0070d401b5135425673414a57ec42bd3
+          path: candidate-foundry
+          persist-credentials: false
+      - name: Reproduce synthetic fixtures and test fail-closed evaluator
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/critic-evidence"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/critic-evidence/source.txt"
+          git -C candidate-foundry rev-parse HEAD | tee "$RUNNER_TEMP/critic-evidence/foundry-source.txt"
+          python3 rdte/critic_pilot/pilot.py --out "$RUNNER_TEMP/critic-corpus"
+          python3 rdte/critic_pilot/vlm_baseline.py selftest
+          cp "$RUNNER_TEMP/critic-corpus/manifest.json" "$RUNNER_TEMP/critic-evidence/corpus-manifest.json"
+      - name: Acquire and independently rehash existing Foundry candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 candidate-foundry/tools/intake_smolvlm.py acquire --out "$RUNNER_TEMP/critic-candidate"
+          python3 candidate-foundry/tools/intake_smolvlm.py verify --out "$RUNNER_TEMP/critic-candidate"
+          cp "$RUNNER_TEMP/critic-candidate/manifest.json" "$RUNNER_TEMP/critic-evidence/candidate-manifest.json"
+      - name: Install bounded CPU toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/critic-venv"
+          p="$RUNNER_TEMP/critic-venv/bin/python"
+          "$p" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
+          "$p" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 transformers==4.57.3 accelerate==1.10.1
+          "$p" -m pip freeze > "$RUNNER_TEMP/critic-evidence/python-freeze.txt"
+      - name: Execute actual offline CPU inference and score separate ground truth
+        shell: bash
+        env:
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/critic-venv/bin/python"
+          timeout 600 "$p" rdte/critic_pilot/vlm_baseline.py infer --candidate "$RUNNER_TEMP/critic-candidate" --inputs "$RUNNER_TEMP/critic-corpus/inputs" --out "$RUNNER_TEMP/critic-evidence/inference"
+          "$p" rdte/critic_pilot/vlm_baseline.py score --truth "$RUNNER_TEMP/critic-corpus/truth.json" --responses "$RUNNER_TEMP/critic-evidence/inference/responses.json" --out "$RUNNER_TEMP/critic-evidence/metrics.json"
+      - name: Preserve observations and provenance only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: critic-cpu-vlm-evidence
+          path: ${{ runner.temp }}/critic-evidence
+          if-no-files-found: error
+          retention-days: 14

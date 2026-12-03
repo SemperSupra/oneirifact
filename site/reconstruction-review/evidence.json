@@ -1,0 +1,124 @@
+{
+  "schema": "oneirifact.reconstruction-review/v1",
+  "date": "2026-12-03",
+  "scope": "Experimental visual evidence; no production or anatomical acceptance. Exact public runner-generated PNGs. No real-person media.",
+  "groups": [
+    {
+      "id": 15704131185,
+      "bytes": 773924,
+      "sha256": "ea56f4d8b8487518f999d5307478568409500c52f05183071245f72d472aae36",
+      "head": "d162e62cd70bea81af0fb0892babb1f2bc3de12a",
+      "run": 47075278685,
+      "items": [
+        {
+          "entry": "mammoth/review.png",
+          "file": "mammoth.png",
+          "bytes": 58759,
+          "sha256": "f5fea2c31000537774074c3582a1930efe4947d1dc18a3b4ce2026ac301025da",
+          "width": 640,
+          "height": 668
+        },
+        {
+          "entry": "triceratops/review.png",
+          "file": "triceratops.png",
+          "bytes": 51893,
+          "sha256": "aa296c7858ba2eb2710fd02ad8eac9a9e0b81d2839fe5eda7ef9473e14c0b278",
+          "width": 640,
+          "height": 668
+        }
+      ]
+    },
+    {
+      "id": 15703393272,
+      "bytes": 632146,
+      "sha256": "00885f1296d728c6e8eef11152453c7b5cc25b73cfae1288e0146da00c1b8532",
+      "head": "d162e62cd70bea81af0fb0892babb1f2bc3de12a",
+      "run": 47075278685,
+      "items": [
+        {
+          "entry": "r245-male185flat/review.png",
+          "file": "walking-male.png",
+          "bytes": 57260,
+          "sha256": "3ac80bd191716814a41e096051337070b359426924ec12ac931be80263c11be3",
+          "width": 640,
+          "height": 668
+        },
+        {
+          "entry": "r245-female155flat/review.png",
+          "file": "walking-female.png",
+          "bytes": 56715,
+          "sha256": "94276008baa89a861131768b6d746346d01400bdaf898ef25580d0ddb987d8a1",
+          "width": 640,
+          "height": 668
+        }
+      ]
+    },
+    {
+      "id": 15700314287,
+      "bytes": 1382501,
+      "sha256": "f532e14e4a91776c7240ca937f734b766c9be342cab7e36a4af5bed412c4b95c",
+      "head": "4728f4e40ff6c009a20112891a682eb1bdcad9d6",
+      "run": 47071562994,
+      "items": [
+        {
+          "entry": "repeat/review.png",
+          "file": "repeat.png",
+          "bytes": 28033,
+          "sha256": "45058b105b4f657d9bfe3466e9f4269344bcffc89cdd5f4e0199bf4ea70525dc",
+          "width": 480,
+          "height": 668
+        },
+        {
+          "entry": "alternating/review.png",
+          "file": "alternating.png",
+          "bytes": 27885,
+          "sha256": "3c5ea3cfc06167d8475dd6ef621b1c7369b3e24397d9b92f9526ceb98cc655f0",
+          "width": 480,
+          "height": 668
+        }
+      ]
+    },
+    {
+      "id": 15699783917,
+      "bytes": 2519614,
+      "sha256": "db30dad09c23efd56a01848764ca9decdd48032dcd7ac22560a207285f5000bb",
+      "head": "b30fb1eeea03323f52dc3092b34d93b5bb7cd497",
+      "run": 47067668664,
+      "items": [
+        {
+          "entry": "taper/review.png",
+          "file": "taper.png",
+          "bytes": 48040,
+          "sha256": "41e9ea200bcce9978e0341e7ca1ead8963fcb5cbc0cd5afd2774321141bd21d3",
+          "width": 800,
+          "height": 668
+        },
+        {
+          "entry": "bend/review.png",
+          "file": "bend.png",
+          "bytes": 50619,
+          "sha256": "d319a37ccd63a5930a7f29d376e613b247993665598a610a230acab48e5d66fc",
+          "width": 800,
+          "height": 668
+        }
+      ]
+    },
+    {
+      "id": 15704092640,
+      "bytes": 29744,
+      "sha256": "2d8e75521ef40a317b4b3be40fefbe7a7925b44853de3ec9eeedef7219d57eff",
+      "head": "cc8e4d8e4eb30e20fa7fd693146242cc2b715ba7",
+      "run": 47075284479,
+      "items": [
+        {
+          "entry": "mammoth/independent-ray-review.png",
+          "file": "ray-mammoth.png",
+          "bytes": 10679,
+          "sha256": "069a7fc47689f89d903cdf765430b623620f1e2d5c4b7f58a9fb606927201304",
+          "width": 480,
+          "height": 985
+        }
+      ]
+    }
+  ]
+}

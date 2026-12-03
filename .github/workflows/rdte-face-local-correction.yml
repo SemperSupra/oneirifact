@@ -1,0 +1,51 @@
+name: Actual facial derived local deformation correction trial
+on:
+  pull_request:
+    paths:
+      - 'tests/rdte_face_local_correction.mjs'
+      - '.github/workflows/rdte-face-local-correction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  face-local-correction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore admitted source motion
+        run: python3 gallery/restore_motion_release.py
+      - name: Compare original attenuation and bounded local correction
+        run: node tests/rdte_face_local_correction.mjs face-local-correction-evidence
+      - name: Verify derived OBJ source-bound evidence
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('face-local-correction-evidence')
+          r=json.loads((p/'receipt.json').read_text())
+          seen=set()
+          for m in r['models']:
+            for c in m['results']:
+              for a in c['products']:
+                b=(p/a['file']).read_bytes()
+                assert a['file'] not in seen; seen.add(a['file'])
+                assert hashlib.sha256(b).hexdigest()==a['sha256']
+                lines=b.splitlines()
+                assert sum(x.startswith(b'v ') for x in lines)==a['vertices']
+                assert sum(x.startswith(b'f ') for x in lines)==a['triangles']
+          assert len(seen)==18
+          print('FACE_LOCAL_CORRECTION_ARTIFACT_READBACK_PASS',len(seen))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: face-local-correction-evidence
+          path: face-local-correction-evidence/
+          if-no-files-found: warn
+          retention-days: 7

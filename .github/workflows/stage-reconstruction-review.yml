@@ -1,0 +1,102 @@
+name: Stage exact reconstruction review PNGs
+on:
+  push:
+    branches: [review/reconstruction-r349]
+    paths:
+      - '.github/workflows/stage-reconstruction-review.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/review/reconstruction-r349'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Extract exact allowlisted images only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,io,json,os,pathlib,re,struct,subprocess,tempfile,zipfile,zlib
+          root=pathlib.Path('site/reconstruction-review')
+          manifest=json.loads((root/'evidence.json').read_text())
+          assert manifest['schema']=='oneirifact.reconstruction-review/v1'
+          expected={15704131185,15703393272,15700314287,15699783917,15704092640}
+          assert {g['id'] for g in manifest['groups']}==expected
+          folder=root/'images';folder.mkdir(exist_ok=False)
+          count=0;total=0
+          for g in manifest['groups']:
+              with tempfile.TemporaryDirectory() as td:
+                  dst=pathlib.Path(td)/'source.zip'
+                  subprocess.run(['curl','--proto','=https','--tlsv1.2','--fail','--silent','--show-error','--location','--max-time','90','--max-filesize','3000000','-H','Authorization: Bearer '+os.environ['GH_TOKEN'],'-H','Accept: application/vnd.github+json','https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/'+str(g['id'])+'/zip','-o',str(dst)],check=True)
+                  raw=dst.read_bytes();assert len(raw)==g['bytes'] and hashlib.sha256(raw).hexdigest()==g['sha256']
+                  with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                      assert len(z.infolist())<=500 and sum(i.file_size for i in z.infolist())<64000000 and z.testzip() is None
+                      assert len(set(z.namelist()))==len(z.namelist())
+                      assert z.read('source-commit.txt').decode().strip()==g['head']
+                      for i in g['items']:
+                          assert re.fullmatch(r'[a-z-]+\.png',i['file'])
+                          b=z.read(i['entry']);assert len(b)==i['bytes']<=1000000 and hashlib.sha256(b).hexdigest()==i['sha256']
+                          assert b[:8]==b'\x89PNG\r\n\x1a\n'
+                          # Validate every PNG chunk CRC, dimensions and final IEND.
+                          at=8;chunks=[];dims=None
+                          while at<len(b):
+                              n,k=struct.unpack_from('>I4s',b,at);end=at+12+n
+                              assert end<=len(b)
+                              payload=b[at+8:at+8+n]
+                              assert zlib.crc32(k+payload)&0xffffffff==struct.unpack_from('>I',b,end-4)[0]
+                              if k==b'IHDR': dims=struct.unpack_from('>II',payload)
+                              chunks.append(k);at=end
+                          assert at==len(b) and chunks[0]==b'IHDR' and chunks[-1]==b'IEND' and b'IDAT' in chunks
+                          assert dims==(i['width'],i['height'])
+                          with (folder/i['file']).open('xb') as f:f.write(b)
+                          count+=1;total+=len(b)
+          assert count==9 and total<1000000 and len(list(folder.iterdir()))==9
+          print('Pinned public archive, source, exact PNG and chunk CRC verification PASS:',count,total)
+          PY
+      - name: Browser-decode all published PNGs at the actual route
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import functools,http.server,json,pathlib,shutil,subprocess,tempfile,threading
+          root=pathlib.Path('site').resolve()
+          manifest=json.loads((root/'reconstruction-review/evidence.json').read_text())
+          expected={i['file']:[i['width'],i['height']] for g in manifest['groups'] for i in g['items']}
+          browser=next((p for n in ('google-chrome','chromium','chromium-browser') if (p:=shutil.which(n))),None)
+          assert browser
+          with tempfile.TemporaryDirectory() as td:
+              base=pathlib.Path(td);shutil.copytree(root,base/'oneirifact',dirs_exist_ok=True)
+              page=base/'oneirifact/reconstruction-review/index.html'
+              orig=page.read_text();assert 'Research diagnostics' in orig
+              probe=page.with_name('decode-probe.html')
+              probe.write_text(orig.replace('loading="lazy"','loading="eager"').replace('</body>', '<p id="decode-status">PENDING</p><script>window.addEventListener("load",()=>{const ex='+json.dumps(expected)+';let count=0;try{for(const i of document.images){const n=i.getAttribute("src").split("/").pop();if(!ex[n]||!i.complete||i.naturalWidth!==ex[n][0]||i.naturalHeight!==ex[n][1])throw Error(n);const c=document.createElement("canvas");c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext("2d");x.drawImage(i,0,0);if(!x.getImageData(0,0,1,1).data.length)throw Error(n);count++}document.getElementById("decode-status").textContent=count===9?"DECODE_PASS":"BAD_COUNT"}catch(e){document.getElementById("decode-status").textContent="DECODE_FAIL:"+e.message}})</script></body>'))
+              with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=base)) as server:
+                  t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
+                  try:
+                      url=f'http://127.0.0.1:{server.server_port}/oneirifact/reconstruction-review/decode-probe.html'
+                      r=subprocess.run([browser,'--headless','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--no-sandbox',f'--user-data-dir={base/"profile"}','--dump-dom',url],capture_output=True,text=True,check=True,timeout=60)
+                      assert '<p id="decode-status">DECODE_PASS</p>' in r.stdout,r.stdout[-1500:]
+                  finally:server.shutdown();t.join(timeout=5)
+          print('All nine exact review PNGs decoded by Chromium at project base path')
+          PY
+      - name: Retain immutable image bytes on this review branch only
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/review/reconstruction-r349
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin "$GITHUB_REF" | cut -f 1)" = "$GITHUB_SHA"
+          git add -- site/reconstruction-review/images
+          test "$(git diff --cached --name-only | wc -l)" -eq 9
+          git diff --cached --name-only | grep -v '^site/reconstruction-review/images/[a-z-]*\.png$' && exit 1 || true
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Retain nine exact reconstruction review PNGs'
+          git push origin "HEAD:$GITHUB_REF"
+          git rev-parse HEAD

@@ -1,0 +1,51 @@
+{
+  "schema": "oneirifact.craniofacial.public-measurements/v1",
+  "scope": "AGGREGATE_ONLY_RESEARCH_DIAGNOSTICS_NOT_PRODUCTION_ACCEPTANCE",
+  "date": "2026-12-03",
+  "longer": {
+    "pr": 290,
+    "run": 47075150302,
+    "case_count": 7,
+    "observations": 5097820,
+    "nonpositive": 0,
+    "activation_s": 0.08,
+    "end_s": 0.12,
+    "max_step_s": 0.0005,
+    "peak_rms_face_vs_authored_native": {
+      "ZYG": 0.0549640640908,
+      "OOM": 0.17036747557,
+      "GGP_L": 0.372937962262,
+      "combined": 0.346872956484
+    },
+    "peak_rms_tongue_vs_authored_native": {
+      "ZYG": 0.0319449516555,
+      "OOM": 0.0497594018727,
+      "GGP_L": 2.39833261614,
+      "combined": 2.40969175188
+    }
+  },
+  "material": {
+    "pr": 294,
+    "run": 47075720274,
+    "case_count": 8,
+    "observations": 2240800,
+    "nonpositive": 0,
+    "peak_face_vs_paired_rest_native": {
+      "nominal": 0.334687375698,
+      "softer": 0.44275388879,
+      "stiffer": 0.225884968782,
+      "bulk_only": 0.334686433225
+    }
+  },
+  "refinement": {
+    "pr": 285,
+    "run": 47070774313,
+    "gate": 0.05,
+    "face_fraction": 0.06727954536274393,
+    "status": "HELD"
+  },
+  "limits": [
+    "No clinical prediction, no independent layer-specific morphology, no fully qualified facial model.",
+    "Donor aggregate results distinct from public source-geometry renders."
+  ]
+}

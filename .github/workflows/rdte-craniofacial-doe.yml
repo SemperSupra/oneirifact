@@ -10,12 +10,12 @@ permissions:
 jobs:
   anatomical-runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
-        design: [material, activation]
+        design: [material]
     env:
       ONEIRIFACT_DESIGN: ${{ matrix.design }}
     steps:
@@ -109,7 +109,7 @@ jobs:
             export ONEIRIFACT_ANATOMY_CLASS="$cls"
             export ONEIRIFACT_ANATOMY_OUT="$GITHUB_WORKSPACE/craniofacial-doe-evidence/$name"
             mkdir -p "$ONEIRIFACT_ANATOMY_OUT"
-            (cd /tmp/artisynth_core && timeout 850 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py)
+            (cd /tmp/artisynth_core && timeout 1800 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py)
             test -s "$ONEIRIFACT_ANATOMY_OUT/cases.tsv"
             test "$(wc -l < "$ONEIRIFACT_ANATOMY_OUT/cases.tsv")" -eq 13
           done

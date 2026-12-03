@@ -1,0 +1,67 @@
+name: Reconstruction residual attribution
+on:
+  push:
+    branches: [rdte/reconstruction-residual-attribution-v1]
+    paths:
+      - 'experiments/reconstruction-residual-attribution-v1/**'
+      - '.github/workflows/structured-residual-attribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: museum
+            reference: 15701133304
+            candidates: 15704131185
+          - group: character
+            reference: 15700993548
+            candidates: 15703393272
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      NUMBA_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.11'
+      - name: Fetch exact archived public source observations and candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_ID: ${{ matrix.reference }}
+          CAND_ID: ${{ matrix.candidates }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 3000000 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/$REF_ID/zip" -o "$RUNNER_TEMP/reference.zip"
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 3000000 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/$CAND_ID/zip" -o "$RUNNER_TEMP/candidates.zip"
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 numba==0.61.2 scipy==1.15.3
+      - name: Independent ray diagnostics and observed-only target attribution
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" experiments/reconstruction-residual-attribution-v1/diagnose.py --group ${{ matrix.group }} --reference "$RUNNER_TEMP/reference.zip" --candidates "$RUNNER_TEMP/candidates.zip" --out "$RUNNER_TEMP/evidence"
+      - name: Record actual source and environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/evidence/source-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: residual-attribution-${{ matrix.group }}
+          path: ${{ runner.temp }}/evidence/
+          retention-days: 7
+          if-no-files-found: error

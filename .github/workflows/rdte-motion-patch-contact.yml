@@ -1,0 +1,23 @@
+name: Localized contact point witness
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/rdte_motion_patch_contact.mjs'
+      - '.github/workflows/rdte-motion-patch-contact.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run bounded deterministic witness
+        run: |
+          node --version
+          node --check tests/rdte_motion_patch_contact.mjs
+          node --test tests/rdte_motion_patch_contact.mjs

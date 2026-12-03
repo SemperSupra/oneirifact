@@ -1,0 +1,44 @@
+name: Actual source human motion replay
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/rdte_motion_actual_replay.mjs'
+      - '.github/workflows/rdte-motion-actual-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [gait, paired]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Restore exact released motion assets
+        run: |
+          set -euo pipefail
+          test "${{ github.event.repository.private }}" = "false"
+          python3 gallery/restore_motion_release.py
+          python3 gallery/restore_adult_design_release.py
+          test -f site/morph/core.mjs
+      - name: Replay actual source human geometry
+        run: |
+          set -euo pipefail
+          node --version
+          node --check tests/rdte_motion_actual_replay.mjs
+          node tests/rdte_motion_actual_replay.mjs "${{ matrix.mode }}" "$RUNNER_TEMP/actual-motion"
+      - name: Retain diagnostic receipts and full-weight GLB candidates
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: actual-motion-${{ matrix.mode }}
+          path: ${{ runner.temp }}/actual-motion/
+          if-no-files-found: warn
+          retention-days: 30

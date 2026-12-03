@@ -153,13 +153,13 @@ for(let i=0;i<molar.sourcePositions.length/3;i++){
 }
 const faces=Array.from({length:molar.indices.length/3},(_,i)=>Array.from(molar.indices.subarray(i*3,i*3+3)));
 const parent=faces.map((_,i)=>i),byVertex=new Map();
-function root(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
-function unite(i,j){parent[root(i)]=root(j)}
+function componentRoot(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+function unite(i,j){parent[componentRoot(i)]=componentRoot(j)}
 for(let i=0;i<faces.length;i++)for(const v of faces[i]){
  const w=welded[v];if(byVertex.has(w))unite(i,byVertex.get(w));else byVertex.set(w,i);
 }
 const groups=new Map();
-for(let i=0;i<faces.length;i++){const r=root(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(i)}
+for(let i=0;i<faces.length;i++){const r=componentRoot(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(i)}
 const components=[...groups.values()].sort((a,b)=>a.length-b.length);
 assert.deepEqual(components.map(x=>x.length),[2,532]);
 const quarantine=components[0],keep=components[1];

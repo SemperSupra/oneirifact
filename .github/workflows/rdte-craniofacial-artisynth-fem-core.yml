@@ -46,20 +46,61 @@ jobs:
         run: |
           set -euxo pipefail
           cd /tmp/artisynth-core
-          timeout 150 bin/artisynth -noGui -script "$GITHUB_WORKSPACE/research/craniofacial_fem_core/experiment.py"
-          test -s "$ONEIRIFACT_FEM_EVIDENCE/receipt.json"
-      - name: Verify actual simulation receipt
+          export ONEIRIFACT_FEM_SCRIPT="$GITHUB_WORKSPACE/research/craniofacial_fem_core/experiment.py"
+          printf '%s\n' 'from java.lang import System; execfile(System.getenv("ONEIRIFACT_FEM_SCRIPT"))' > /tmp/oneirifact-fem-launch.py
+          timeout 150 bin/artisynth -noGui -script /tmp/oneirifact-fem-launch.py
+          test -s "$ONEIRIFACT_FEM_EVIDENCE/nodes.csv"
+      - name: Independently verify actual simulation tables
         run: |
           python3 - <<'PY'
-          import json,pathlib,math
-          p=pathlib.Path('fem-core-evidence/receipt.json')
-          r=json.loads(p.read_text())
-          assert r['scope']=='UPSTREAM_SYNTHETIC_TUTORIAL_ONLY'
-          assert len(r['cases'])==3 and r['activation_delta']>1e-5 and r['repeat_delta']<1e-6
-          for c in r['cases']:
-            assert len(c['frames'])==6 and c['element_count']>50 and c['bundle_count']==12
-            assert c['max_fixed_displacement']<1e-8
-          print('ARTISYNTH_FEM_RECEIPT_READBACK_PASS')
+          import json,pathlib,math,csv
+          from collections import defaultdict
+          p=pathlib.Path('fem-core-evidence')
+          nodes=defaultdict(dict); elements=defaultdict(dict); bundles=defaultdict(dict)
+          for r in csv.DictReader((p/'nodes.csv').open()):
+            k=r['case'],int(r['frame']); i=int(r['id'])
+            assert i not in nodes[k]
+            pos=tuple(float(r[x]) for x in ('x','y','z'))
+            assert all(map(math.isfinite,pos))
+            assert abs(float(r['time'])-k[1]*.02)<1e-6
+            nodes[k][i]=(int(r['dynamic']),pos)
+          for r in csv.DictReader((p/'elements.csv').open()):
+            c=r['case']; i=int(r['id'])
+            assert i not in elements[c]
+            elements[c][i]=tuple(int(r['n'+str(j)]) for j in range(8))
+          for r in csv.DictReader((p/'bundles.csv').open()):
+            c=r['case']; i=int(r['id'])
+            assert i not in bundles[c]
+            bundles[c][i]=float(r['excitation'])
+          cases=['passive','active','repeat']
+          assert set(nodes)=={(c,f) for c in cases for f in range(6)}
+          assert set(elements)==set(bundles)==set(cases)
+          baseline=nodes['passive',0]
+          assert len(baseline)>100
+          assert len(elements['passive'])>50
+          assert elements['passive']==elements['active']==elements['repeat']
+          assert len(bundles['passive'])==12
+          assert all(x==0 for x in bundles['passive'].values())
+          assert bundles['active']==bundles['repeat']
+          assert sorted(bundles['active'].values())==[0.0]*8+[.15]*4
+          assert any(not d for d,_ in baseline.values())
+          assert all(n in baseline for e in elements['passive'].values() for n in e)
+          def delta(a,b,mode=None):
+            assert set(a)==set(b)
+            assert all(a[n][0]==b[n][0] for n in a)
+            return max([math.dist(a[n][1],b[n][1]) for n in a if mode is None or a[n][0]==mode] or [0.])
+          summary=[]
+          for c in cases:
+            assert nodes[c,0]==baseline
+            fixed=max(delta(baseline,nodes[c,f],0) for f in range(6))
+            assert fixed<1e-8
+            summary.append({'case':c,'nodes':len(baseline),'elements':len(elements[c]),'bundles':len(bundles[c]),'max_fixed_displacement':fixed,'max_final_displacement':delta(baseline,nodes[c,5])})
+          response=delta(nodes['passive',5],nodes['active',5])
+          repeat=max(delta(nodes['active',f],nodes['repeat',f]) for f in range(6))
+          assert response>1e-5 and repeat<1e-6,(response,repeat)
+          report={'schema':'oneirifact.rdte.artisynth-core-muscle/v1','scope':'UPSTREAM_SYNTHETIC_TUTORIAL_ONLY','model':'artisynth.demos.tutorial.ToyMuscleFem','cases':summary,'frames_per_case':6,'activation_delta':response,'repeat_delta':repeat,'limits':['No human anatomy or clinical material calibration.','Nodal positions and connectivity only; element Jacobians, stress, volume conservation and contact unqualified.','Upstream runtime libraries fingerprinted, not hermetically locked.']}
+          (p/'receipt.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('ARTISYNTH_FEM_RECEIPT_READBACK_PASS '+json.dumps(report))
           PY
       - uses: actions/upload-artifact@v4
         if: always()

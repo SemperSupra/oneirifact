@@ -1,0 +1,58 @@
+name: Structured CSG hybrid ambiguity qualification
+on:
+  push:
+    branches: [rdte/csg-hybrid-ambiguity-v1]
+    paths:
+      - 'research/structured_training/csg_hybrid_witness.py'
+      - '.github/workflows/structured-csg-hybrid.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hybrid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - seed: 1049
+            artifact: 15655958196
+          - seed: 1301
+            artifact: 15657462390
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact public synthetic checkpoint archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 6000000 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/${{ matrix.artifact }}/zip -o "$RUNNER_TEMP/model.zip"
+      - name: Install source-pinned witness dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 safetensors==0.8.0
+      - name: Replay frozen checkpoint and compare bounded inverse search
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" research/structured_training/csg_hybrid_witness.py --archive "$RUNNER_TEMP/model.zip" --out "$RUNNER_TEMP/hybrid-evidence" --seed ${{ matrix.seed }}
+      - name: Capture actual environment and source
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/hybrid-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/hybrid-evidence/source-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/hybrid-evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: csg-hybrid-seed-${{ matrix.seed }}
+          path: ${{ runner.temp }}/hybrid-evidence/
+          retention-days: 7
+          if-no-files-found: error

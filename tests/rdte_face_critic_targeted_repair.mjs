@@ -174,7 +174,13 @@ for(const [sex,id] of [['male','r245-male185flat'],['female','r245-female155flat
   const best=qualified[0]||null;
   // Never replace a prior eligible candidate merely because the new method
   // produced one: require lexicographic reduction of the two flag counts.
-  const advances=!!best&&(!selected||best.metrics.edge_flags<selected.metrics.edge_flags||best.metrics.edge_flags===selected.metrics.edge_flags&&best.metrics.area_flags<selected.metrics.area_flags);
+  let advances=!!best&&!selected;
+  if(best&&selected){
+    const old=evaluate(base,target,selected.p,T),next=evaluate(base,target,best.p,T);
+    advances=next.edge_bad.size<=old.edge_bad.size&&next.area_bad.size<=old.area_bad.size&&
+      (next.edge_bad.size<old.edge_bad.size||next.area_bad.size<old.area_bad.size)&&
+      [...next.edge_bad].every(k=>old.edge_bad.has(k))&&[...next.area_bad].every(k=>old.area_bad.has(k));
+  }
   const products=[];if(advances)products.push(await obj(sex+'-'+name+'-targeted.obj',best.p,T));
   const targeted_report={trials:targeted.map(({p,...r})=>r),selected:best?{cap:best.cap,metrics:best.metrics,pose_sha256:hash(best.p)}:null,advances_prior:advances,decision:advances?'DIAGNOSTIC_ADVANCE':selected?'RETAIN_PRIOR_DIAGNOSTIC':best?'DIAGNOSTIC_CANDIDATE':'HOLD'};
   const guard={grid:grid.map(({cap,alpha,metrics})=>({cap,alpha,...metrics})),

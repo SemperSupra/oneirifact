@@ -1,0 +1,38 @@
+name: Synthetic critic pilot
+on:
+  push:
+    branches:
+      - rdte/critic-synthetic-oracle-pilot-20261203
+    paths:
+      - rdte/critic_pilot/**
+      - .github/workflows/critic-synthetic-pilot.yml
+permissions:
+  contents: read
+jobs:
+  deterministic-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Produce and verify two exact independent output directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 rdte/critic_pilot/pilot.py --out "$RUNNER_TEMP/critic-pilot"
+          python3 rdte/critic_pilot/pilot.py --out "$RUNNER_TEMP/critic-replay"
+          diff -r "$RUNNER_TEMP/critic-pilot" "$RUNNER_TEMP/critic-replay"
+          if python3 rdte/critic_pilot/pilot.py --out "$RUNNER_TEMP/critic-pilot"; then
+            echo "Existing output incorrectly overwritten"
+            exit 1
+          fi
+          diff -r "$RUNNER_TEMP/critic-pilot" "$RUNNER_TEMP/critic-replay"
+          git rev-parse HEAD
+      - name: Preserve synthetic inputs and oracle receipts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: synthetic-critic-pilot
+          path: ${{ runner.temp }}/critic-pilot
+          if-no-files-found: error
+          retention-days: 14

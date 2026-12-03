@@ -1,0 +1,138 @@
+name: Actual donor lip self-collision response
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_lip_contact/**'
+      - '.github/workflows/rdte-craniofacial-lip-contact.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  anatomical-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Pinned publisher research package and attribution
+        run: |
+          set -euxo pipefail
+          mkdir -p lip-contact-evidence
+          for p in core models; do
+            git init "/tmp/artisynth_$p"
+            git -C "/tmp/artisynth_$p" remote add origin "https://github.com/artisynth/artisynth_$p.git"
+          done
+          timeout 150 git -C /tmp/artisynth_core fetch --depth=1 origin 0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c
+          timeout 150 git -C /tmp/artisynth_models fetch --depth=1 origin e37be3f1b4831f347c055cbf7124b6bd57414f98
+          for p in core models; do git -C "/tmp/artisynth_$p" checkout --detach FETCH_HEAD; done
+          test "$(git -C /tmp/artisynth_core rev-parse HEAD^{tree})" = 1365ac7373f472c3d96495fa519e028725563325
+          test "$(git -C /tmp/artisynth_models rev-parse HEAD^{tree})" = e4a5b65a6a2cc14cc843aa44ad1bb2f21e265aed
+          echo '3acc409d1cefedd0558d1cd64f765833c79c45032c494b61ffce4a8cb3802dfa  /tmp/artisynth_core/LICENSE' | sha256sum -c
+          echo 'cf8c3cf168bb2661cf51ca26159e2203e2e7d0158ec20d17409abb565a3f8294  /tmp/artisynth_models/LICENSE' | sha256sum -c
+          cp /tmp/artisynth_core/LICENSE lip-contact-evidence/core-LICENSE.txt
+          cp /tmp/artisynth_models/LICENSE lip-contact-evidence/models-LICENSE.txt
+          for p in core models; do
+            git -C "/tmp/artisynth_$p" rev-parse HEAD HEAD^{tree} > "lip-contact-evidence/$p-revisions.txt"
+          done
+          git -C /tmp/artisynth_models ls-tree -r HEAD > lip-contact-evidence/model-tree.txt
+          cat > lip-contact-evidence/attribution.txt <<'EOF'
+          ArtiSynth research-use diagnostic, not redistribution of model geometry.
+          Publisher: https://www.artisynth.org/Software/ModelsDownload
+          Citation: https://www.artisynth.org/Models/Citations
+          Integrated model: https://www.artisynth.org/Demo/IntegratedFaceTongueJaw
+          I. Stavness, M. Nazari, C. Flynn, P. Perrier, Y. Payan, J.E. Lloyd and S. Fels (2014), Coupled Biomechanical Modeling of the Face, Jaw, Skull, Tongue, and Hyoid Bone, 3D Multiscale Physiological Human, pp. 253-274.
+          Core: Lloyd, Stavness and Fels (2012), ArtiSynth: A fast interactive biomechanical modeling toolkit combining multibody and finite element simulation.
+          All source package notices remain intact in the ephemeral checkout.
+          No raw donor geometry, images or per-node coordinates are uploaded.
+          EOF
+          # Refuse any additional explicitly restrictive data/package notice.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          p=Path('/tmp/artisynth_models')
+          result=[]
+          for f in p.rglob('*'):
+            if not f.is_file() or '.git' in f.relative_to(p).parts:continue
+            if re.match(r'^(license|licence|copyright|notice|readme|citation|authors)',f.name,re.I) and f.stat().st_size<1048576:
+              raw=f.read_bytes(); result.append((str(f.relative_to(p)),hashlib.sha256(raw).hexdigest()))
+              if f.name.lower()!='license':
+                assert not re.search(r'not (?:be )?(?:redistributed|used)|non-commercial only|permission required|confidential|restricted access',raw.decode(errors='ignore'),re.I),str(f)
+          Path('lip-contact-evidence/notice-fingerprints.txt').write_text('\n'.join(f'{h}  {n}' for n,h in sorted(result))+'\n')
+          PY
+      - name: Build exact core and selected published model classes
+        run: |
+          set -euxo pipefail
+          cd /tmp/artisynth_core
+          timeout 300 bin/updateArtisynthLibs
+          timeout 420 make -j2
+          find lib -type f -print0 | sort -z | xargs -0 sha256sum > "$GITHUB_WORKSPACE/lip-contact-evidence/library-fingerprints.txt"
+          cd /tmp/artisynth_models
+          mkdir -p classes
+          timeout 180 javac -encoding UTF-8 -cp "/tmp/artisynth_core/classes:/tmp/artisynth_core/lib/*:classes" -sourcepath src -d classes src/artisynth/models/face/BadinJawTongueFaceDemo.java src/artisynth/models/jawTongue/JawHyoidFemMuscleTongue.java
+          test -s /tmp/artisynth_models/classes/artisynth/models/face/BadinJawTongueFaceDemo.class
+          test -s /tmp/artisynth_models/classes/artisynth/models/jawTongue/JawHyoidFemMuscleTongue.class
+          mkdir -p "$HOME/ArtiSynthConfig"
+          printf '%s\n' /tmp/artisynth_models/classes > "$HOME/ArtiSynthConfig/EXTCLASSPATH"
+      - name: Run publisher anatomical models, aggregate-only receipts
+        run: |
+          set -uo pipefail
+          export ONEIRIFACT_ANATOMY_SCRIPT="$GITHUB_WORKSPACE/research/craniofacial_lip_contact/experiment.py"
+          printf '%s\n' 'from java.lang import System; execfile(System.getenv("ONEIRIFACT_ANATOMY_SCRIPT"))' >/tmp/oneirifact-anatomy-launch.py
+          for cls in artisynth.models.face.BadinJawTongueFaceDemo; do
+            name="${cls##*.}"
+            export ONEIRIFACT_ANATOMY_CLASS="$cls"
+            export ONEIRIFACT_ANATOMY_OUT="$GITHUB_WORKSPACE/lip-contact-evidence/$name"
+            mkdir -p "$ONEIRIFACT_ANATOMY_OUT"
+            (cd /tmp/artisynth_core && timeout 660 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py) || true
+          done
+      - name: Independently verify aggregate evidence
+        run: |
+          python3 - <<'PY'
+          import csv,json,pathlib,math
+          base=pathlib.Path('lip-contact-evidence');p=base/'BadinJawTongueFaceDemo'
+          def read(n):return list(csv.DictReader((p/(n+'.tsv')).open(),delimiter='\t'))
+          cases,rows,contact=map(read,['cases','elements','contact'])
+          assert [x['case'] for x in cases]==['authored_enabled','oom_enabled','oom_disabled']
+          summary=[]
+          for c in cases:
+            k=c['case'];q=[x for x in rows if x['case']==k];r=[x for x in contact if x['case']==k]
+            frames=sorted({int(x['frame']) for x in q});assert frames==list(range(len(frames))) and len(r)==len(frames)
+            assert all(int(x['enabled'])==int(c['enabled']) for x in r)
+            assert all(int(x['pair_identity_verified'])==1 and int(x['handler_count']) in (0,1) for x in r)
+            for x in r:
+              for i in (0,1):
+                area=float(x[f'area{i}_native2']);status=x[f'area{i}_status']
+                assert math.isfinite(area)
+                assert status==('NO_HANDLER' if int(x['handler_count'])==0 else 'UNAVAILABLE' if area==-1 else 'MEASURED')
+                assert (status=='NO_HANDLER' and area==0) or (status=='UNAVAILABLE' and area==-1) or (status=='MEASURED' and area>=0)
+                assert int(x[f'force_map{i}'])>=0 and math.isfinite(float(x[f'sum_force_norm{i}_native'])) and float(x[f'sum_force_norm{i}_native'])>=0
+              if int(x['handler_count'])==0:
+                assert all(int(x[k])==0 for k in ('in_contact','contact_records','force_map0','force_map1'))
+            for f in frames:
+              z=[x for x in q if int(x['frame'])==f]
+              assert sum(int(x['elements']) for x in z)==7082 and sum(int(x['integration_points']) for x in z)==56020
+              assert all(float(x['max_relative_native_det_error'])<1e-6 for x in z)
+            assert sum(int(x['nonpositive_points']) for x in q)==int(c['nonpositive_points'])
+            if c['status']=='POSITIVE_SAMPLED_COMPLETED':assert len(frames)==5 and int(c['nonpositive_points'])==0 and float(c['min_detF'])>0
+            summary.append({**c,'frames':len(frames),'integration_observations':sum(int(x['integration_points']) for x in q),'contact_samples':r})
+          enabled=[x for x in contact if x['case']=='oom_enabled']
+          disabled=[x for x in contact if x['case']=='oom_disabled']
+          active=lambda rows:any(int(x['in_contact']) or int(x['contact_records']) for x in rows)
+          pair_screen='HELD_INCOMPLETE' if any(c['status']!='POSITIVE_SAMPLED_COMPLETED' for c in cases) else 'HELD_DISABLED_RESPONSE' if active(disabled) else 'DIAGNOSTIC_PASS' if active(enabled) else 'HELD_NO_ACTIVATED_CONTACT'
+          report={'scope':'ACTUAL_DONOR_NAMED_LIP_PAIR_RESPONSE_DIAGNOSTIC','cases':summary,'paired_response_screen':pair_screen,'limits':['Transient exact upper/lower collision-mesh pair response; handler endpoint identity verified independently of ordering. Source face-self collision behavior retained.','Native area -1 means unavailable, not zero contact. No-handler samples are labeled separately.','No force calibration, contact/occlusion acceptance, continuous positivity or clinical conclusions. No raw donor geometry exported.']}
+          (base/'receipt.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('LIP_CONTACT_AUDIT '+json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lip-contact-evidence
+          path: lip-contact-evidence/
+          if-no-files-found: warn
+          retention-days: 7

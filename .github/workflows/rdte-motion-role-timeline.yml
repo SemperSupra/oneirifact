@@ -1,0 +1,22 @@
+name: Multi-actor role and timeline witness
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/rdte_motion_role_timeline.mjs'
+      - '.github/workflows/rdte-motion-role-timeline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          node --version
+          test "$(git hash-object site/human/motion-language.js)" = b94ec9ecb345b274aa314f465f6dd7e5467316a9
+          node --test tests/rdte_motion_role_timeline.mjs

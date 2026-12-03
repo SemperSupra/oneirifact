@@ -1,0 +1,89 @@
+name: Structured native MLX exact continuation
+on:
+  push:
+    branches: [rdte/mlx-exact-resume-v1]
+    paths:
+      - 'research/structured_training/mlx_exact_resume.py'
+      - '.github/workflows/structured-mlx-exact-resume.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  continuation:
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [cpu, gpu]
+    env:
+      PYTHONHASHSEED: '0'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.11'
+          architecture: arm64
+      - name: Verify and stage exact public synthetic corpus
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 3000000 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/15615773371/zip -o "$RUNNER_TEMP/corpus.zip"
+          python - <<'PY'
+          import hashlib,os,re,zipfile
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"]); p=root/"corpus.zip";b=p.read_bytes()
+          assert len(b)==2654838 and hashlib.sha256(b).hexdigest()=="6cf8ebdd0c2d98cddd5719a1095f884a43c4ad67e6bf101d3a848c5d82e62261"
+          out=root/"data";out.mkdir()
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))==5124
+              for f in z.infolist():
+                  assert f.filename in ("manifest.json","train.jsonl","valid.jsonl","test.jsonl") or re.fullmatch(r"images/[a-f0-9]{64}\.png",f.filename)
+                  assert f.file_size<=2000000
+                  dest=out/f.filename;dest.parent.mkdir(exist_ok=True,parents=True);dest.write_bytes(z.read(f))
+          print("PASS exact portable corpus")
+          PY
+      - name: Install qualified MLX primitive environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check mlx==0.29.4 numpy==2.2.6 Pillow==11.3.0
+      - name: Actual separate-process optimizer and explicit PRNG continuation
+        run: |
+          set -euo pipefail
+          PY="$RUNNER_TEMP/venv/bin/python"
+          SRC=research/structured_training/mlx_exact_resume.py
+          E="$RUNNER_TEMP/resume-evidence"
+          mkdir "$E"
+          DEVICE="${{ matrix.device }}"
+          "$PY" "$SRC" train --data "$RUNNER_TEMP/data" --device "$DEVICE" --steps 120 --out "$E/full"
+          "$PY" "$SRC" train --data "$RUNNER_TEMP/data" --device "$DEVICE" --steps 47 --out "$E/partial"
+          "$PY" "$SRC" train --data "$RUNNER_TEMP/data" --device "$DEVICE" --steps 120 --resume "$E/partial" --out "$E/resumed"
+          "$PY" "$SRC" compare --data "$RUNNER_TEMP/data" --device "$DEVICE" --first "$E/full" --second "$E/resumed" --out "$E/report.json"
+          cp -r "$E/partial" "$RUNNER_TEMP/tampered"
+          printf x >> "$RUNNER_TEMP/tampered/state.safetensors"
+          if "$PY" "$SRC" train --data "$RUNNER_TEMP/data" --device "$DEVICE" --steps 120 --resume "$RUNNER_TEMP/tampered" --out "$E/unexpected"; then exit 1; fi
+          test ! -e "$E/unexpected"
+          if "$PY" "$SRC" train --data "$RUNNER_TEMP/data" --device "$DEVICE" --seed 999 --steps 120 --resume "$E/partial" --out "$E/unexpected"; then exit 1; fi
+          test ! -e "$E/unexpected"
+          if "$PY" "$SRC" train --data "$RUNNER_TEMP/data" --device "$DEVICE" --steps 120 --resume "$E/partial" --out "$E/full"; then exit 1; fi
+          "$PY" "$SRC" compare --data "$RUNNER_TEMP/data" --device "$DEVICE" --first "$E/full" --second "$E/resumed" --out "$E/report.json"
+          printf 'PASS: tamper, mismatched training identity and overwrite rejected\n' > "$E/negative-controls.txt"
+      - name: Record actual source and environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/resume-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/resume-evidence/source-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/resume-evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mlx-exact-resume-${{ matrix.device }}
+          path: ${{ runner.temp }}/resume-evidence/
+          retention-days: 7
+          if-no-files-found: error

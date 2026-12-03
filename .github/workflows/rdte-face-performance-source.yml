@@ -11,6 +11,7 @@ jobs:
   face:
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         mode: [coverage, male, female, paired]
     runs-on: ubuntu-24.04

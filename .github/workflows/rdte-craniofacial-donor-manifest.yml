@@ -1,0 +1,27 @@
+name: Craniofacial donor exact source metadata and notice audit
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_donors/**'
+      - '.github/workflows/rdte-craniofacial-donor-manifest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  donor-metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Pin upstream trees and audit small metadata only
+        run: python3 research/craniofacial_donors/manifest_probe.py craniofacial-donor-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: craniofacial-donor-manifest
+          path: craniofacial-donor-evidence/
+          if-no-files-found: warn
+          retention-days: 7

@@ -358,7 +358,7 @@ const exactAtlasGroups={
  brain:/^(?:brain|brainstem|brain stem|cerebrum|cerebellum|medulla oblongata|pons|midbrain|left cerebral hemisphere|right cerebral hemisphere)$/i,
  tongue:/^(?:tongue|left genioglossus|right genioglossus|left hyoglossus|right hyoglossus|genioglossus|hyoglossus|left platysma|right platysma)$/i
 };
-const groups={skull:[],ocular:[],brain:[],tongue:[]};
+const atlasGroups={skull:[],ocular:[],brain:[],tongue:[]};
 for(const [id,{layer,part}] of sourceParts){
  const row=inv.get(id);if(!row)continue;
  const category=String(row.category||'');
@@ -367,14 +367,14 @@ for(const [id,{layer,part}] of sourceParts){
  const p=Array.from(layer.positions.subarray(part.firstVertex*3,(part.firstVertex+part.vertexCount)*3)),ix=Array.from(layer.indices.subarray(part.firstIndex,part.firstIndex+part.indexCount),x=>x-part.firstVertex);
  const pb=box(p);if(pb.lo[1]<reference.frame.max[1]-reference.frame.height*.25)continue;
  const group=found[0][0],rgb={skull:[218,191,148],ocular:[103,164,187],brain:[191,135,125],tongue:[168,91,99]}[group];
- groups[group].push(item(id,p,ix,rgb));
+ atlasGroups[group].push(item(id,p,ix,rgb));
  renderEvidence.atlas.push({id,group,names:row.names.filter(n=>found[0][1].test(n)),triangles:ix.length/3});
 }
-assert(groups.skull.length>2,'Exact named source skull parts required');
-const atlasBounds=box(Object.values(groups).flat().flatMap(s=>s.p)),atlasCenter=atlasBounds.lo.map((v,k)=>(v+atlasBounds.hi[k])/2),atlasSpan=Math.max(...atlasBounds.hi.map((v,k)=>v-atlasBounds.lo[k]))*1.13;
+assert(atlasGroups.skull.length>2,'Exact named source skull parts required');
+const atlasBounds=box(Object.values(atlasGroups).flat().flatMap(s=>s.p)),atlasCenter=atlasBounds.lo.map((v,k)=>(v+atlasBounds.hi[k])/2),atlasSpan=Math.max(...atlasBounds.hi.map((v,k)=>v-atlasBounds.lo[k]))*1.13;
 const front=Math.sign(anterior[2]);
-writeFrame('atlas-bones','Partial adult reference · named craniofacial bones',[{label:'Front · bones',view:'front',center:atlasCenter,span:atlasSpan,front,items:groups.skull},{label:'Profile · bones',view:'profile',center:atlasCenter,span:atlasSpan,front,items:groups.skull}]);
-const internal=[...groups.ocular,...groups.brain,...groups.tongue];assert(internal.length>0);
+writeFrame('atlas-bones','Partial adult reference · named craniofacial bones',[{label:'Front · bones',view:'front',center:atlasCenter,span:atlasSpan,front,items:atlasGroups.skull},{label:'Profile · bones',view:'profile',center:atlasCenter,span:atlasSpan,front,items:atlasGroups.skull}]);
+const internal=[...atlasGroups.ocular,...atlasGroups.brain,...atlasGroups.tongue];assert(internal.length>0);
 writeFrame('atlas-soft','Partial adult reference · selected named internal structures',[{label:'Front · internal structures',view:'front',center:atlasCenter,span:atlasSpan,front,items:internal},{label:'Profile · internal structures',view:'profile',center:atlasCenter,span:atlasSpan,front,items:internal}]);
 await fs.writeFile(path.join(out,'frames.json'),JSON.stringify(frames));
 await fs.writeFile(path.join(out,'source.json'),JSON.stringify(renderEvidence,null,2)+'\n');

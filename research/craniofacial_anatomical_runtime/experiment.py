@@ -12,6 +12,17 @@ def safe(x):
 def emit(w,row):
     w.println("\t".join([safe(x) for x in row]))
     w.flush()
+def java_type(c):
+    # Jython represents Java Class instances as PyJavaType; getName() on
+    # that wrapper may resolve the model class method rather than Class.getName.
+    t=type(c)
+    s=str(t)
+    if s.startswith("<type \'") and s.endswith("\'>"):
+        return s[7:-2]
+    module=str(t.__module__)
+    n=str(t.__name__)
+    return n if "." in n else module+"."+n
+
 def name(c):
     return c.getName() or str(c.getNumber())
 def xyz(p):
@@ -43,7 +54,7 @@ def load():
     print("ANATOMY_STAGE load "+CLASS)
     loadModel(CLASS)
     r=root()
-    actual=str(r.getClass().getName())
+    actual=java_type(r)
     print("ANATOMY_STAGE root "+actual)
     assert actual==CLASS,("root identity",actual,CLASS)
     assert abs(float(getTime()))<1e-8
@@ -79,7 +90,7 @@ def run():
                 assert set(start)==set(prior_start)
                 assert max(delta(start[k],prior_start[k]) for k in start)<1e-7
             for path,c,kind,nodes,elems,bundles in objects:
-                emit(w,["component",case,path,str(c.getClass().getName()),len(nodes),len(elems),len(bundles),0,kind])
+                emit(w,["component",case,path,java_type(c),len(nodes),len(elems),len(bundles),0,kind])
                 for i,b in enumerate(bundles):
                     emit(w,["bundle",case,path+"/"+str(i),name(b),0,0,0,float(b.getExcitation()),"initial"])
             if case=="authored":

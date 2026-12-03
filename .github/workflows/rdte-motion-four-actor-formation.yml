@@ -1,0 +1,38 @@
+name: Actual four-human formation scene
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/rdte_motion_four_actor_formation.mjs'
+      - '.github/workflows/rdte-motion-four-actor-formation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  formation:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Restore exact existing public releases
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_motion_release.py
+          python3 gallery/restore_adult_design_release.py
+      - name: Build and verify four actual source human rigs
+        run: |
+          set -euo pipefail
+          node --version
+          node --check tests/rdte_motion_four_actor_formation.mjs
+          node tests/rdte_motion_four_actor_formation.mjs "$RUNNER_TEMP/formation"
+      - name: Retain diagnostic scene, evaluated renders and receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: four-human-formation
+          path: ${{ runner.temp }}/formation/
+          if-no-files-found: error
+          retention-days: 30

@@ -133,13 +133,25 @@ def dist_stats(a,b):
     q=[sum((x-y)**2 for x,y in zip(p,z)) for p,z in zip(a,b)]
     return Math.sqrt(max(q)),Math.sqrt(sum(q)/len(q))
 
+# Pair identity is independent of native handler endpoint order. Never attribute
+# an aggregate face-self response to the two lip meshes.
+def is_lip_pair(a,b,upper,lower):
+    return (a==upper and b==lower) or (a==lower and b==upper)
+
+def area_status(area,handlers):
+    assert finite(area) and (area>=0 or area==-1),area
+    if not handlers:
+        assert area==0
+        return "NO_HANDLER"
+    return "UNAVAILABLE" if area==-1 else "MEASURED"
+
 def run():
     assert CLASS.endswith("BadinJawTongueFaceDemo")
     w=PrintWriter(File(OUT,"elements.tsv")); meta=PrintWriter(File(OUT,"cases.tsv")); contact=PrintWriter(File(OUT,"contact.tsv"))
     try:
         emit(w,["case","frame","time_s","path","element_class","elements","integration_points","nonpositive_points","min_detF","max_detF","volume_ratio","independent_checks","max_relative_native_det_error"])
         emit(meta,["case","enabled","last_time_s","status","min_detF","nonpositive_points","upper_vertices","lower_vertices","upper_faces","lower_faces"])
-        emit(contact,["case","frame","time_s","enabled","in_contact","contact_records","handler_count","area0_native2","area1_native2","force_map0","force_map1","sum_force_norm0_native","sum_force_norm1_native"])
+        emit(contact,["case","frame","time_s","enabled","in_contact","contact_records","handler_count","area0_native2","area1_native2","force_map0","force_map1","sum_force_norm0_native","sum_force_norm1_native","pair_identity_verified","area0_status","area1_status"])
         initial=None
         for case,enabled in [("authored_enabled",True),("oom_enabled",True),("oom_disabled",False)]:
             objects=load();root().setMaxStepSize(.002);start=snapshot(objects)
@@ -154,7 +166,14 @@ def run():
             assert min(uv,lv,uf,lf)>0
             behavior=mech.getCollisionBehavior(face,face);assert behavior is not None and behavior.isEnabled()
             behavior.setEnabled(enabled);assert behavior.isEnabled()==enabled
-            response=mech.setCollisionResponse(face,face);assert response is not None
+            # Keep source mechanical face-self behavior; query the specific
+            # named pair through CollisionManager's transient response API.
+            manager=mech.getCollisionManager()
+            assert upper!=lower
+            assert is_lip_pair(upper,lower,upper,lower)
+            assert is_lip_pair(lower,upper,upper,lower)
+            assert not is_lip_pair(upper,upper,upper,lower)
+            assert not is_lip_pair(face,lower,upper,lower)
             prepared=prepare(objects)
             hits=[b for o in objects for b in o[5] if name(b)=="OOM"];assert len(hits)==1
             hits[0].setExcitation(.0 if case=="authored_enabled" else .1)
@@ -166,14 +185,26 @@ def run():
                 t=float(getTime())
                 if abs(t-frame*.01)>1e-7:status="HELD_SOLVER_STOPPED";break
                 last=t;mn,bad=inspect(prepared,w,case,frame);minimum=min(minimum,mn);badtotal+=bad
+                response=manager.getCollisionResponse(upper,lower)
+                assert response is not None
+                handlers=list(response.getHandlers())
+                assert len(handlers)<=1
+                for h in handlers:
+                    assert is_lip_pair(h.getCollidable(0),h.getCollidable(1),upper,lower), "unexpected handler pair"
+                    assert h.getBodyIndex(upper) in (0,1)
+                    assert h.getBodyIndex(lower)==1-h.getBodyIndex(upper)
                 vals=[]
                 for idx in (0,1):
                     fmap=response.getContactForces(idx)
                     area=float(response.getContactArea(idx))
                     norm=sum(Math.sqrt(sum(x*x for x in xyz(v))) for v in fmap.values())
                     assert finite(area) and finite(norm)
-                    vals.append((area,len(fmap),norm))
-                emit(contact,[case,frame,t,int(enabled),int(response.inContact()),len(response.getContactData()),len(response.getHandlers()),vals[0][0],vals[1][0],vals[0][1],vals[1][1],vals[0][2],vals[1][2]])
+                    vals.append((area,len(fmap),norm,area_status(area,handlers)))
+                records=list(response.getContactData())
+                if not handlers:
+                    assert not response.inContact() and not records
+                    assert vals[0][1]==vals[1][1]==0
+                emit(contact,[case,frame,t,int(enabled),int(response.inContact()),len(records),len(handlers),vals[0][0],vals[1][0],vals[0][1],vals[1][1],vals[0][2],vals[1][2],1,vals[0][3],vals[1][3]])
                 if bad:status="HELD_NONPOSITIVE_DETERMINANT";break
             emit(meta,[case,int(enabled),last,status,minimum,badtotal,uv,lv,uf,lf])
             print("LIP_CONTACT_CASE "+case+" "+status+" "+str(last)+" "+str(minimum))
@@ -182,4 +213,8 @@ def run():
 try:
     run();quit()
 except BaseException as ex:
-    print("LIP_CONTACT_ERROR "+str(type(ex))+" "+str(ex));raise
+    # Exit the headless runtime rather than wait for the interactive timeout.
+    print("LIP_CONTACT_ERROR "+str(type(ex))+" "+str(ex))
+    import traceback
+    traceback.print_exc()
+    System.exit(1)

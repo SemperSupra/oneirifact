@@ -1,0 +1,119 @@
+name: Craniofacial matched tongue dose solver
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_tongue_dose/**'
+      - '.github/workflows/rdte-craniofacial-tongue-dose.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  anatomical-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        block: [authored, trapezoidal]
+    env:
+      ONEIRIFACT_RESPONSE_MODE: tongue
+      ONEIRIFACT_RESPONSE_BLOCK: ${{ matrix.block }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Preserve frozen design and exact source
+        run: |
+          set -euxo pipefail
+          mkdir -p response-evidence
+          cp research/craniofacial_tongue_dose/design.json response-evidence/design.json
+          sha256sum research/craniofacial_tongue_dose/design.json research/craniofacial_tongue_dose/experiment.py research/craniofacial_tongue_dose/analyze.py > response-evidence/experiment-fingerprints.txt
+          git rev-parse HEAD HEAD^{tree} > response-evidence/source-revision.txt
+          python3 -m py_compile research/craniofacial_tongue_dose/analyze.py
+      - name: Pinned publisher research package and attribution
+        run: |
+          set -euxo pipefail
+          mkdir -p response-evidence
+          for p in core models; do
+            git init "/tmp/artisynth_$p"
+            git -C "/tmp/artisynth_$p" remote add origin "https://github.com/artisynth/artisynth_$p.git"
+          done
+          timeout 150 git -C /tmp/artisynth_core fetch --depth=1 origin 0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c
+          timeout 150 git -C /tmp/artisynth_models fetch --depth=1 origin e37be3f1b4831f347c055cbf7124b6bd57414f98
+          for p in core models; do git -C "/tmp/artisynth_$p" checkout --detach FETCH_HEAD; done
+          test "$(git -C /tmp/artisynth_core rev-parse HEAD^{tree})" = 1365ac7373f472c3d96495fa519e028725563325
+          test "$(git -C /tmp/artisynth_models rev-parse HEAD^{tree})" = e4a5b65a6a2cc14cc843aa44ad1bb2f21e265aed
+          echo '3acc409d1cefedd0558d1cd64f765833c79c45032c494b61ffce4a8cb3802dfa  /tmp/artisynth_core/LICENSE' | sha256sum -c
+          echo 'cf8c3cf168bb2661cf51ca26159e2203e2e7d0158ec20d17409abb565a3f8294  /tmp/artisynth_models/LICENSE' | sha256sum -c
+          cp /tmp/artisynth_core/LICENSE response-evidence/core-LICENSE.txt
+          cp /tmp/artisynth_models/LICENSE response-evidence/models-LICENSE.txt
+          for p in core models; do
+            git -C "/tmp/artisynth_$p" rev-parse HEAD HEAD^{tree} > "response-evidence/$p-revisions.txt"
+          done
+          git -C /tmp/artisynth_models ls-tree -r HEAD > response-evidence/model-tree.txt
+          cat > response-evidence/attribution.txt <<'EOF'
+          ArtiSynth research-use diagnostic, not redistribution of model geometry.
+          Publisher: https://www.artisynth.org/Software/ModelsDownload
+          Citation: https://www.artisynth.org/Models/Citations
+          Integrated model: https://www.artisynth.org/Demo/IntegratedFaceTongueJaw
+          I. Stavness, M. Nazari, C. Flynn, P. Perrier, Y. Payan, J.E. Lloyd and S. Fels (2014), Coupled Biomechanical Modeling of the Face, Jaw, Skull, Tongue, and Hyoid Bone, 3D Multiscale Physiological Human, pp. 253-274.
+          Core: Lloyd, Stavness and Fels (2012), ArtiSynth: A fast interactive biomechanical modeling toolkit combining multibody and finite element simulation.
+          All source package notices remain intact in the ephemeral checkout.
+          No raw donor geometry, images or per-node coordinates are uploaded.
+          EOF
+          # Refuse any additional explicitly restrictive data/package notice.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          p=Path('/tmp/artisynth_models')
+          result=[]
+          for f in p.rglob('*'):
+            if not f.is_file() or '.git' in f.relative_to(p).parts:continue
+            if re.match(r'^(license|licence|copyright|notice|readme|citation|authors)',f.name,re.I) and f.stat().st_size<1048576:
+              raw=f.read_bytes(); result.append((str(f.relative_to(p)),hashlib.sha256(raw).hexdigest()))
+              if f.name.lower()!='license':
+                assert not re.search(r'not (?:be )?(?:redistributed|used)|non-commercial only|permission required|confidential|restricted access',raw.decode(errors='ignore'),re.I),str(f)
+          Path('response-evidence/notice-fingerprints.txt').write_text('\n'.join(f'{h}  {n}' for n,h in sorted(result))+'\n')
+          PY
+      - name: Build exact core and selected published model classes
+        run: |
+          set -euxo pipefail
+          cd /tmp/artisynth_core
+          timeout 300 bin/updateArtisynthLibs
+          timeout 420 make -j2
+          find lib -type f -print0 | sort -z | xargs -0 sha256sum > "$GITHUB_WORKSPACE/response-evidence/library-fingerprints.txt"
+          cd /tmp/artisynth_models
+          mkdir -p classes
+          timeout 180 javac -encoding UTF-8 -cp "/tmp/artisynth_core/classes:/tmp/artisynth_core/lib/*:classes" -sourcepath src -d classes src/artisynth/models/face/BadinJawTongueFaceDemo.java src/artisynth/models/jawTongue/JawHyoidFemMuscleTongue.java
+          test -s /tmp/artisynth_models/classes/artisynth/models/face/BadinJawTongueFaceDemo.class
+          test -s /tmp/artisynth_models/classes/artisynth/models/jawTongue/JawHyoidFemMuscleTongue.class
+          mkdir -p "$HOME/ArtiSynthConfig"
+          printf '%s\n' /tmp/artisynth_models/classes > "$HOME/ArtiSynthConfig/EXTCLASSPATH"
+      - name: Run publisher anatomical models, aggregate-only receipts
+        run: |
+          set -euo pipefail
+          export ONEIRIFACT_ANATOMY_SCRIPT="$GITHUB_WORKSPACE/research/craniofacial_tongue_dose/experiment.py"
+          printf '%s\n' 'from java.lang import System; execfile(System.getenv("ONEIRIFACT_ANATOMY_SCRIPT"))' >/tmp/oneirifact-anatomy-launch.py
+          for cls in artisynth.models.face.BadinJawTongueFaceDemo; do
+            name="${cls##*.}"
+            export ONEIRIFACT_ANATOMY_CLASS="$cls"
+            export ONEIRIFACT_ANATOMY_OUT="$GITHUB_WORKSPACE/response-evidence/$name"
+            mkdir -p "$ONEIRIFACT_ANATOMY_OUT"
+            (cd /tmp/artisynth_core && timeout 1800 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py)
+          done
+      - name: Independent paired response and held-out verification
+        run: |
+          python3 research/craniofacial_tongue_dose/analyze.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tongue-response-evidence-${{ matrix.block }}
+          path: response-evidence/
+          if-no-files-found: warn
+          retention-days: 7

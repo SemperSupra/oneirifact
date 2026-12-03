@@ -95,6 +95,16 @@ jobs:
           node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/current-review-input/male" male-adult
           node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/current-review-input/female" female-adult
           "$RUNNER_TEMP/current-review-env/bin/python" gallery/build_current_review.py site "$RUNNER_TEMP/current-review-input"
+      - name: Install bounded media encoder dependency
+        run: |
+          set -euxo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo timeout 90 apt-get update -qq
+            sudo timeout 150 apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+          dpkg-query -W ffmpeg || true
       - name: Build current craniofacial research images and video
         run: |
           set -euo pipefail

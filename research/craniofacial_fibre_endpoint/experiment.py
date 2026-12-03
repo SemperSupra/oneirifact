@@ -136,12 +136,18 @@ def dist_stats(a,b):
 # Ordered fibre endpoint ownership is mechanical evidence, not anatomical
 # muscle origin/insertion identification. No individual point coordinates leave memory.
 def component_path(c):
-    names=[]
+    # Preserve the original raw path. Separately compare the root-relative
+    # path including class and number at each actual hierarchy level.
+    names=[];relative=[]
     while c is not None:
-        names.append(str(c.getName() or c.getNumber()))
-        c=c.getParent()
+        label=str(c.getName() or c.getNumber())
+        names.append(label)
+        parent=c.getParent()
+        if parent is not None:
+            relative.append((java_type(c),label,int(c.getNumber())))
+        c=parent
         assert len(names)<40
-    return "/".join(reversed(names))
+    return ("/".join(reversed(names)),tuple(reversed(relative)))
 def classify(c,objects):
     p=c
     while p is not None:
@@ -166,9 +172,10 @@ def audit_bundle(path,bundle,objects,frame,case,t,prior,rows,edges):
         aclass=endpoint(a,objects);bclass=endpoint(b,objects)
         pair=aclass+bclass
         pairs[pair]=pairs.get(pair,0)+1
-        sig.append((component_path(a),component_path(b),pair))
         unresolved+=int(any("UNRESOLVED:" in z for z in aclass))+int(any("UNRESOLVED:" in z for z in bclass))
         q=xyz(a.getPosition());r=xyz(b.getPosition())
+        ap,ar=component_path(a);bp,br=component_path(b)
+        sig.append((ap,bp,ar,br,pair,q,r))
         independent=Math.sqrt(sum((x-y)**2 for x,y in zip(q,r)))
         native=float(f.getLength());rest=float(f.getRestLength())
         assert finite(native) and native>=0 and finite(rest)
@@ -186,15 +193,32 @@ def audit_bundle(path,bundle,objects,frame,case,t,prior,rows,edges):
     for pair,count in sorted(pairs.items()):
         emit(edges,[case,frame,t,path,name(bundle)]+list(pair)+[count])
     return sig
+def topology_compare(w,case,frame,scope,key,old,new):
+    # Compare each ordered fibre, not sorted endpoint sets. Coordinates
+    # only compare across reloads at reset; never export individual positions.
+    count_delta=abs(len(old)-len(new))
+    raw=0;relative=0;pair=0;max_reset=0.
+    for a,b in zip(old,new):
+        raw+=int(a[0:2]!=b[0:2])
+        relative+=int(a[2:4]!=b[2:4])
+        pair+=int(a[4]!=b[4])
+        if scope=="reload":
+            for i in (5,6):
+                max_reset=max(max_reset,delta([a[i]],[b[i]]))
+    emit(w,[case,frame,scope,key[0],key[1],len(old),len(new),count_delta,raw,relative,pair,max_reset if scope=="reload" else -1.])
+    # Root-label-only drift is reported explicitly, not treated as proof
+    # of changed endpoints. Relative identity, masters and reset must agree.
+    return count_delta==0 and relative==0 and pair==0 and (max_reset<1e-7 if scope=="reload" else raw==0)
 def run():
     assert CLASS.endswith("BadinJawTongueFaceDemo")
     q=PrintWriter(File(OUT,"elements.tsv"));m=PrintWriter(File(OUT,"cases.tsv"))
-    rows=PrintWriter(File(OUT,"fibres.tsv"));edges=PrintWriter(File(OUT,"endpoint_pairs.tsv"))
+    rows=PrintWriter(File(OUT,"fibres.tsv"));edges=PrintWriter(File(OUT,"endpoint_pairs.tsv"));topo=PrintWriter(File(OUT,"topology.tsv"))
     try:
         emit(q,["case","frame","time_s","path","element_class","elements","integration_points","nonpositive_points","min_detF","max_detF","volume_ratio","independent_checks","max_relative_native_det_error"])
         emit(m,["case","last_time_s","status","min_detF","nonpositive_points"])
         emit(rows,["case","frame","time_s","path","bundle","fibres","active_fibres","unresolved_endpoints","zero_length","nonpositive_rest_length","min_length_native","max_length_native","mean_length_native","rms_length_change_native","max_relative_length_error","primary_excitation","net_excitation"])
         emit(edges,["case","frame","time_s","path","bundle","first_owner","first_attachment","first_masters","second_owner","second_attachment","second_masters","fibres"])
+        emit(topo,["case","frame","scope","path","bundle","baseline_fibres","current_fibres","count_delta","raw_path_changes","relative_identity_changes","pair_changes","max_endpoint_reset_error_native"])
         initial=None;baseline=None
         for case,target in [("authored",None),("zyg","ZYG"),("oom","OOM"),("ggp","GGP_L")]:
             objects=load();root().setMaxStepSize(.002);start=snapshot(objects)
@@ -207,7 +231,7 @@ def run():
             for b in hits:
                 assert abs(float(b.getExcitation()))<1e-8
                 b.setExcitation(.1)
-            prepared=prepare(objects);prior={};minimum=1e100;badtotal=0;last=0.;status="POSITIVE_SAMPLED_COMPLETED"
+            prepared=prepare(objects);prior={};minimum=1e100;badtotal=0;last=0.;status="POSITIVE_SAMPLED_COMPLETED";case_baseline=None
             for frame in range(5):
                 if frame:
                     if frame==4:
@@ -216,20 +240,27 @@ def run():
                 t=float(getTime())
                 if abs(t-frame*.01)>1e-7:status="HELD_SOLVER_STOPPED";break
                 last=t;mn,bad=inspect(prepared,q,case,frame);minimum=min(minimum,mn);badtotal+=bad
-                sig=[]
+                sig={}
                 for path,b in bundles:
-                    sig.append((path,name(b),audit_bundle(path,b,objects,frame,case,t,prior,rows,edges)))
-                if baseline is None:baseline=sig
-                else:assert sig==baseline,"ordered endpoint topology changed"
+                    key=(path,name(b));assert key not in sig
+                    sig[key]=audit_bundle(path,b,objects,frame,case,t,prior,rows,edges)
+                if case_baseline is None:case_baseline=sig
+                assert set(sig)==set(case_baseline)
+                within=[topology_compare(topo,case,frame,"within",k,case_baseline[k],sig[k]) for k in sorted(sig)]
+                if frame==0:
+                    if baseline is None:baseline=sig
+                    assert set(sig)==set(baseline)
+                    reload=[topology_compare(topo,case,frame,"reload",k,baseline[k],sig[k]) for k in sorted(sig)]
+                    print("FIBRE_RELOAD_SCREEN "+case+" "+str(all(reload)))
+                if not all(within):
+                    status="HELD_TOPOLOGY_CHANGED";break
                 if bad:status="HELD_NONPOSITIVE_DETERMINANT";break
             emit(m,[case,last,status,minimum,badtotal])
             print("FIBRE_ENDPOINT_CASE "+case+" "+status+" "+str(last))
     finally:
-        q.close();m.close();rows.close();edges.close()
+        q.close();m.close();rows.close();edges.close();topo.close()
 try:
     run();quit()
 except BaseException as e:
     print("FIBRE_ENDPOINT_ERROR "+str(type(e))+" "+str(e))
-    import traceback
-    traceback.print_exc()
     System.exit(1)

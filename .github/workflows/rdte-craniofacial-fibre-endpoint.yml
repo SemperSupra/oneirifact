@@ -81,7 +81,7 @@ jobs:
           printf '%s\n' /tmp/artisynth_models/classes > "$HOME/ArtiSynthConfig/EXTCLASSPATH"
       - name: Run publisher anatomical models, aggregate-only receipts
         run: |
-          set -uo pipefail
+          set -euo pipefail
           export ONEIRIFACT_ANATOMY_SCRIPT="$GITHUB_WORKSPACE/research/craniofacial_fibre_endpoint/experiment.py"
           printf '%s\n' 'from java.lang import System; execfile(System.getenv("ONEIRIFACT_ANATOMY_SCRIPT"))' >/tmp/oneirifact-anatomy-launch.py
           for cls in artisynth.models.face.BadinJawTongueFaceDemo; do
@@ -89,7 +89,9 @@ jobs:
             export ONEIRIFACT_ANATOMY_CLASS="$cls"
             export ONEIRIFACT_ANATOMY_OUT="$GITHUB_WORKSPACE/fibre-endpoint-evidence/$name"
             mkdir -p "$ONEIRIFACT_ANATOMY_OUT"
-            (cd /tmp/artisynth_core && timeout 900 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py) || true
+            (cd /tmp/artisynth_core && timeout 900 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py)
+            test -s "$ONEIRIFACT_ANATOMY_OUT/cases.tsv"
+            test "$(wc -l < "$ONEIRIFACT_ANATOMY_OUT/cases.tsv")" -eq 5
           done
       - name: Independently reconcile fibre census, endpoint pairs and determinant evidence
         run: |
@@ -97,14 +99,17 @@ jobs:
           import csv,json,pathlib,math,collections
           base=pathlib.Path('fibre-endpoint-evidence');p=base/'BadinJawTongueFaceDemo'
           def read(n):return list(csv.DictReader((p/(n+'.tsv')).open(),delimiter='\t'))
-          cases,elems,fibres,pairs=map(read,['cases','elements','fibres','endpoint_pairs'])
+          cases,elems,fibres,pairs,topology=map(read,['cases','elements','fibres','endpoint_pairs','topology'])
           assert [c['case'] for c in cases]==['authored','zyg','oom','ggp']
           summary=[];baseline=None
           for c in cases:
-            k=c['case'];q=[x for x in elems if x['case']==k];r=[x for x in fibres if x['case']==k];e=[x for x in pairs if x['case']==k]
+            k=c['case'];q=[x for x in elems if x['case']==k];r=[x for x in fibres if x['case']==k];e=[x for x in pairs if x['case']==k];t=[x for x in topology if x['case']==k]
+            case_signature=None;raw_reload=0;relative_reload=0;pair_reload=0;reset_error=0.;reload_count_delta=0;within_changes=0;pair_census_changes=0
             frames=sorted({int(x['frame']) for x in q});assert frames==list(range(len(frames))) and frames
             assert int(c['nonpositive_points'])==sum(int(x['nonpositive_points']) for x in q)
+            assert c['status'] in ('POSITIVE_SAMPLED_COMPLETED','HELD_SOLVER_STOPPED','HELD_NONPOSITIVE_DETERMINANT','HELD_TOPOLOGY_CHANGED')
             if c['status']=='POSITIVE_SAMPLED_COMPLETED':assert len(frames)==5 and int(c['nonpositive_points'])==0 and float(c['min_detF'])>0
+            assert len(t)==32*(len(frames)+1) and len({(x['frame'],x['scope'],x['path'],x['bundle']) for x in t})==len(t)
             unresolved=0;zero=0;badrest=0;err=0.;metrics={}
             for frame in frames:
               z=[x for x in q if int(x['frame'])==frame];u=[x for x in r if int(x['frame'])==frame];v=[x for x in e if int(x['frame'])==frame]
@@ -118,7 +123,28 @@ jobs:
                 counts[(x['path'],x['bundle'])]+=int(x['fibres'])
               signature=sorted(tuple(x[a] for a in ('path','bundle','first_owner','first_attachment','first_masters','second_owner','second_attachment','second_masters','fibres')) for x in v)
               if baseline is None:baseline=signature
-              else:assert signature==baseline
+              if case_signature is None:case_signature=signature
+              if signature!=case_signature:pair_census_changes+=1
+              if frame==0 and signature!=baseline:pair_census_changes+=1
+              tr=[x for x in t if int(x['frame'])==frame]
+              scopes={'within','reload'} if frame==0 else {'within'}
+              assert {x['scope'] for x in tr}==scopes and len(tr)==32*len(scopes)
+              assert {(x['path'],x['bundle']) for x in tr}=={(x['path'],x['bundle']) for x in u}
+              for x in tr:
+                key=(x['path'],x['bundle'])
+                n=int(x['current_fibres']);old=int(x['baseline_fibres'])
+                assert n==counts[key] and int(x['count_delta'])==abs(n-old)
+                raw,rel,pm=[int(x[z]) for z in ('raw_path_changes','relative_identity_changes','pair_changes')]
+                assert all(0<=v<=min(n,old) for v in (raw,rel,pm))
+                d=int(x['count_delta']);reset=float(x['max_endpoint_reset_error_native'])
+                assert math.isfinite(reset)
+                if x['scope']=='reload':
+                  assert frame==0 and reset>=0
+                  raw_reload+=raw;relative_reload+=rel;pair_reload+=pm;reload_count_delta+=d;reset_error=max(reset_error,reset)
+                else:
+                  assert reset==-1
+                  within_changes+=raw+rel+pm+d
+                  if frame==0:assert raw==rel==pm==d==0
               for x in u:
                 key=(x['path'],x['bundle']);assert counts[key]==int(x['fibres'])
                 assert 0<=int(x['active_fibres'])<=int(x['fibres'])
@@ -130,9 +156,10 @@ jobs:
                 if frame==0:assert rms==0
                 metrics[x['path']+'/'+x['bundle']]=max(metrics.get(x['path']+'/'+x['bundle'],0),rms)
                 unresolved+=int(x['unresolved_endpoints']);zero+=int(x['zero_length']);badrest+=int(x['nonpositive_rest_length']);err=max(err,f)
-            summary.append({**c,'frames':len(frames),'fibre_length_observations':1804*len(frames),'integration_observations':56020*len(frames),'unresolved_endpoint_observations':unresolved,'zero_length_observations':zero,'nonpositive_rest_length_observations':badrest,'max_relative_length_error':err,'peak_bundle_rms_length_change_native':metrics})
-          gate='PASS_SCOPED_ENDPOINT_LENGTH_SCREEN' if all(c['status']=='POSITIVE_SAMPLED_COMPLETED' and not c['unresolved_endpoint_observations'] and not c['zero_length_observations'] and not c['nonpositive_rest_length_observations'] for c in summary) else 'HELD'
-          report={'scope':'ACTUAL_ORDERED_DONOR_FIBRE_ENDPOINT_AND_LENGTH_DIAGNOSTIC','screen':gate,'cases':summary,'limits':['Endpoint master and parent ownership, not verified anatomical origin or insertion.','Unresolved, zero length and nonpositive rest length are retained, not imputed.','No individual coordinates, subject inference, force calibration or clinical acceptance.']}
+            assert (within_changes>0)==(c['status']=='HELD_TOPOLOGY_CHANGED')
+            summary.append({**c,'frames':len(frames),'fibre_length_observations':1804*len(frames),'integration_observations':56020*len(frames),'unresolved_endpoint_observations':unresolved,'zero_length_observations':zero,'nonpositive_rest_length_observations':badrest,'max_relative_length_error':err,'peak_bundle_rms_length_change_native':metrics if not within_changes else None,'raw_reload_path_changes':raw_reload,'relative_reload_identity_changes':relative_reload,'reload_pair_changes':pair_reload,'reload_count_delta':reload_count_delta,'max_endpoint_reset_error_native':reset_error,'within_case_signature_changes':within_changes,'pair_census_changed_frames':pair_census_changes})
+          gate='PASS_SCOPED_ENDPOINT_LENGTH_SCREEN' if all(c['status']=='POSITIVE_SAMPLED_COMPLETED' and not any(c[k] for k in ('unresolved_endpoint_observations','zero_length_observations','nonpositive_rest_length_observations','relative_reload_identity_changes','reload_pair_changes','reload_count_delta','within_case_signature_changes','pair_census_changed_frames')) and c['max_endpoint_reset_error_native']<1e-7 for c in summary) else 'HELD'
+          report={'scope':'ACTUAL_ORDERED_DONOR_FIBRE_ENDPOINT_AND_LENGTH_DIAGNOSTIC','screen':gate,'cases':summary,'limits':['Endpoint master and parent ownership, not verified anatomical origin or insertion.','Unresolved, zero length and nonpositive rest length are retained, not imputed. Raw root-inclusive path differences are reported separately from root-relative class/name/number identity; reload endpoint coordinates checked in memory. Canonical or pair drift holds the screen, within-case drift also stops that trajectory.','No individual coordinates, subject inference, force calibration or clinical acceptance.']}
           (base/'receipt.json').write_text(json.dumps(report,indent=2)+'\n')
           print('FIBRE_ENDPOINT_AUDIT '+json.dumps(report))
           PY

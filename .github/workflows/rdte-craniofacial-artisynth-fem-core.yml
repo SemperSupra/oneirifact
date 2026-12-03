@@ -1,0 +1,70 @@
+name: ArtiSynth upstream volumetric muscle core qualification
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_fem_core/**'
+      - '.github/workflows/rdte-craniofacial-artisynth-fem-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fem-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Fetch exact upstream core only
+        run: |
+          set -euxo pipefail
+          mkdir -p fem-core-evidence
+          git init /tmp/artisynth-core
+          git -C /tmp/artisynth-core remote add origin https://github.com/artisynth/artisynth_core.git
+          timeout 150 git -C /tmp/artisynth-core fetch --depth=1 origin 0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c
+          git -C /tmp/artisynth-core checkout --detach FETCH_HEAD
+          test "$(git -C /tmp/artisynth-core rev-parse HEAD)" = 0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c
+          test "$(git -C /tmp/artisynth-core rev-parse HEAD^{tree})" = 1365ac7373f472c3d96495fa519e028725563325
+          printf '%s\n' 0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c > fem-core-evidence/core-revision.txt
+          sha256sum /tmp/artisynth-core/LICENSE /tmp/artisynth-core/lib/LIBRARIES /tmp/artisynth-core/src/artisynth/demos/tutorial/ToyMuscleFem.java > fem-core-evidence/source-fingerprints.txt
+          java -version 2> fem-core-evidence/java-version.txt
+      - name: Build upstream core with bounded time
+        run: |
+          set -euxo pipefail
+          cd /tmp/artisynth-core
+          timeout 300 bin/updateArtisynthLibs
+          timeout 420 make -j2
+          find lib -type f -print0 | sort -z | xargs -0 sha256sum > "$GITHUB_WORKSPACE/fem-core-evidence/library-fingerprints.txt"
+      - name: Run actual upstream FEM muscle tutorial headlessly
+        env:
+          ONEIRIFACT_FEM_EVIDENCE: ${{ github.workspace }}/fem-core-evidence
+        run: |
+          set -euxo pipefail
+          cd /tmp/artisynth-core
+          timeout 150 bin/artisynth -noGui -script "$GITHUB_WORKSPACE/research/craniofacial_fem_core/experiment.py"
+          test -s "$ONEIRIFACT_FEM_EVIDENCE/receipt.json"
+      - name: Verify actual simulation receipt
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,math
+          p=pathlib.Path('fem-core-evidence/receipt.json')
+          r=json.loads(p.read_text())
+          assert r['scope']=='UPSTREAM_SYNTHETIC_TUTORIAL_ONLY'
+          assert len(r['cases'])==3 and r['activation_delta']>1e-5 and r['repeat_delta']<1e-6
+          for c in r['cases']:
+            assert len(c['frames'])==6 and c['element_count']>50 and c['bundle_count']==12
+            assert c['max_fixed_displacement']<1e-8
+          print('ARTISYNTH_FEM_RECEIPT_READBACK_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: artisynth-fem-core-evidence
+          path: fem-core-evidence/
+          if-no-files-found: warn
+          retention-days: 7

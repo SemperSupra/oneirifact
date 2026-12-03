@@ -1,0 +1,39 @@
+name: Actual craniofacial source anatomy and expression response audit
+on:
+  pull_request:
+    paths:
+      - 'tests/rdte_craniofacial_source_audit.mjs'
+      - '.github/workflows/rdte-craniofacial-source-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  craniofacial:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        dataset: [male, female]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted anatomy and motion
+        run: |
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_motion_release.py
+      - name: Audit exact source components and actual sampled facial response
+        run: node --max-old-space-size=4096 tests/rdte_craniofacial_source_audit.mjs ${{ matrix.dataset }} craniofacial-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: craniofacial-source-${{ matrix.dataset }}
+          path: craniofacial-evidence/
+          if-no-files-found: warn
+          retention-days: 7

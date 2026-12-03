@@ -95,6 +95,22 @@ jobs:
           node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/current-review-input/male" male-adult
           node experiments/r275-age-anatomy/qualify.mjs site "$RUNNER_TEMP/current-review-input/female" female-adult
           "$RUNNER_TEMP/current-review-env/bin/python" gallery/build_current_review.py site "$RUNNER_TEMP/current-review-input"
+      - name: Build current craniofacial research images and video
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=4096 gallery/build_craniofacial_review.mjs "$RUNNER_TEMP/craniofacial-render-input"
+          "$RUNNER_TEMP/current-review-env/bin/python" gallery/render_craniofacial_review.py "$RUNNER_TEMP/craniofacial-render-input" site/review/craniofacial
+          "$RUNNER_TEMP/current-review-env/bin/python" tests/smoke_craniofacial_review.py site "$RUNNER_TEMP/craniofacial-browser-witnesses"
+      - name: Retain current craniofacial visual evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: craniofacial-current-review
+          path: |
+            site/review/craniofacial.html
+            site/review/craniofacial/
+            ${{ runner.temp }}/craniofacial-browser-witnesses/
+          retention-days: 30
+          if-no-files-found: error
       - name: Prepare independent full-vertex motion oracle
         run: |
           set -euo pipefail

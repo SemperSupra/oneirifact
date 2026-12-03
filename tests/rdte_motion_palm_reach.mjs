@@ -18,7 +18,7 @@ const pins={
  'site/human/parametric-human.js':'93c0937c2fe3f4a60e980b4b40070d0aa6ca89fa',
  'site/human/secondary-motion.js':'fdc7487601b60aebf7209964ef1479555ccafe08',
  'site/motion/motion-runtime.js':'896a90705dc8364e454eebcf261abdee1dcb62bc',
- 'site/motion/anatomy-motion.js':'ebd411aeeb5e0bda2649104334e929da390b',
+ 'site/motion/anatomy-motion.js':'ebd411aeeb5e0bda2649104334e9282e29da390b',
  'tests/motion_fixture.mjs':'2b3570e45cb51c6cc67cbd246ca89434001dcd34',
  'gallery/motion-release-lock.json':'069ccd02c2bc6a53007bfb3cf1d90b6fbe63fdf1'
 };

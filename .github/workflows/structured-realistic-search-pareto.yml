@@ -1,0 +1,60 @@
+name: Realistic procedural search Pareto bakeoff
+on:
+  push:
+    branches: [rdte/realistic-search-pareto-v1]
+    paths:
+      - 'experiments/realistic-search-pareto-v1/**'
+      - '.github/workflows/structured-realistic-search-pareto.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [museum, character]
+        algorithm: [library, carve]
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      NUMBA_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.11'
+      - name: Fetch exact prior public observation bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if test "${{ matrix.group }}" = museum; then id=15692581317; else id=15692965616; fi
+          curl --fail --silent --show-error --location --max-time 120 --max-filesize 1000000 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/$id/zip" -o "$RUNNER_TEMP/observations.zip"
+      - name: Install bounded CPU search environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 numba==0.61.2 scipy==1.15.3
+      - name: Execute matched-budget observation-only search
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" experiments/realistic-search-pareto-v1/search.py --archive "$RUNNER_TEMP/observations.zip" --group ${{ matrix.group }} --algorithm ${{ matrix.algorithm }} --out "$RUNNER_TEMP/search-evidence"
+      - name: Record actual source and environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/search-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/search-evidence/source-commit.txt"
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/search-evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: realistic-search-${{ matrix.group }}-${{ matrix.algorithm }}
+          path: ${{ runner.temp }}/search-evidence/
+          retention-days: 7
+          if-no-files-found: error

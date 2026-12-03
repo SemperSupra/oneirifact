@@ -1,0 +1,77 @@
+name: Actual facial critic region localization
+on:
+  push:
+    branches:
+      - rdte/face-critic-regions-20261203
+    paths:
+      - tests/rdte_face_critic_regions.mjs
+      - .github/workflows/rdte-face-critic-regions.yml
+permissions:
+  contents: read
+jobs:
+  regions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted public source and locate flags
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python3 gallery/restore_motion_release.py
+          node tests/rdte_face_critic_regions.mjs "$RUNNER_TEMP/face-regions"
+      - name: Independent indexed finding and overlay readback
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,math,os,pathlib,xml.etree.ElementTree as ET
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"face-regions"
+          r=json.loads((root/"receipt.json").read_text())
+          assert r["scope"]=="ACTUAL_SOURCE_GEOMETRIC_LOCALIZATION_DIAGNOSTIC"
+          ns="{http://www.w3.org/2000/svg}"
+          counts={"poses":0,"edge":0,"area":0,"views":0}
+          for m in r["models"]:
+            for c in m["observations"]:
+              counts["poses"]+=1
+              assert c["source_sha256"]==m["source_sha256"] and c["source_reset_exact"] is True
+              findings=c["findings"];seen=set();patches={}
+              for f in findings:
+                k=f["kind"];ids=f["vertex_ids"];key=(k,tuple(sorted(ids)))
+                assert key not in seen;seen.add(key)
+                assert len(ids)==len(set(ids))==(2 if k=="edge" else 3)
+                assert all(type(i) is int and i>=0 for i in ids)
+                q=f["ratio"];assert math.isfinite(q)
+                assert (q<.5 or q>1.5) if k=="edge" else (q<.25 or q>4)
+                assert all(0<=int(x)<=3 for x in f["patch"].split(":")) and len(f["patch"].split(":"))==3
+                for a in [f["source_point_m"],f["posed_point_m"],*f["projection_px"].values()]:
+                  assert all(math.isfinite(x) for x in a)
+                counts[k]+=1
+                patches.setdefault(f["patch"],{"edge":0,"area":0})[k]+=1
+              assert patches==c["patch_counts"]
+              assert sum(x["kind"]=="edge" for x in findings)==c["screening_flags"]["edge_ratio_outside_half_to_one_and_half"]
+              assert sum(x["kind"]=="area" for x in findings)==c["screening_flags"]["area_ratio_outside_quarter_to_four"]
+              for v in c["views"]:
+                data=(root/v["file"]).read_bytes()
+                assert hashlib.sha256(data).hexdigest()==v["sha256"]
+                tree=ET.fromstring(data)
+                assert len(tree.findall(ns+"polygon"))==v["triangles"]
+                markers=tree.findall(ns+"circle");assert len(markers)==len(findings)
+                for marker,f in zip(markers,findings):
+                  x,y=f["projection_px"][v["view"]]
+                  assert abs(float(marker.attrib["cx"])-x)<=.0051 and abs(float(marker.attrib["cy"])-y)<=.0051
+                counts["views"]+=1
+          assert counts=={"poses":36,"edge":1544,"area":97,"views":12},counts
+          print("REGION_READBACK="+json.dumps(counts,sort_keys=True))
+          PY
+      - name: Retain diagnostic source-bound localization and selected overlays
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: face-critic-regions
+          path: ${{ runner.temp }}/face-regions
+          if-no-files-found: warn
+          retention-days: 14

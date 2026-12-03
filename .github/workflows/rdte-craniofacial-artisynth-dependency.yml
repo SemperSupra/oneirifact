@@ -1,0 +1,26 @@
+name: Craniofacial ArtiSynth model dependency source audit
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_dependencies/**'
+      - '.github/workflows/rdte-craniofacial-artisynth-dependency.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: python3 research/craniofacial_dependencies/inspect_models.py artisynth-dependency-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: artisynth-source-dependencies
+          path: artisynth-dependency-evidence/
+          if-no-files-found: warn
+          retention-days: 7

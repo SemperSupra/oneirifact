@@ -1,0 +1,37 @@
+name: Actual source facial performance diagnostics
+on:
+  pull_request:
+    paths:
+      - 'tests/rdte_face_performance_source.mjs'
+      - '.github/workflows/rdte-face-performance-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  face:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [coverage, male, female, paired]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore admitted source motion
+        if: matrix.mode != 'coverage'
+        run: python3 gallery/restore_motion_release.py
+      - name: Actual source replay or independent coverage
+        run: node tests/rdte_face_performance_source.mjs ${{ matrix.mode }} face-performance-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: face-performance-${{ matrix.mode }}
+          path: face-performance-evidence/
+          if-no-files-found: warn
+          retention-days: 7

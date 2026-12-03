@@ -1,0 +1,50 @@
+name: Actual rigid source dental assembly registration witness
+on:
+  pull_request:
+    paths:
+      - 'tests/rdte_craniofacial_rigid_dental_registration.mjs'
+      - '.github/workflows/rdte-craniofacial-rigid-dental-registration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rigid-dental:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted anatomy and motion
+        run: |
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_motion_release.py
+      - name: Actual rigid oral geometry trial
+        run: node --max-old-space-size=4096 tests/rdte_craniofacial_rigid_dental_registration.mjs rigid-dental-registration-evidence
+      - name: Verify actual OBJ output readback
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          p=pathlib.Path('rigid-dental-registration-evidence')
+          r=json.loads((p/'receipt.json').read_text())
+          assert len(r['parts'])==33 and len(r['angles'])==7 and len(r['products'])==2
+          for q in r['products']:
+            b=(p/q['file']).read_bytes()
+            assert hashlib.sha256(b).hexdigest()==q['sha256']
+            lines=b.splitlines()
+            assert sum(x.startswith(b'o ') for x in lines)==33
+            assert sum(x.startswith(b'v ') for x in lines)==q['vertices']
+            assert sum(x.startswith(b'f ') for x in lines)==q['faces']
+          print('RIGID_DENTAL_ARTIFACT_READBACK_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rigid-dental-registration-evidence
+          path: rigid-dental-registration-evidence/
+          retention-days: 7
+          if-no-files-found: warn

@@ -43,9 +43,10 @@ jobs:
           out=root/"data";out.mkdir()
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))==5124
+              assert sum(f.file_size for f in z.infolist())<=8000000
               for f in z.infolist():
                   assert f.filename in ("manifest.json","train.jsonl","valid.jsonl","test.jsonl") or re.fullmatch(r"images/[a-f0-9]{64}\.png",f.filename)
-                  assert f.file_size<=2000000
+                  assert f.file_size<=(3000000 if f.filename=="train.jsonl" else 1000000), f.filename
                   dest=out/f.filename;dest.parent.mkdir(exist_ok=True,parents=True);dest.write_bytes(z.read(f))
           print("PASS exact portable corpus")
           PY

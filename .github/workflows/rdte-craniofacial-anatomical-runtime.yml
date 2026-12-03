@@ -75,7 +75,10 @@ jobs:
           cd /tmp/artisynth_models
           mkdir -p classes
           timeout 180 javac -encoding UTF-8 -cp "/tmp/artisynth_core/classes:/tmp/artisynth_core/lib/*:classes" -sourcepath src -d classes src/artisynth/models/face/BadinJawTongueFaceDemo.java src/artisynth/models/jawTongue/JawHyoidFemMuscleTongue.java
-          printf '%s\n' /tmp/artisynth_models/classes > /tmp/artisynth_core/EXTCLASSPATH
+          test -s /tmp/artisynth_models/classes/artisynth/models/face/BadinJawTongueFaceDemo.class
+          test -s /tmp/artisynth_models/classes/artisynth/models/jawTongue/JawHyoidFemMuscleTongue.class
+          mkdir -p "$HOME/ArtiSynthConfig"
+          printf '%s\n' /tmp/artisynth_models/classes > "$HOME/ArtiSynthConfig/EXTCLASSPATH"
       - name: Run publisher anatomical models, aggregate-only receipts
         run: |
           set -uo pipefail
@@ -86,7 +89,7 @@ jobs:
             export ONEIRIFACT_ANATOMY_CLASS="$cls"
             export ONEIRIFACT_ANATOMY_OUT="$GITHUB_WORKSPACE/anatomy-runtime-evidence/$name"
             mkdir -p "$ONEIRIFACT_ANATOMY_OUT"
-            (cd /tmp/artisynth_core && timeout 150 bin/artisynth -noGui -script /tmp/oneirifact-anatomy-launch.py) || true
+            (cd /tmp/artisynth_core && timeout 150 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py) || true
           done
       - name: Independent runtime census and actual time-step gate
         run: |

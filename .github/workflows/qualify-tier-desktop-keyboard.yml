@@ -59,9 +59,13 @@ jobs:
           try {
             & ./gui/Test-StudioKeyboard.ps1 -Cli $cli -Output $out
             $receipt=Get-Content -Raw -LiteralPath (Join-Path $out 'native-keyboard-receipt.json') | ConvertFrom-Json
-            $trace=@(Get-Content -Raw -LiteralPath (Join-Path $out 'keyboard-focus-trace.json') | ConvertFrom-Json)
+            $trace=ConvertFrom-Json -InputObject (Get-Content -Raw -LiteralPath (Join-Path $out 'keyboard-focus-trace.json'))
             if ($receipt.result -cne 'PASS' -or @($receipt.checks.PSObject.Properties).Count -lt 10 -or @($receipt.checks.PSObject.Properties | Where-Object Value -ne 'PASS').Count -ne 0) {throw 'KEYBOARD_RECEIPT_NOT_ACCEPTED'}
-            if ($trace.Count -lt 20) {throw 'KEYBOARD_FOCUS_TRACE_MISSING'}
+            if (@($trace).Count -lt 20) {throw 'KEYBOARD_FOCUS_TRACE_MISSING'}
+            foreach ($observation in $trace) {
+              if ($observation.enabled -ne $true -or $observation.focusable -ne $true -or $observation.focused -ne $true -or [string]::IsNullOrWhiteSpace($observation.step) -or $observation.owner_hwnd -le 0) {throw 'KEYBOARD_FOCUS_TRACE_INVALID'}
+            }
+            Write-Output ("Focus observations: {0}" -f @($trace).Count)
             $receipt | ConvertTo-Json -Depth 8
           }
           finally {

@@ -1,0 +1,81 @@
+name: Actual facial guarded correction line search
+on:
+  push:
+    branches:
+      - rdte/face-critic-guarded-repair-20261203
+    paths:
+      - tests/rdte_face_critic_guarded_repair.mjs
+      - .github/workflows/rdte-face-critic-guarded-repair.yml
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore admitted source and execute frozen line-search grid
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          node --check tests/rdte_face_critic_guarded_repair.mjs
+          python3 gallery/restore_motion_release.py
+          node tests/rdte_face_critic_guarded_repair.mjs "$RUNNER_TEMP/face-guard"
+      - name: Independently reduce gate and selection receipts
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,math,os,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"face-guard"
+          d=json.loads((p/"receipt.json").read_text())
+          assert d["status"]=="FINITE_SAMPLE_GUARDED_DERIVED_TRIAL_ONLY"
+          summary={"poses":0,"trials":0,"eligible_trials":0,"selected_poses":0,"held_poses":0,"keep_original":0,"prior_eligible_poses":0,"new_candidate_poses":0,"products":0}
+          for m in d["models"]:
+            for r in m["results"]:
+              summary["poses"]+=1
+              original=r["variants"][0]
+              assert original["kind"]=="original"
+              prior=any(v["diagnostic_candidate"] for v in r["variants"])
+              summary["prior_eligible_poses"]+=prior
+              g=r["guard"];grid=g["grid"];assert len(grid)==10
+              assert {(x["cap"],x["alpha"]) for x in grid}=={(c,a) for c in ("1.5mm","3mm") for a in (.125,.25,.5,.75,1)}
+              summary["trials"]+=len(grid)
+              eligible=[]
+              for v in grid:
+                ok=(.90<=v["displacement_l2_retention"]<=1.10 and .85<=v["peak_displacement_retention"]<=1.15 and .85<=v["top5pct_median_amplitude_ratio"]<=1.15 and v["relative_target_error"]<=.20 and v["max_outside_crop_correction_m"]<=1e-12 and v["max_exact_rest_seam_delta_m"]<=1e-10 and v["edge_flags"]<original["edge_flags"] and v["area_flags"]<=original["area_flags"] and v["new_edge_flags"]==v["new_area_flags"]==0)
+                assert v["diagnostic_candidate"]==ok
+                if ok:eligible.append(v)
+              summary["eligible_trials"]+=len(eligible)
+              eligible.sort(key=lambda v:(v["edge_flags"],v["area_flags"],v["relative_target_error"],v["peak_correction_m"],float(v["cap"].removesuffix("mm")),v["alpha"]))
+              if eligible:
+                assert g["decision"]=="DIAGNOSTIC_CANDIDATE" and g["selected"]["kind"]==eligible[0]["kind"]
+                summary["selected_poses"]+=1
+                summary["new_candidate_poses"]+=not prior
+              else:
+                assert g["selected"] is None
+                if original["edge_flags"]==original["area_flags"]==0:
+                  assert g["decision"]=="KEEP_ORIGINAL";summary["keep_original"]+=1
+                else:
+                  assert g["decision"]=="HOLD";summary["held_poses"]+=1
+              for v in r["products"]:
+                b=(p/v["file"]).read_bytes()
+                assert hashlib.sha256(b).hexdigest()==v["sha256"]
+                assert sum(x.startswith(b"v ") for x in b.splitlines())==v["vertices"]
+                assert sum(x.startswith(b"f ") for x in b.splitlines())==v["triangles"]
+                summary["products"]+=1
+          assert summary["poses"]==16 and summary["trials"]==160
+          assert summary["selected_poses"]+summary["held_poses"]+summary["keep_original"]==16
+          print("GUARDED_REPAIR_READBACK="+json.dumps(summary,sort_keys=True))
+          PY
+      - name: Retain diagnostic candidates and exact metrics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: face-guarded-repair
+          path: ${{ runner.temp }}/face-guard
+          if-no-files-found: warn
+          retention-days: 14

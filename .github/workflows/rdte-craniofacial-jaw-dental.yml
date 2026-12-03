@@ -1,0 +1,50 @@
+name: Actual craniofacial jaw and dental articulation trial
+on:
+  pull_request:
+    paths:
+      - 'tests/rdte_craniofacial_jaw_dental.mjs'
+      - '.github/workflows/rdte-craniofacial-jaw-dental.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  oral-articulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore pinned source
+        run: |
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_motion_release.py
+      - name: Replay original and exact-ID articulation candidate
+        run: node --max-old-space-size=4096 tests/rdte_craniofacial_jaw_dental.mjs oral-articulation-evidence
+      - name: Read back actual derived OBJ products
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('oral-articulation-evidence')
+          r=json.loads((p/'receipt.json').read_text())
+          assert len(r['products'])==4
+          for a in r['products']:
+            b=(p/a['file']).read_bytes()
+            assert hashlib.sha256(b).hexdigest()==a['sha256']
+            lines=b.splitlines()
+            assert sum(x.startswith(b'o ') for x in lines)==33
+            assert sum(x.startswith(b'v ') for x in lines)==a['vertices']
+            assert sum(x.startswith(b'f ') for x in lines)==a['faces']
+          print('ORAL_ARTICULATION_ARTIFACT_READBACK_PASS',len(r['products']))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oral-articulation-evidence
+          path: oral-articulation-evidence/
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,30 @@
+name: Exact dental display stage self-crossing audit
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_dental_display/**'
+      - '.github/workflows/rdte-craniofacial-dental-display.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  display-stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: python3 gallery/restore_anatomy_release.py
+      - run: |
+          python3 -m venv /tmp/dental-env
+          /tmp/dental-env/bin/pip install --disable-pip-version-check numpy==2.3.5 trimesh==4.11.1
+          /tmp/dental-env/bin/python research/craniofacial_dental_display/audit.py site/anatomy/data dental-display-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dental-display-evidence
+          path: dental-display-evidence/
+          if-no-files-found: warn
+          retention-days: 7

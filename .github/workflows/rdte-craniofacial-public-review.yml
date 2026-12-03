@@ -1,0 +1,48 @@
+name: Craniofacial current diagnostic gallery qualification
+on:
+  pull_request:
+    paths:
+      - 'gallery/build_craniofacial_review.mjs'
+      - 'gallery/render_craniofacial_review.py'
+      - 'site/review/craniofacial.html'
+      - 'site/review/craniofacial/**'
+      - 'tests/smoke_craniofacial_review.py'
+      - '.github/workflows/rdte-craniofacial-public-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted anatomy and motion
+        run: |
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_motion_release.py
+      - name: Build current actual-source render inputs and media
+        run: |
+          set -euxo pipefail
+          node --check gallery/build_craniofacial_review.mjs
+          python3 -m venv "$RUNNER_TEMP/craniofacial-render-env"
+          "$RUNNER_TEMP/craniofacial-render-env/bin/pip" install --disable-pip-version-check --only-binary=:all: pillow==11.2.1
+          node --max-old-space-size=4096 gallery/build_craniofacial_review.mjs "$RUNNER_TEMP/craniofacial-render-input"
+          "$RUNNER_TEMP/craniofacial-render-env/bin/python" gallery/render_craniofacial_review.py "$RUNNER_TEMP/craniofacial-render-input" site/review/craniofacial
+          "$RUNNER_TEMP/craniofacial-render-env/bin/python" tests/smoke_craniofacial_review.py site craniofacial-browser-witnesses
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: craniofacial-public-media-evidence
+          path: |
+            site/review/craniofacial.html
+            site/review/craniofacial/
+            craniofacial-browser-witnesses/
+          retention-days: 30
+          if-no-files-found: warn

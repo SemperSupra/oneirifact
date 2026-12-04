@@ -1,0 +1,46 @@
+name: Actual craniofacial dental cross-arch surface screen
+on:
+  pull_request:
+    paths:
+      - 'tests/rdte_craniofacial_dental_contact.mjs'
+      - '.github/workflows/rdte-craniofacial-dental-contact.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dental-contact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted anatomy and motion
+        run: |
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_motion_release.py
+      - name: Screen actual upper and lower teeth
+        run: node --max-old-space-size=4096 tests/rdte_craniofacial_dental_contact.mjs dental-contact-evidence
+      - name: Independent evidence inventory readback
+        run: |
+          python3 - <<'PY'
+          import json,csv,pathlib,xml.etree.ElementTree as ET
+          p=pathlib.Path('dental-contact-evidence')
+          r=json.loads((p/'receipt.json').read_text())
+          rows=list(csv.DictReader((p/'cross-arch-pairs.csv').open()))
+          assert len(rows)==7*196 and len({(x['angle_deg'],x['lower'],x['upper']) for x in rows})==len(rows)
+          assert len(r['observations'])==7
+          ET.parse(p/'pair-screen.svg')
+          print('DENTAL_CONTACT_EVIDENCE_READBACK_PASS',len(rows))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dental-contact-evidence
+          path: dental-contact-evidence/
+          if-no-files-found: warn
+          retention-days: 7

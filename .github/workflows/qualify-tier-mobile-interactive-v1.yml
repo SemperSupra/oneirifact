@@ -1,0 +1,63 @@
+name: Qualify original mobile touch browser witness
+on:
+  push:
+    branches: ['qa/td04-touch-browser-20261204']
+    paths:
+      - 'experiments/tier-mobile-interactive-v1/**'
+      - '.github/workflows/qualify-tier-mobile-interactive-v1.yml'
+permissions:
+  contents: read
+jobs:
+  touch:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: experiments/tier-interactive-web-v1
+    env:
+      GO111MODULE: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Real browser touch and lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/td04"; mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object model.go)" = e8619d4ebd274c583213f2eac6852ee798ac36cf
+          test "$(git hash-object main_js.go)" = b3852c373017fb1a4130b59fb22f2007dadfc4c1
+          test "$(git hash-object index.html)" = 13dac0d3695a02fb9a98f0dcd90ce99bbdf37532
+          export CHROME="$(command -v google-chrome)"
+          { git rev-parse HEAD; go version; node --version; "$CHROME" --version; sha256sum model*.go main_js.go index.html ../tier-mobile-interactive-v1/verify-touch.mjs; } > "$out/source.txt"
+          node --check ../tier-mobile-interactive-v1/verify-touch.mjs
+          go vet model.go model_test.go 2>&1 | tee "$out/vet.log"
+          go test -race -v model.go model_test.go 2>&1 | tee "$out/green.log"
+          GOOS=js GOARCH=wasm go build -o editor.wasm model.go main_js.go
+          cp "$(go env GOROOT)/misc/wasm/wasm_exec.js" .
+          sha256sum editor.wasm wasm_exec.js > "$out/wasm.txt"
+          EVIDENCE="$out" node ../tier-mobile-interactive-v1/verify-touch.mjs 2>&1 | tee "$out/browser.log"
+      - name: Evidence hashes
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/td04"; mkdir -p "$out"
+          (cd "$out"; find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: td04-mobile-browser-touch-witness
+          path: ${{ runner.temp }}/td04
+          retention-days: 14
+          if-no-files-found: error

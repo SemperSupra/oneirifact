@@ -1,0 +1,95 @@
+name: Original R0 critic evidence custody
+on:
+  push:
+    branches:
+      - rdte/critic-r0-archive-recovery-20261204
+    paths:
+      - .github/workflows/critic-r0-archive-recovery.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch and independently audit only the two exact original public archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/r0"
+          for id in 15684351602 15684697267; do
+            gh api "repos/SemperSupra/oneirifact/actions/artifacts/$id/zip" > "$RUNNER_TEMP/r0/$id.zip"
+          done
+          python3 - <<'PY'
+          import base64,hashlib,io,json,os,pathlib,re,zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"r0"
+          expected={
+            "15684351602":(39607,"99e72a513576fa78276df0d37d66886dd0cf9888a6478a9daedfccea3fcf9afb","085eae2ca072beb9404d8cb9494fa2d3b60f4236"),
+            "15684697267":(8601,"34145047a1032010bbf21b7d72ca7adc313de185456c72f5c0285bcd9e6cbe92","57601c0c41f243e6876be3907f6d3f915989f64e")}
+          archives={}
+          for aid,(size,digest,blob) in expected.items():
+            b=(root/(aid+".zip")).read_bytes()
+            assert len(b)==size and hashlib.sha256(b).hexdigest()==digest
+            assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==blob
+            z=zipfile.ZipFile(io.BytesIO(b))
+            names=[x.filename for x in z.infolist() if not x.is_dir()]
+            assert len(set(names))==len(names) and sum(x.file_size for x in z.infolist())<3000000
+            assert z.testzip() is None
+            for n in names:
+              p=pathlib.PurePosixPath(n);assert not p.is_absolute() and ".." not in p.parts
+            archives[aid]=(b,z,names)
+          cb,c,cn=archives["15684351602"];vb,v,vn=archives["15684697267"]
+          load=lambda z,n:json.loads(z.read(n))
+          manifest=load(c,"manifest.json")
+          assert manifest==load(v,"corpus-manifest.json")
+          actual={n:hashlib.sha256(c.read(n)).hexdigest() for n in cn if n!="manifest.json"}
+          assert actual==manifest["files"] and len(actual)==99
+          truth=load(c,"truth.json");oracle=load(c,"oracle.json")
+          expected_truth={r["id"]:r["valid"] for r in truth}
+          assert len(truth)==len(expected_truth)==12 and sum(expected_truth.values())==6
+          assert len(oracle)==12 and {r["id"]:r["valid"] for r in oracle}==expected_truth
+          for row in oracle:
+            assert row["scene_sha256"]==actual["inputs/"+row["id"]+"/scene.json"]
+          candidate=load(v,"candidate-manifest.json")
+          assert candidate["repository"]=="HuggingFaceTB/SmolVLM-256M-Instruct"
+          assert candidate["revision"]=="2eecbc5556835a7624b2a918cfee2ce19a4d871f"
+          assert candidate["state"]=="candidate-unapproved"
+          assert candidate["content_manifest_sha256"]=="6c0d3f852ec7055cffbdc67c10bbac80b68429427f881eb4221531d65ac23e0b"
+          assert v.read("source.txt").decode().strip()=="f5b00f68c743a18a2f25c940ecf6d891a864550e"
+          assert v.read("foundry-source.txt").decode().strip()=="5eecfbbc0070d401b5135425673414a57ec42bd3"
+          result=load(v,"inference/responses.json");rows=result["results"];report=load(v,"metrics.json")
+          assert result["model_revision"]==candidate["revision"]==report["model_revision"]
+          assert result["candidate_manifest_sha256"]==candidate["content_manifest_sha256"]==report["candidate_manifest_sha256"]
+          modes=("rgb","structured","combined")
+          assert len(rows)==36 and {(r["id"],r["mode"]) for r in rows}=={(i,m) for i in expected_truth for m in modes}
+          scores={}
+          for mode in modes:
+            s={"cases":12,"valid":6,"invalid":6,"correct":0,"false_approvals":0,"false_rejections":0,"defects_detected":0,"abstentions":0,"malformed":0,"errors":0,"elapsed_ms":0}
+            for row in rows:
+              if row["mode"]!=mode:continue
+              assert re.fullmatch(r"[a-f0-9]{64}",row["input_sha256"])
+              raw=row["raw"].strip().upper()
+              bad=raw not in ("PASS","FAIL","ABSTAIN")
+              p="ABSTAIN" if bad else raw
+              assert row["decision"]==p and row["malformed"] is bad
+              y=expected_truth[row["id"]]
+              s["correct"]+=p==("PASS" if y else "FAIL")
+              s["false_approvals"]+=p=="PASS" and not y
+              s["false_rejections"]+=p=="FAIL" and y
+              s["defects_detected"]+=p=="FAIL" and not y
+              s["abstentions"]+=p=="ABSTAIN"
+              s["malformed"]+=bad;s["errors"]+=bool(row["error"]);s["elapsed_ms"]+=row["elapsed_ms"]
+            scores[mode]=s
+          assert scores==report["conditions"]
+          print("R0_AUDIT="+json.dumps({"corpus_manifest_members":99,"truth_oracle_agreement":12,"responses":36,"strict_scores":scores,"candidate_revision":candidate["revision"],"candidate_manifest_sha256":candidate["content_manifest_sha256"],"scope":"Original archive, corpus/response identity and strict score replay; no weight or processor re-execution and no input mosaic rehash."},sort_keys=True,separators=(",",":")))
+          for aid,(b,z,names) in archives.items():
+            size,digest,blob=expected[aid]
+            hashes={n:hashlib.sha256(z.read(n)).hexdigest() for n in names}
+            print("CUSTODY_META="+json.dumps({"id":aid,"bytes":size,"sha256":digest,"git_blob_sha1":blob,"members":hashes},sort_keys=True,separators=(",",":")))
+            encoded=base64.b64encode(b).decode()
+            parts=[encoded[i:i+768] for i in range(0,len(encoded),768)]
+            for i,part in enumerate(parts):
+              print("CUSTODY_CHUNK="+json.dumps({"id":aid,"index":i,"total":len(parts),"data":part},separators=(",",":")))
+          PY

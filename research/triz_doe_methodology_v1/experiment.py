@@ -68,7 +68,7 @@ def main():
     assert len(rows)==432
     assert all(r["expected"]==r["observed"] for r in rows)
     # Same task identities and budgets across all six prompt arms; future actor results absent.
-    receipt=dict(source_sha=os.environ.get("GITHUB_SHA","LOCAL"),scope=manifest["scope"],cases=len(rows),
+    receipt=dict(source_sha=os.environ.get("SOURCE_REVISION","LOCAL"),scope=manifest["scope"],cases=len(rows),
       authored_positive=sum(r["expected"] for r in rows),injected_negative=sum(not r["expected"] for r in rows),
       false_accept=sum(not r["expected"] and r["observed"] for r in rows),
       false_reject=sum(r["expected"] and not r["observed"] for r in rows),

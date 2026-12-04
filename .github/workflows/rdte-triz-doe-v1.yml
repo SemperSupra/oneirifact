@@ -32,8 +32,10 @@ jobs:
           /tmp/triz-doe-venv/bin/python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3
       - name: Execute frozen design
         env:
-          GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
           cd research/triz_doe_${{ matrix.cell }}_v1
           if [ "${{ matrix.cell }}" = regional ]; then
             /tmp/triz-doe-venv/bin/python experiment.py
@@ -41,6 +43,7 @@ jobs:
             python3 experiment.py
           fi
           python3 verify.py
+          python3 -c 'import json,os; assert json.load(open("evidence/receipt.json"))["source_sha"]==os.environ["SOURCE_REVISION"]'
           sha256sum evidence/* > evidence-sha256.txt
           git rev-parse HEAD
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

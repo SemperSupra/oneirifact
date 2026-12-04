@@ -82,7 +82,7 @@ def main():
         svg.append(f'<polyline points="{pts}" stroke="{colors[r["method"]]}" stroke-width="2" fill="none"/>')
         svg.append(f'<text x="{55+i*200}" y="397" fill="{colors[r["method"]]}">{r["method"]}: {r["global_residual"]:.3g} residual</text>')
     svg.append("</svg>");(OUT/"regional-comparison.svg").write_text("\n".join(svg))
-    receipt=dict(scope="engineering synthetic diagnostic; not anatomical or production qualification",source_sha=os.environ.get("GITHUB_SHA","LOCAL"),numpy=np.__version__,scipy=scipy.__version__,rows=len(records),summary=summary,
+    receipt=dict(scope="engineering synthetic diagnostic; not anatomical or production qualification",source_sha=os.environ.get("SOURCE_REVISION","LOCAL"),numpy=np.__version__,scipy=scipy.__version__,rows=len(records),summary=summary,
                  design_sha256=hashlib.sha256((OUT/"design.json").read_bytes()).hexdigest(),
                  observations_sha256=hashlib.sha256((OUT/"observations.json").read_bytes()).hexdigest())
     (OUT/"receipt.json").write_text(canonical(receipt));print(json.dumps(receipt,indent=2))

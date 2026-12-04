@@ -1,0 +1,92 @@
+name: R6 spatial closure and sampled Blender motion
+on:
+  pull_request:
+    paths:
+      - 'experiments/rigvnext-r6/**'
+      - '.github/workflows/rdte-r6-rigvnext.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [solver, adapter]
+    name: rigvnext-r6-${{ matrix.cell }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact source and R5 frame evaluator
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object experiments/rigvnext/core/rig.go)" = 5772f185c855b1b0a39c0710e27d12c3016b71c5
+          cd experiments/rigvnext
+          go version
+          go vet ./...
+          go test -race ./...
+          go build -o "$RUNNER_TEMP/rig" ./cmd/rig
+      - name: Gonum and SciPy matched spatial solver DOE
+        if: matrix.cell == 'solver'
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
+          cd experiments/rigvnext-r6
+          go mod tidy
+          go mod verify
+          go vet ./solver
+          go test -race ./solver
+          go build -o "$RUNNER_TEMP/solve" ./solver
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --only-binary=:all: numpy==2.2.6 scipy==1.15.3
+          cd solver
+          "$RUNNER_TEMP/venv/bin/python" experiment.py "$RUNNER_TEMP/rig" "$RUNNER_TEMP/solve"
+          python3 verify.py
+          cp ../go.sum evidence/go.sum
+      - name: Actual Blender consumer and sampled full weight motion
+        if: matrix.cell == 'adapter'
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
+          cd experiments/rigvnext-r6/adapter
+          python3 prepare.py "$RUNNER_TEMP/rig"
+          archive=blender-5.2.4-linux-x64.tar.xz
+          expected=2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86
+          mkdir -p "$RUNNER_TEMP/blender"
+          for origin in https://download.blender.org https://mirror.blender.org https://mirror.nju.edu.cn/blender; do
+            if curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 12 --max-time 95 "$origin/release/Blender5.2/$archive" -o "$RUNNER_TEMP/blender/$archive"; then
+              echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+              break
+            fi
+          done
+          echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+          timeout 150s tar -xf "$RUNNER_TEMP/blender/$archive" -C "$RUNNER_TEMP/blender"
+          "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" -b --factory-startup --threads 2 --python-exit-code 1 --python consumer.py -- "$PWD/evidence"
+          python3 verify.py
+      - name: Bind exact evidence
+        if: always()
+        run: |
+          cd experiments/rigvnext-r6/${{ matrix.cell }}
+          if [ -d evidence ]; then find evidence -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > evidence-sha256.txt; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rigvnext-r6-${{ matrix.cell }}-evidence
+          path: |
+            experiments/rigvnext-r6/${{ matrix.cell }}/evidence/
+            experiments/rigvnext-r6/${{ matrix.cell }}/evidence-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7

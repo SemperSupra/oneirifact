@@ -1,0 +1,61 @@
+name: TRIZ DOE R4 nonlinear closure parallel Schur and CT pose holdouts
+on:
+  pull_request:
+    paths:
+      - 'research/triz_doe_r4_*/**'
+      - '.github/workflows/rdte-triz-doe-r4-articulation.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [closure, parallel, ct]
+    name: triz-r4-${{ matrix.cell }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: |
+          python3 -m venv /tmp/triz-r4-venv
+          /tmp/triz-r4-venv/bin/python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 trimesh==4.6.8 Pillow==12.0.0
+      - name: Execute exact source and independently verify
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
+          if [ "${{ matrix.cell }}" = ct ]; then
+            gh api repos/SemperSupra/oneirifact/actions/artifacts/15238834402/zip > "$RUNNER_TEMP/ct.zip"
+            gh api 'repos/SemperSupra/oneirifact/contents/experiments/r239/ct/leg.py?ref=da895fe704006c580403fe2f696daec93971633e' --jq .content | base64 -d > "$RUNNER_TEMP/leg.py"
+            test "$(git hash-object "$RUNNER_TEMP/leg.py")" = 8cbfed5e862305a33eddc3635822720dca3698b8
+            export DONOR_SCRIPT="$RUNNER_TEMP/leg.py"
+            unset GH_TOKEN
+            cd research/triz_doe_r4_ct
+            /tmp/triz-r4-venv/bin/python experiment.py "$RUNNER_TEMP/ct.zip"
+          else
+            unset GH_TOKEN
+            cd research/triz_doe_r4_${{ matrix.cell }}
+            /tmp/triz-r4-venv/bin/python experiment.py
+          fi
+          python3 verify.py
+          sha256sum evidence/* > evidence-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: triz-r4-${{ matrix.cell }}-evidence
+          path: |
+            research/triz_doe_r4_${{ matrix.cell }}/evidence/
+            research/triz_doe_r4_${{ matrix.cell }}/evidence-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7

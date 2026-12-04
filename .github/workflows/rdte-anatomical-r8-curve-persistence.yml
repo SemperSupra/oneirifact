@@ -1,0 +1,243 @@
+name: Anatomical R8 saved-scene persistence and rotation oracle
+on:
+  pull_request:
+    branches:
+      - rdte/triz-doe-r7-curve-inspection
+    paths:
+      - '.github/workflows/rdte-anatomical-r8-curve-persistence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  persistence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Save and reopen corrected source-derived scenes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          export SOURCE_REVISION="$EXPECTED_HEAD"
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15855558303/zip > "$RUNNER_TEMP/r7.zip"
+          unset GH_TOKEN
+          echo "4f4d6907ca453f31e692f28b8eefa6f6c969cebebe0fc259ac99d4355b9eac37  $RUNNER_TEMP/r7.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/source" "$RUNNER_TEMP/blender" persistence-evidence
+          unzip -q "$RUNNER_TEMP/r7.zip" -d "$RUNNER_TEMP/source"
+          archive=blender-5.2.4-linux-x64.tar.xz
+          expected=2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86
+          for origin in https://download.blender.org https://mirror.blender.org https://mirror.nju.edu.cn/blender; do
+            if curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 12 --max-time 95 "$origin/release/Blender5.2/$archive" -o "$RUNNER_TEMP/blender/$archive"; then
+              echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+              break
+            fi
+          done
+          echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+          timeout 150s tar -xf "$RUNNER_TEMP/blender/$archive" -C "$RUNNER_TEMP/blender"
+          export INSPECT_PATH="$PWD/experiments/rigvnext-r7/donor"
+          export EVIDENCE_PATH="$PWD/persistence-evidence"
+          cat > "$RUNNER_TEMP/persist.py" <<'PY'
+          import sys, os, json, hashlib
+          from pathlib import Path
+          import numpy as np
+          import bpy
+          sys.path.insert(0, os.environ["INSPECT_PATH"])
+          from inspect_curves import curves, snapshot, sample, canon, P, O
+          def sha(p):
+              h=hashlib.sha256()
+              with open(p,"rb") as f:
+                  for b in iter(lambda:f.read(1<<20),b""): h.update(b)
+              return h.hexdigest()
+          def clock():
+              s=bpy.context.scene
+              return [s.render.fps,s.render.fps_base,s.render.frame_map_old,s.render.frame_map_new]
+          def keyvalues(rows):
+              return [(c["path"],c["index"],[(k["frame"],k["value"]) for k in c["keys"]]) for c in rows]
+          def count(rows): return sum(len(c["keys"]) for c in rows)
+          def objects(): return bpy.data.objects["NativeDerived"],bpy.data.objects["DonorSurface"]
+          result=[]
+          for name in ("male-athletic","female-athletic"):
+              src=P/name; out=O/name; out.mkdir(exist_ok=True)
+              doc=json.loads((src/"source.json").read_text())
+              rec=json.loads((src/"blender-receipt.json").read_text())
+              original=src/"derived-motion.blend"
+              assert sha(original)==rec["files"]["derived-motion.blend"]
+              ref=np.load(src/"mesh.npz")["go_reference"]
+              prior=np.load(src/"actual.npz")["dense_LBS"]
+              bpy.ops.wm.open_mainfile(filepath=str(original))
+              arm,ob=objects()
+              assert arm["source_revision"]==doc["source_revision"]
+              ob.modifiers["Full donor influences"].use_deform_preserve_volume=False
+              original_clock=clock()
+              before=snapshot(curves(arm))
+              assert count(before)==8150
+              assert all(k["interpolation"]=="BEZIER" for c in before for k in c["keys"])
+              original_array,original_rows=sample(doc,ref,arm,ob)
+              assert float(np.max(np.linalg.norm(original_array-prior,axis=2)))<2e-5
+              assert max(r["max_error_m"] for r in original_rows)>2e-5
+              for c in curves(arm):
+                  for k in c.keyframe_points: k.interpolation="LINEAR"
+                  c.update()
+              arm.animation_data.action.update_tag()
+              bpy.context.view_layer.update()
+              after=snapshot(curves(arm))
+              assert keyvalues(after)==keyvalues(before)
+              assert all(k["interpolation"]=="LINEAR" for c in after for k in c["keys"])
+              fixed_array,fixed_rows=sample(doc,ref,arm,ob)
+              assert len(fixed_rows)==9 and max(r["max_error_m"] for r in fixed_rows)<2e-5
+              corrected=out/"corrected-motion.blend"
+              bpy.ops.wm.save_as_mainfile(filepath=str(corrected))
+              saved_sha=sha(corrected)
+              bpy.ops.wm.open_mainfile(filepath=str(corrected))
+              arm,ob=objects()
+              assert arm["source_revision"]==doc["source_revision"]
+              assert not ob.modifiers["Full donor influences"].use_deform_preserve_volume
+              assert clock()==original_clock
+              reopened=snapshot(curves(arm))
+              assert reopened==after and count(reopened)==8150
+              replay,replay_rows=sample(doc,ref,arm,ob)
+              assert max(r["max_error_m"] for r in replay_rows)<2e-5
+              assert float(np.max(np.linalg.norm(replay-fixed_array,axis=2)))<2e-5
+              assert sha(original)==rec["files"]["derived-motion.blend"] and sha(corrected)==saved_sha
+              np.savez_compressed(out/"actual.npz",original=original_array,corrected=fixed_array,reopened=replay)
+              (out/"curves.json").write_text(canon({"original":before,"corrected":after,"reopened":reopened}))
+              row={"donor":name,"source_revision":doc["source_revision"],"original_sha256":sha(original),"corrected_sha256":saved_sha,"clock":original_clock,"keys":count(reopened),"original":original_rows,"corrected":fixed_rows,"reopened":replay_rows}
+              (out/"receipt.json").write_text(canon(row)); result.append(row)
+          (O/"receipt.json").write_text(canon({"source_sha":os.environ["SOURCE_REVISION"],"donors":result,"scope":"saved and reopened explicit linear curves, nine preexisting samples per donor; no general continuous, Blender product or biological acceptance"}))
+          PY
+          "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" -b --factory-startup --threads 2 --python-exit-code 1 --python "$RUNNER_TEMP/persist.py" -- "$RUNNER_TEMP/source/evidence" "$PWD/persistence-evidence"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --only-binary=:all: numpy==2.2.6
+          "$RUNNER_TEMP/venv/bin/python" - "$RUNNER_TEMP/source/evidence" "$PWD/persistence-evidence" <<'PY'
+          from pathlib import Path
+          import sys, json, hashlib, numpy as np
+          src,out=map(Path,sys.argv[1:])
+          r=json.loads((out/"receipt.json").read_text())
+          assert len(r["donors"])==2
+          for d in r["donors"]:
+              n=d["donor"]; p=out/n
+              ref=np.load(src/n/"mesh.npz")["go_reference"]
+              prev=np.load(src/n/"actual.npz")["dense_LBS"]
+              a=np.load(p/"actual.npz")
+              assert ref.shape==(9,13380,3)
+              assert np.max(np.linalg.norm(a["original"]-prev,axis=2))<2e-5
+              for k in ("original","corrected","reopened"):
+                  assert a[k].shape==ref.shape and np.isfinite(a[k]).all()
+                  errors=np.max(np.linalg.norm(a[k]-ref,axis=2),axis=1)
+                  assert np.max(np.abs(errors-[x["max_error_m"] for x in d[k]]))<1e-10
+                  if k!="original": assert np.max(errors)<2e-5
+              c=json.loads((p/"curves.json").read_text())
+              assert c["reopened"]==c["corrected"]
+              assert len(c["original"])==len(c["corrected"])
+              for x,y in zip(c["original"],c["corrected"]):
+                  assert (x["path"],x["index"])==(y["path"],y["index"])
+                  assert [(k["frame"],k["value"]) for k in x["keys"]]==[(k["frame"],k["value"]) for k in y["keys"]]
+                  assert all(k["interpolation"]=="LINEAR" for k in y["keys"])
+              assert hashlib.sha256((p/"corrected-motion.blend").read_bytes()).hexdigest()==d["corrected_sha256"]
+          print("INDEPENDENT persisted-scene numerical and key identity verification PASS")
+          PY
+          find persistence-evidence -type f -print0 | sort -z | xargs -0 sha256sum > persistence-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: anatomical-r8-persistence-evidence
+          path: |
+            persistence-evidence/
+            persistence-sha256.txt
+          retention-days: 7
+          if-no-files-found: warn
+  rotation-oracle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Matched quaternion interpolation screen
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p rotation-evidence
+          python3 - <<'PY'
+          import math, itertools, json, os
+          from pathlib import Path
+          def dot(a,b): return sum(x*y for x,y in zip(a,b))
+          def norm(a): return math.sqrt(dot(a,a))
+          def mul(a,k): return tuple(x*k for x in a)
+          def add(a,b): return tuple(x+y for x,y in zip(a,b))
+          def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+          def unit(a):
+              n=norm(a)
+              if not math.isfinite(n) or n<1e-14: raise ValueError("invalid norm")
+              return mul(a,1/n)
+          def interp(a,b,t,method):
+              if not math.isfinite(t) or not 0<=t<=1: raise ValueError("time")
+              a,b=unit(a),unit(b); d=dot(a,b)
+              if abs(d)<1e-14: raise ValueError("ambiguous pi rotation")
+              if method!="raw_nlerp" and d<0: b=mul(b,-1); d=-d
+              if method!="slerp" or d>1-1e-12: return unit(add(mul(a,1-t),mul(b,t)))
+              h=math.acos(max(-1,min(1,d)))
+              return unit(add(mul(a,math.sin((1-t)*h)/math.sin(h)),mul(b,math.sin(t*h)/math.sin(h))))
+          def rotate(q,v):
+              # Quaternion vector rotation, separately evaluated against Rodrigues.
+              u=q[1:]; t=mul(cross(u,v),2)
+              return add(v,add(mul(t,q[0]),cross(u,t)))
+          angles=(5,45,90,120,170,179,180)
+          axes=((1,0,0),(0,0,1),unit((1,2,3)))
+          times=(.125,.25,.375,.5,.625,.75,.875)
+          methods=("slerp","shortest_nlerp","raw_nlerp")
+          rows=[]
+          for deg,axis_id,sign,t,method in itertools.product(angles,range(3),(1,-1),times,methods):
+              axis=axes[axis_id]; theta=math.radians(deg)
+              endpoint=mul((0. if deg==180 else math.cos(theta/2),*mul(axis,math.sin(theta/2))),sign)
+              row={"angle_deg":deg,"axis_id":axis_id,"sign":sign,"t":t,"method":method}
+              try: q=interp((1,0,0,0),endpoint,t,method)
+              except ValueError:
+                  assert deg==180; row["status"]="HOLD_AMBIGUOUS_PI";rows.append(row);continue
+              helper=(0,1,0) if axis_id==0 else (1,0,0)
+              v=unit(cross(axis,helper))
+              expected=add(mul(v,math.cos(theta*t)),mul(cross(axis,v),math.sin(theta*t)))
+              observed=rotate(q,v)
+              error=math.degrees(math.atan2(norm(cross(expected,observed)),dot(expected,observed)))
+              assert abs(norm(observed)-1)<1e-12
+              row.update(status="OBSERVED",error_deg=error);rows.append(row)
+          assert len(rows)==882
+          assert sum(r["status"]=="HOLD_AMBIGUOUS_PI" for r in rows)==126
+          summaries={}
+          for method in methods:
+              valid=[r for r in rows if r["method"]==method and r["status"]=="OBSERVED"]
+              assert len(valid)==252
+              summaries[method]={"observations":len(valid),"max_error_deg":max(r["error_deg"] for r in valid),"above_0_1deg":sum(r["error_deg"]>.1 for r in valid)}
+          assert summaries["slerp"]["max_error_deg"]<1e-8
+          assert summaries["shortest_nlerp"]["max_error_deg"]>1
+          assert summaries["raw_nlerp"]["max_error_deg"]>90
+          negative=0
+          for a,b,t in [((0,0,0,0),(1,0,0,0),.5),((math.nan,0,0,0),(1,0,0,0),.5),((1,0,0,0),(1,0,0,0),-.1),((1,0,0,0),(1,0,0,0),1.1)]:
+              try: interp(a,b,t,"slerp")
+              except ValueError: negative+=1
+          assert negative==4
+          out=Path("rotation-evidence")
+          (out/"observations.json").write_text(json.dumps(rows,sort_keys=True,allow_nan=False))
+          receipt={"source_sha":os.environ["EXPECTED_HEAD"],"design":{"angles_deg":angles,"axes":axes,"times":times,"signs":[1,-1],"methods":methods},"rows":len(rows),"ambiguous_holds":126,"invalid_rejected":negative,"summary":summaries,"scope":"original analytic shortest-arc screen; not actual Blender animation, long-arc policy or physiology"}
+          (out/"receipt.json").write_text(json.dumps(receipt,sort_keys=True,allow_nan=False,indent=2))
+          print(json.dumps(receipt,indent=2))
+          PY
+          sha256sum rotation-evidence/*.json > rotation-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: anatomical-r8-rotation-evidence
+          path: |
+            rotation-evidence/
+            rotation-sha256.txt
+          retention-days: 7
+          if-no-files-found: warn

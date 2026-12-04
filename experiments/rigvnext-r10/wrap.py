@@ -76,16 +76,21 @@ def evaluate(r,ra,rb,deg,frame,side):
     if blocked:
         for p,a in [(g["pa"],g["a"]),(g["pb"],g["b"])]:
             assert abs(dot(p,sub(a,p)))<1e-12
-        if deg!=180 and der is not None:
-            e=1e-5
-            fd=(geometry(r,ra,rb,phi+e)["length"]-geometry(r,ra,rb,phi-e)["length"])/(2*e)
-            assert abs(fd-der)<1e-8
-        else:fd=None
-    elif der is not None:
+    fd=None
+    if deg!=180 and der is not None:
         e=1e-5
-        fd=(geometry(r,ra,rb,phi+e)["length"]-geometry(r,ra,rb,phi-e)["length"])/(2*e)
-        assert abs(fd-der)<1e-8
-    else:fd=None
+        def centered(h):
+            return (geometry(r,ra,rb,phi+h)["length"]-geometry(r,ra,rb,phi-h)["length"])/(2*h)
+        raw=centered(e)
+        transition=abs(phi-(math.acos(r/ra)+math.acos(r/rb)))<1e-12
+        half=centered(e/2) if transition else None
+        # The path is C1, not C2, at the straight/wrapped transition.
+        # Across this boundary the centered derivative has first-order bias.
+        # Keep the original raw failure, verify step refinement, cancel its O(h) term.
+        refined=2*half-raw if transition else raw
+        if transition: assert abs(half-der)<abs(raw-der)+1e-12
+        assert abs(refined-der)<1e-8,(r,ra,rb,deg,raw,half,refined,der)
+        fd={"finite_difference_m_per_rad":refined,"raw_centered_m_per_rad":raw,"half_step_m_per_rad":half,"transition":transition,"raw_error":abs(raw-der)}
     rows=[]
     for m,n in METHODS:
         if m=="analytic" and blocked:
@@ -135,7 +140,7 @@ def main():
                 raise AssertionError("antipodal silently accepted")
             result,fd,der=evaluate(r,r*ar,r*br,deg,EMBED[fi],side)
             rows.extend([{**ident,**x} for x in result])
-            if fd is not None:derivatives.append({**ident,"finite_difference_m_per_rad":fd,"reference_m_per_rad":der,"error":abs(fd-der)})
+            if fd is not None:derivatives.append({**ident,**fd,"reference_m_per_rad":der,"error":abs(fd["finite_difference_m_per_rad"]-der)})
     assert cases==729 and len(holds)==81 and len(rows)==648*9
     negatives=0
     for x in [(1,.9,2,1),(1,1,2,1),(0,2,2,1),(1,2,2,float("nan"))]:
@@ -152,7 +157,7 @@ def main():
     (out/"observations.json").write_text(json.dumps(rows,sort_keys=True,allow_nan=False))
     (out/"holds.json").write_text(json.dumps(holds,sort_keys=True,allow_nan=False))
     (out/"derivatives.json").write_text(json.dumps(derivatives,sort_keys=True,allow_nan=False))
-    receipt={"scope":"idealized planar circular obstacle embedded in 3D, geometry and moment-arm derivative only; no tissue material, force, multi-obstacle, actual donor or engine qualification","cases":cases,"valid_cases":648,"ambiguity_holds":81,"rows":len(rows),"invalid_rejected":negatives,"wrong_side_length_excess_m":wrong["length"]-g["length"],"derivative_samples":len(derivatives),"max_derivative_error_m_per_rad":max(x["error"] for x in derivatives),"summary":summary,"clearance_penetration_gate_m":1e-10}
+    receipt={"scope":"idealized planar circular obstacle embedded in 3D, geometry and moment-arm derivative only; no tissue material, force, multi-obstacle, actual donor or engine qualification","cases":cases,"valid_cases":648,"ambiguity_holds":81,"rows":len(rows),"invalid_rejected":negatives,"wrong_side_length_excess_m":wrong["length"]-g["length"],"derivative_samples":len(derivatives),"transition_samples":sum(x["transition"] for x in derivatives),"max_raw_derivative_error_m_per_rad":max(x["raw_error"] for x in derivatives),"max_derivative_error_m_per_rad":max(x["error"] for x in derivatives),"summary":summary,"clearance_penetration_gate_m":1e-10}
     (out/"receipt.json").write_text(json.dumps(receipt,sort_keys=True,allow_nan=False,indent=2));diagram(out)
     print("R10 WRAP",json.dumps(receipt,sort_keys=True,allow_nan=False))
 if __name__=="__main__":main()

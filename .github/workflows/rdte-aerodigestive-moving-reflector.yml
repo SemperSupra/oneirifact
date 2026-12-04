@@ -1,0 +1,32 @@
+name: aerodigestive-moving-reflector
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_moving_reflector/**'
+      - '.github/workflows/rdte-aerodigestive-moving-reflector.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute frozen numerical DOE and independent oracle
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          python3 research/aerodigestive_moving_reflector/experiment.py evidence
+          python3 research/aerodigestive_moving_reflector/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aerodigestive_moving_reflector-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

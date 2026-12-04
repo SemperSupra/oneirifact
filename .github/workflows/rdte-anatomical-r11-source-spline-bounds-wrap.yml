@@ -1,0 +1,71 @@
+name: Anatomical R11 source splines, error bounds and multi-obstacle wrapping
+on:
+  pull_request:
+    branches:
+      - rdte/anatomical-r10-wrap-derivative-repair
+    paths:
+      - '.github/workflows/rdte-anatomical-r11-source-spline-bounds-wrap.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [rotation-spline, continuous-bound, multi-wrap]
+    name: anatomical-r11-${{ matrix.cell }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Bind exact candidate source
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p evidence
+      - name: Frozen actual donor rotation interpolation screen
+        if: matrix.cell == 'rotation-spline'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git hash-object experiments/rigvnext-r10/adaptive.py)" = a994121d126847ab7d1f45b6497e4ddd45984815
+          test "$(git hash-object experiments/rigvnext-r9/source_density.py)" = d008442efdb7f2c50bdef9dd9f674ad4a237ec85
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15855558303/zip > "$RUNNER_TEMP/r7.zip"
+          unset GH_TOKEN
+          echo "4f4d6907ca453f31e692f28b8eefa6f6c969cebebe0fc259ac99d4355b9eac37  $RUNNER_TEMP/r7.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/source"
+          unzip -q "$RUNNER_TEMP/r7.zip" -d "$RUNNER_TEMP/source"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --only-binary=:all: numpy==2.2.6 scipy==1.15.3
+          "$RUNNER_TEMP/venv/bin/python" experiments/rigvnext-r11/splines.py "$RUNNER_TEMP/source/evidence" "$PWD/evidence"
+      - name: Exact rational source contract and conservative error bound
+        if: matrix.cell == 'continuous-bound'
+        run: python3 experiments/rigvnext-r11/bounds.py evidence
+      - name: Multi-obstacle tangent graph and polygon brackets
+        if: matrix.cell == 'multi-wrap'
+        run: python3 experiments/rigvnext-r11/multiwrap.py evidence
+      - name: Bind available evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -d evidence ]; then find evidence -type f -print0 | sort -z | xargs -0 sha256sum > evidence-sha256.txt; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: anatomical-r11-${{ matrix.cell }}-evidence
+          path: |
+            evidence/
+            evidence-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7

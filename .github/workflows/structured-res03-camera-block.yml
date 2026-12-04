@@ -1,0 +1,86 @@
+name: DOE RES03 prospective camera block validation
+on:
+  push:
+    branches: [rdte/reconstruction-res03-camera-block-v1]
+    paths:
+      - 'experiments/reconstruction-res03-camera-block-v1/**'
+      - '.github/workflows/structured-res03-camera-block.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  realistic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [museum, character]
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      NUMBA_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548
+        with:
+          python-version: '3.11'
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: matrix.group == 'museum'
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: c5481e94f2640804c8402b9c0b62e18d906bfb95
+          path: .candidate-foundry
+          persist-credentials: false
+      - name: Install bounded raster environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --disable-pip-version-check numpy==2.2.6 Pillow==11.3.0 numba==0.61.2 scipy==1.15.3
+      - name: Real Smithsonian scan observation
+        if: matrix.group == 'museum'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hybrid-evidence"
+          for name in mammoth triceratops; do
+            if test "$name" = mammoth; then sha=9633d983babfddbe7379c8e03394e3670ab36c337242709ebbdccea2beb8e530; else sha=cd8525c7371d14876bcdefe3f579d216bf597db892c2de6ed597da86bf1a98b3; fi
+            python .candidate-foundry/tools/intake_smithsonian_oneirifact.py --specimen "$name" --out "$RUNNER_TEMP/$name"
+            "$RUNNER_TEMP/venv/bin/python" experiments/reconstruction-res03-camera-block-v1/experiment.py --kind museum --input "$RUNNER_TEMP/$name" --sha256 "$sha" --out "$RUNNER_TEMP/hybrid-evidence/$name"
+            cp "$RUNNER_TEMP/$name/"{candidate.json,bundle-manifest.json,NOTICE.txt} "$RUNNER_TEMP/hybrid-evidence/$name/"
+            python .candidate-foundry/tools/inspect_glb.py "$RUNNER_TEMP/hybrid-evidence/$name/initial-candidate.glb" --out "$RUNNER_TEMP/hybrid-evidence/$name/independent-inspection.json"
+          done
+      - name: Exact existing character source render and fit
+        if: matrix.group == 'character'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hybrid-evidence"
+          python - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          p=Path("gallery/motion-release-lock.json");b=p.read_bytes()
+          assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\x00"+b).hexdigest()=="069ccd02c2bc6a53007bfb3cf1d90b6fbe63fdf1"
+          lock=json.loads(b);lock["packs"]=[x for x in lock["packs"] if x["pack_id"]=="motion-r253-v2"];assert len(lock["packs"])==1
+          (Path(os.environ["RUNNER_TEMP"])/"subset-lock.json").write_text(json.dumps(lock))
+          PY
+          python gallery/restore_motion_release.py --lock "$RUNNER_TEMP/subset-lock.json"
+          for name in r245-male185flat r245-female155flat; do
+            node experiments/reconstruction-res03-camera-block-v1/export_pose.mjs "$name" "$RUNNER_TEMP/$name.json"
+            "$RUNNER_TEMP/venv/bin/python" experiments/reconstruction-res03-camera-block-v1/experiment.py --kind character --input "$RUNNER_TEMP/$name.json" --out "$RUNNER_TEMP/hybrid-evidence/$name"
+          done
+      - name: Record actual source and environment
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/hybrid-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/hybrid-evidence/source-commit.txt"
+          if test -d .candidate-foundry; then git -C .candidate-foundry rev-parse HEAD > "$RUNNER_TEMP/hybrid-evidence/foundry-commit.txt"; fi
+          if test -x "$RUNNER_TEMP/venv/bin/python"; then "$RUNNER_TEMP/venv/bin/python" -m pip freeze > "$RUNNER_TEMP/hybrid-evidence/environment.txt"; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: res03-camera-block-${{ matrix.group }}
+          path: ${{ runner.temp }}/hybrid-evidence/
+          retention-days: 7
+          if-no-files-found: error

@@ -1,0 +1,32 @@
+name: aerodigestive-dynamic-route
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_dynamic_route/**'
+      - '.github/workflows/rdte-aerodigestive-dynamic-route.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute isolated original experiment
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          python3 --version > evidence/runtime.txt
+          python3 research/aerodigestive_dynamic_route/experiment.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aerodigestive-dynamic-route-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

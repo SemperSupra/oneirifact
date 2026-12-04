@@ -1,0 +1,74 @@
+name: Qualify original native 3D desktop witness
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-studio-interactive-v1/**'
+      - '.github/workflows/qualify-tier-studio-interactive-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-x11:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: experiments/tier-studio-interactive-v1
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Exact source and real Go controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          GO111MODULE: 'off'
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/td05-evidence"; mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          { git rev-parse HEAD; go version; python3 --version; sha256sum model.go model_test.go studio.py verify.py; } > "$out/source.txt"
+          cp model.go "$RUNNER_TEMP/td05-original.go"
+          trap 'cp "$RUNNER_TEMP/td05-original.go" model.go' EXIT
+          sed -i 's/if r.Expected != r.Source.Revision {/if false {/' model.go
+          if go test -v model.go model_test.go > "$out/expected-red.log" 2>&1; then echo 'negative control unexpectedly passed'; exit 1; fi
+          grep -F 'stale revision accepted' "$out/expected-red.log"
+          cp "$RUNNER_TEMP/td05-original.go" model.go
+          git diff --exit-code -- model.go
+          go vet model.go model_test.go 2>&1 | tee "$out/vet.log"
+          go test -race -v model.go model_test.go 2>&1 | tee "$out/green.log"
+          go build -trimpath -o engine model.go
+          sha256sum engine > "$out/engine.txt"
+      - name: Real separate-process X11 input and screen capture
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/td05-evidence"
+          if ! /usr/bin/python3 -c 'import tkinter; from PIL import ImageGrab' || ! command -v xvfb-run || ! ldconfig -p | grep 'libXtst.so.6' > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y python3-tk python3-pil xvfb xauth libxtst6
+          fi
+          /usr/bin/python3 -c 'import tkinter; print(tkinter.TkVersion)' > "$out/tk.txt"
+          EVIDENCE="$out" xvfb-run -a -s '-screen 0 1280x800x24' /usr/bin/python3 verify.py 2>&1 | tee "$out/native.log"
+      - name: Evidence hashes
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/td05-evidence"; mkdir -p "$out"
+          (cd "$out"; find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: td05-native-x11-witness
+          path: ${{ runner.temp }}/td05-evidence
+          retention-days: 14
+          if-no-files-found: error

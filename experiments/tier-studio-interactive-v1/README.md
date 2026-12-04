@@ -1,0 +1,3 @@
+# Original native desktop 3D interaction witness
+
+Two original 3D solids, isometric visible-face CPU projection, stable-ID picking, pointer-drag/keyboard preview and separate Go typed revision decisions. Native X11 input from an independent test process checks actual screen pixels, cancel, source identity, commit and process restart. Go expected stale-guard RED and restored-source race/vet. This is not private Foundry, a complete renderer, a production multi-process CAS store, physical AT, Windows/macOS GUI, full three-audience parity or release. No external models or protected inputs. Qualification only through actual standard public Ubuntu Xvfb native execution. Retain negatives; no merge on queued or screenshot-only evidence.

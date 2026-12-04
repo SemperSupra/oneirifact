@@ -1,0 +1,52 @@
+name: Qualify original local subprocess provider
+on:
+  push:
+    branches: ['qa/td06-local-provider-20261204']
+    paths:
+      - 'experiments/tier-compute-provider-v1/**'
+      - '.github/workflows/qualify-tier-compute-provider-v1.yml'
+permissions:
+  contents: read
+jobs:
+  provider:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: experiments/tier-compute-provider-v1
+    env:
+      GOWORK: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Exact source and runtime
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/td06"; mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          { git rev-parse HEAD; go version; sha256sum go.mod provider_test.go cmd/worker/main.go ../tier-matrix/{go.mod,local_jobs.go,policy.go,portable.go}; } > "$out/source.txt"
+          go build -trimpath -o "$RUNNER_TEMP/td06-worker" ./cmd/worker
+          sha256sum "$RUNNER_TEMP/td06-worker" > "$out/worker.txt"
+          export TD06_WORKER="$RUNNER_TEMP/td06-worker" TD06_WORKER_SHA256="$(cut -d' ' -f1 "$out/worker.txt")"
+          go vet ./... 2>&1 | tee "$out/vet.log"
+          go test -race -v -count=1 ./... 2>&1 | tee "$out/runtime.log"
+      - name: Evidence hashes
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/td06"; mkdir -p "$out"
+          (cd "$out"; find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: td06-local-provider-witness
+          path: ${{ runner.temp }}/td06
+          retention-days: 14
+          if-no-files-found: error

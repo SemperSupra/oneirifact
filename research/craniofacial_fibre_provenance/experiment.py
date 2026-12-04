@@ -211,17 +211,17 @@ def controls():
 def run():
     assert CLASS.endswith("BadinJawTongueFaceDemo")
     controls();print("PROVENANCE_ANALYTIC_CONTROLS PASS")
-    b=PrintWriter(File(OUT,"bundles.tsv"));s=PrintWriter(File(OUT,"summary.tsv"));types=PrintWriter(File(OUT,"endpoint-types.tsv"))
+    bundle_writer=PrintWriter(File(OUT,"bundles.tsv"));summary_writer=PrintWriter(File(OUT,"summary.tsv"));type_writer=PrintWriter(File(OUT,"endpoint-types.tsv"))
     try:
-        emit(b,["reload","path","bundle","fibres","raw_path_changed_fibres","resolved_fibres","canonical_changed_fibres","ambiguous_fibres","max_reset_error","max_attachment_reconstruction_error"])
-        emit(s,["reload","bundles","fibres","endpoint_occurrences","distinct_points","resolved_distinct_points","unknown_distinct_points","canonical_keys","ambiguous_keys","ambiguous_distinct_points","raw_path_changed_fibres","canonical_changed_fibres","resolved_fibres","ambiguous_fibres","max_reset_error","max_attachment_reconstruction_error"])
-        emit(types,["reload","endpoint_class","status","distinct_points"])
+        emit(bundle_writer,["reload","path","bundle","fibres","raw_path_changed_fibres","resolved_fibres","canonical_changed_fibres","ambiguous_fibres","max_reset_error","max_attachment_reconstruction_error"])
+        emit(summary_writer,["reload","bundles","fibres","endpoint_occurrences","distinct_points","resolved_distinct_points","unknown_distinct_points","canonical_keys","ambiguous_keys","ambiguous_distinct_points","raw_path_changed_fibres","canonical_changed_fibres","resolved_fibres","ambiguous_fibres","max_reset_error","max_attachment_reconstruction_error"])
+        emit(type_writer,["reload","endpoint_class","status","distinct_points"])
         baseline=None;initial=None
         for reload in range(4):
             objects=load();start=snapshot(objects)
             if initial is None:initial=start
             else:assert set(initial)==set(start) and max(delta(initial[k],start[k]) for k in initial)<1e-7
-            bundles=[(path,b) for path,c,k,n,e,bs in objects for b in bs]
+            bundles=[(path,bundle_item) for path,c,k,n,e,bs in objects for bundle_item in bs]
             assert len(bundles)==32 and sum(len(b.getFibres()) for path,b in bundles)==1804
             points={};keys={};classcounts={};records={}
             for path,bundle in bundles:
@@ -257,13 +257,13 @@ def run():
                     amb+=int(any(x[0] in ambiguous for x in now if x[0] is not None))
                     reset=max(reset,max(vector_error(x[4],y[4]) for x,y in zip(prev,now)))
                     err=max(err,max(max(0.,x[2]) for x in now))
-                emit(b,[reload,bk[0],bk[1],len(rows),raw,resolved,changed,amb,reset,err])
+                emit(bundle_writer,[reload,bk[0],bk[1],len(rows),raw,resolved,changed,amb,reset,err])
                 totals=[a+z for a,z in zip(totals,[raw,changed,resolved,amb])];mr=max(mr,reset);me=max(me,err)
-            for (typ,kind),count in sorted(classcounts.items()):emit(types,[reload,typ,kind,count])
-            emit(s,[reload,32,1804,3608,len(points),len(points)-unknown,unknown,len(keys),len(ambiguous),sum(len(keys[k]) for k in ambiguous)]+totals+[mr,me])
+            for (typ,kind),count in sorted(classcounts.items()):emit(type_writer,[reload,typ,kind,count])
+            emit(summary_writer,[reload,32,1804,3608,len(points),len(points)-unknown,unknown,len(keys),len(ambiguous),sum(len(keys[k]) for k in ambiguous)]+totals+[mr,me])
             print("PROVENANCE_RELOAD "+str(reload)+" raw_changed "+str(totals[0])+" canonical_changed "+str(totals[1])+" unknown "+str(unknown)+" ambiguous "+str(len(ambiguous)))
     finally:
-        b.close();s.close();types.close()
+        bundle_writer.close();summary_writer.close();type_writer.close()
 try:
     run();quit()
 except BaseException as e:

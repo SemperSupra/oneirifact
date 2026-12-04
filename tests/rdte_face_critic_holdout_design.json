@@ -1,0 +1,80 @@
+{
+  "schema": "oneirifact.rdte.face-repair-holdout-design/v1",
+  "registration": "prospective",
+  "parent": {
+    "source": "b1e453d998d15bb8b58d7c35c3017c7799e12cb4",
+    "pr": 322,
+    "algorithm": "unchanged sequential() and evaluate()/compare()/topology() definitions"
+  },
+  "claim": "Does the previously fixed 1.5 mm sequential repair treatment transfer to additional source morphologies and sampled expression trajectories without introducing new deformation flags? Is independently selected framewise repair temporally coherent at a stated engineering screening threshold?",
+  "design": {
+    "fixtures": [
+      "r245-male155flat",
+      "r245-female185flat"
+    ],
+    "development_exclusions": [
+      "r245-male185flat",
+      "r245-female155flat"
+    ],
+    "expressions": [
+      "surprise",
+      "bite"
+    ],
+    "strength_sequence": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1,
+      0.5,
+      0
+    ],
+    "sample_time_s": [
+      0,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.6,
+      0.8
+    ],
+    "cap_m": 0.0015,
+    "max_distinct_edges": 16,
+    "backtracks": [
+      1,
+      0.5,
+      0.25
+    ],
+    "thresholds": {
+      "edge_ratio": [
+        0.5,
+        1.5
+      ],
+      "triangle_area_ratio": [
+        0.25,
+        4
+      ],
+      "pose_retention": "exact prior diagnostic gate",
+      "new_element_ids": 0,
+      "adjacent_offset_change_m": 0.001
+    }
+  },
+  "metrics": [
+    "fixture model and neutral head-crop hashes",
+    "original and candidate exact flagged IDs, counts, area/edge ratios",
+    "accepted and rejected per-edge steps",
+    "max sampled correction-offset step between consecutive samples",
+    "repeated input/repeated output hash equality",
+    "neutral return exactness"
+  ],
+  "oracle": "Independently reconstruct edge/area flags and offset step metrics in Python from preserved source-bound Float64LE full geometry, topology, neutral and corrected frames. Refuse ambiguous near-threshold comparisons, invalid topology, source changes. Every frame with no eligible candidate keeps original; distinguish no-flags keep from flagged HOLD. No whole-trajectory acceptance if any HOLD or sampled offset regression.",
+  "limits": {
+    "max_public_jobs": 2,
+    "max_job_minutes": 20,
+    "paid": false,
+    "private_ci": false,
+    "model_inference": 0
+  },
+  "scope": "Additional released same-source-family morphologies and previously untested expression amplitudes; development transfer screen, not independently sampled humans, real-time dynamics, continuous collision, tissue/contact, or physiological qualification. Repeated .5 and 0 test sampled replay, not adaptive trajectory optimization. 1mm adjacent offset threshold is an exploratory engineering sentinel, not a medical threshold.",
+  "stopping": "Fixed panel only; no post-result tuning, retain failures, no source modification or gallery promotion."
+}

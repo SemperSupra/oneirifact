@@ -1,0 +1,50 @@
+name: Actual dental continuous-angle surface separation bound
+on:
+  pull_request:
+    paths:
+      - 'tests/rdte_craniofacial_dental_swept_bound.mjs'
+      - '.github/workflows/rdte-craniofacial-dental-swept-bound.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rigid-dental:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted anatomy and motion
+        run: |
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_motion_release.py
+      - name: Actual rigid oral geometry trial
+        run: node --max-old-space-size=4096 tests/rdte_craniofacial_dental_swept_bound.mjs dental-swept-evidence
+      - name: Verify interval partition and bound receipt
+        run: |
+          python3 - <<'PY'
+          import json,csv,pathlib,math,xml.etree.ElementTree as ET
+          p=pathlib.Path('dental-swept-evidence');r=json.loads((p/'receipt.json').read_text())
+          assert len(r['rows'])==196
+          assert len({(x['lower'],x['upper']) for x in r['rows']})==196
+          for x in r['rows']:
+            a=x['leaves'];assert a[0]['lo_deg']==0 and a[-1]['hi_deg']==25
+            assert all(y['hi_deg']==z['lo_deg'] for y,z in zip(a,a[1:]))
+            assert all(y['hi_deg']>y['lo_deg'] for y in a)
+            assert all(y['lower_bound_m'] is None if y['status'].startswith('HELD') else math.isfinite(y['lower_bound_m']) and y['lower_bound_m']>0 for y in a)
+          assert len(list(csv.DictReader((p/'intervals.csv').open())))==r['summary']['leaf_intervals']
+          ET.parse(p/'swept-bounds.svg')
+          print('DENTAL_SWEPT_BOUND_READBACK_PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dental-swept-evidence
+          path: dental-swept-evidence/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Independent WASM edit fixture</title>
+<style>body{font:18px system-ui;max-width:42rem;margin:2rem auto;padding:1rem}button,input{font:inherit;margin:.3rem}button:focus-visible,input:focus-visible{outline:3px solid #1976d2}svg{width:100%;height:auto;background:#edf2f7;border:1px solid #64748b}rect{fill:#315a9a;cursor:pointer}rect.selected{stroke:#d97706;stroke-width:3}#status{min-height:1.6em}</style>
+<h1>Independent WASM edit fixture</h1><p>Choose the blue object, preview a bounded move, then commit or cancel. Synthetic study only.</p>
+<svg viewBox="0 0 220 100" aria-label="Object viewport"><rect id="object" x="20" y="30" width="40" height="40"/></svg>
+<button id="select">Select object</button><label for="x">Horizontal position</label><input id="x" type="number" min="0" max="180" value="20">
+<div><button id="preview">Preview</button><button id="commit">Commit</button><button id="cancel">Cancel</button><button id="save">Save</button><button id="reopen">Reopen</button></div><p id="status" role="status">Starting</p><pre id="source" aria-label="Committed source"></pre>
+<script src="wasm_exec.js"></script><script>
+const $=id=>document.getElementById(id);let selected=false,base=0,pending=null;
+const call=q=>JSON.parse(fixtureEdit(JSON.stringify(q)));
+function display(r){$('source').textContent=r.raw;$('object').setAttribute('x',JSON.parse(r.raw).x);$('x').value=JSON.parse(r.raw).x;base=JSON.parse(r.raw).revision;return r}
+function status(s){$('status').textContent=s}
+function select(){selected=true;$('object').classList.add('selected');status('Selected')}
+$('object').onclick=select;$('select').onclick=select;
+$('preview').onclick=()=>{if(!selected)return status('Select an object first');const r=call({op:'preview',expected:base,x:Number($('x').value)});if(r.error)return status(r.error);pending=r.preview.x;$('object').setAttribute('x',pending);status('Preview only')};
+$('commit').onclick=()=>{if(pending===null)return status('No preview');const r=call({op:'commit',expected:base,x:pending});if(r.error)return status(r.error);pending=null;display(r);status('Committed')};
+$('cancel').onclick=()=>{pending=null;display(call({op:'read'}));status('Cancelled')};
+$('save').onclick=()=>{localStorage.setItem('synthetic-fixture',call({op:'read'}).raw);status('Saved')};
+$('reopen').onclick=()=>{const r=call({op:'open',raw:localStorage.getItem('synthetic-fixture')||''});if(r.error)return status(r.error);pending=null;display(r);status('Reopened')};
+(async()=>{const go=new Go();const w=await WebAssembly.instantiateStreaming(fetch('editor.wasm'),go.importObject);go.run(w.instance);display(call({op:'read'}));status('Ready')})().catch(e=>status(String(e)));
+</script></html>

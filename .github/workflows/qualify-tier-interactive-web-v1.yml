@@ -1,0 +1,71 @@
+name: Qualify original WASM edit fixture
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-interactive-web-v1/**'
+      - '.github/workflows/qualify-tier-interactive-web-v1.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: >-
+      !github.event.repository.private &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: experiments/tier-interactive-web-v1
+    env:
+      GO111MODULE: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      GOWORK: 'off'
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Native RED GREEN and actual Chrome WASM
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/fixture-evidence"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          export CHROME="$(command -v google-chrome)"
+          { git rev-parse HEAD; go version; node --version; "$CHROME" --version; sha256sum model*.go main_js.go index.html verify.mjs; } | tee "$out/source.txt"
+          test -z "$(gofmt -l *.go)"
+          cp model.go "$RUNNER_TEMP/model.go"
+          trap 'cp "$RUNNER_TEMP/model.go" model.go' EXIT
+          sed -i 's/if expected != e.Source.Revision {/if false {/' model.go
+          if go test -v model.go model_test.go >"$out/expected-red.log" 2>&1; then
+            echo "mutation unexpectedly passed"; exit 1
+          fi
+          grep -q 'stale commit accepted' "$out/expected-red.log"
+          cp "$RUNNER_TEMP/model.go" model.go
+          git diff --exit-code
+          go vet model.go model_test.go 2>&1 | tee "$out/vet.log"
+          go test -race -v model.go model_test.go 2>&1 | tee "$out/green.log"
+          GOOS=js GOARCH=wasm go build -o editor.wasm model.go main_js.go
+          cp "$(go env GOROOT)/misc/wasm/wasm_exec.js" .
+          sha256sum editor.wasm wasm_exec.js > "$out/wasm.txt"
+          EVIDENCE="$out" node verify.mjs 2>&1 | tee "$out/browser.log"
+          (cd "$out" && sha256sum *.txt *.log *.json *.png > SHA256SUMS)
+      - name: Keep source-bound evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: original-wasm-editor-witness
+          path: ${{ runner.temp }}/fixture-evidence
+          retention-days: 14
+          if-no-files-found: error

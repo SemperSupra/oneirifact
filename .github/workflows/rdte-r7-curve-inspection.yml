@@ -1,0 +1,55 @@
+name: R7 saved-scene interpolation inspection and direct frame control
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/rdte-r7-curve-inspection.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Inspect exact prior Blender artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15855558303/zip > "$RUNNER_TEMP/r7.zip"
+          unset GH_TOKEN
+          echo "4f4d6907ca453f31e692f28b8eefa6f6c969cebebe0fc259ac99d4355b9eac37  $RUNNER_TEMP/r7.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/source" "$RUNNER_TEMP/blender"
+          unzip -q "$RUNNER_TEMP/r7.zip" -d "$RUNNER_TEMP/source"
+          archive=blender-5.2.4-linux-x64.tar.xz
+          expected=2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86
+          for origin in https://download.blender.org https://mirror.blender.org https://mirror.nju.edu.cn/blender; do
+            if curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 12 --max-time 95 "$origin/release/Blender5.2/$archive" -o "$RUNNER_TEMP/blender/$archive"; then
+              echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+              break
+            fi
+          done
+          echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+          timeout 150s tar -xf "$RUNNER_TEMP/blender/$archive" -C "$RUNNER_TEMP/blender"
+          cd experiments/rigvnext-r7/donor
+          "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" -b --factory-startup --threads 2 --python-exit-code 1 --python inspect_curves.py -- "$RUNNER_TEMP/source/evidence" "$PWD/curve-evidence"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --only-binary=:all: numpy==2.2.6
+          "$RUNNER_TEMP/venv/bin/python" verify_curves.py "$RUNNER_TEMP/r7.zip" "$PWD/curve-evidence"
+          find curve-evidence -type f -print0 | sort -z | xargs -0 sha256sum > curve-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rigvnext-r7-curve-evidence
+          path: |
+            experiments/rigvnext-r7/donor/curve-evidence/
+            experiments/rigvnext-r7/donor/curve-sha256.txt
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,56 @@
+name: aerodigestive-respiratory-power
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_respiratory_power/**'
+      - '.github/workflows/rdte-aerodigestive-respiratory-power.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: SemperSupra/stable-character-pipeline
+          ref: e9e5e5d2f9ad2ef7132fe0176f1e24b56f38175f
+          path: donor
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - name: Reproduce actual pinned donor and qualify isolated correction
+        env:
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: 'local'
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          export RDTE_OUT="$PWD/evidence"
+          git -C donor rev-parse HEAD HEAD^{tree} > evidence/donor-revision.txt
+          test "$(git -C donor rev-parse HEAD)" = e9e5e5d2f9ad2ef7132fe0176f1e24b56f38175f
+          test "$(git -C donor rev-parse HEAD:research/respiratory-vocal/coupling/coupling.go)" = d482981384376e1a05ed97d1052d76730ecd9d85
+          test "$(git -C donor rev-parse HEAD:research/respiratory-vocal/physics/physics.go)" = 607745229c945fd5ab3469dacc1d6f7e2a3eef45
+          go version > evidence/runtime.txt
+          (cd donor/research/respiratory-vocal && go test -race -count=1 ./... && go vet ./...) 2>&1 | tee evidence/original-donor.log
+          cp research/aerodigestive_respiratory_power/power.go donor/research/respiratory-vocal/coupling/oneirifact_power_v1.go
+          cp research/aerodigestive_respiratory_power/power_test.go donor/research/respiratory-vocal/coupling/oneirifact_power_v1_test.go
+          (cd donor/research/respiratory-vocal && go test -race -count=1 ./coupling -run '^TestRefinedPowerV1$' -v && go vet ./coupling) 2>&1 | tee evidence/candidate.log
+          git -C donor diff --exit-code
+          python3 research/aerodigestive_respiratory_power/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-respiratory-power-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

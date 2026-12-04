@@ -69,6 +69,33 @@ def clearance(points,frame,r):
     return min(segdist(a,b,frame[0])-r for a,b in zip(pp,pp[1:]))
 METHODS=[("straight",None),("via",None),("inscribed",4),("inscribed",16),("inscribed",64),("circumscribed",4),("circumscribed",16),("circumscribed",64),("analytic",None)]
 def label(m,n):return m if n is None else f"{m}_{n}"
+def derivative_witness(r,ra,rb,phi,der):
+    # At contact onset L is C1, not C2. Central difference has O(h)
+    # error there. Keep the original h and raw result; check each side
+    # with a second-order one-sided stencil and extrapolate the central
+    # estimate without relaxing the original derivative tolerance.
+    h=1e-5
+    def length(x):return geometry(r,ra,rb,x)["length"]
+    v0=length(phi);vp=length(phi+h);vm=length(phi-h)
+    coarse=(vp-vm)/(2*h)
+    boundary=math.acos(r/ra)+math.acos(r/rb)
+    delta=phi-boundary
+    if abs(delta)<=1e-10:
+        fine=(length(phi+h/2)-length(phi-h/2))/h
+        fd=2*fine-coarse
+        left=(3*v0-4*vm+length(phi-2*h))/(2*h)
+        right=(-3*v0+4*vp-length(phi+2*h))/(2*h)
+        assert abs(left-der)<1e-8 and abs(right-der)<1e-8,(left,right,der)
+        policy="contact_onset_one_sided_and_richardson"
+    else:
+        fine=left=right=None
+        fd=coarse
+        policy="ordinary_centered"
+    assert abs(fd-der)<1e-8,(r,ra,rb,phi,fd,der,policy)
+    return dict(policy=policy,h_rad=h,transition_delta_rad=delta,
+                raw_central_m_per_rad=coarse,raw_error=abs(coarse-der),
+                fine_central_m_per_rad=fine,left_m_per_rad=left,right_m_per_rad=right,
+                finite_difference_m_per_rad=fd,reference_m_per_rad=der,error=abs(fd-der))
 def evaluate(r,ra,rb,deg,frame,side):
     phi=math.radians(deg);blocked,ref,der=scalar_oracle(r,ra,rb,phi)
     g=geometry(r,ra,rb,phi,side)
@@ -76,16 +103,7 @@ def evaluate(r,ra,rb,deg,frame,side):
     if blocked:
         for p,a in [(g["pa"],g["a"]),(g["pb"],g["b"])]:
             assert abs(dot(p,sub(a,p)))<1e-12
-        if deg!=180 and der is not None:
-            e=1e-5
-            fd=(geometry(r,ra,rb,phi+e)["length"]-geometry(r,ra,rb,phi-e)["length"])/(2*e)
-            assert abs(fd-der)<1e-8
-        else:fd=None
-    elif der is not None:
-        e=1e-5
-        fd=(geometry(r,ra,rb,phi+e)["length"]-geometry(r,ra,rb,phi-e)["length"])/(2*e)
-        assert abs(fd-der)<1e-8
-    else:fd=None
+    fd=derivative_witness(r,ra,rb,phi,der) if deg!=180 and der is not None else None
     rows=[]
     for m,n in METHODS:
         if m=="analytic" and blocked:
@@ -135,13 +153,15 @@ def main():
                 raise AssertionError("antipodal silently accepted")
             result,fd,der=evaluate(r,r*ar,r*br,deg,EMBED[fi],side)
             rows.extend([{**ident,**x} for x in result])
-            if fd is not None:derivatives.append({**ident,"finite_difference_m_per_rad":fd,"reference_m_per_rad":der,"error":abs(fd-der)})
+            if fd is not None:derivatives.append({**ident,**fd})
     assert cases==729 and len(holds)==81 and len(rows)==648*9
     negatives=0
     for x in [(1,.9,2,1),(1,1,2,1),(0,2,2,1),(1,2,2,float("nan"))]:
         try:geometry(*x)
         except ValueError:negatives+=1
     assert negatives==4
+    onset=[x for x in derivatives if x["policy"]=="contact_onset_one_sided_and_richardson"]
+    assert len(onset)==9 and all(x["raw_error"]>1e-8 and x["error"]<1e-8 for x in onset)
     # Deliberately choose the other side away from the antipodal tie; valid longer path.
     g=geometry(.03,.036,.036,math.radians(150));wrong=geometry(.03,.036,.036,math.radians(150),-1)
     assert wrong["length"]>g["length"] and clearance([wrong["a"],wrong["pa"]],EMBED[2],.03)>-1e-10
@@ -152,7 +172,7 @@ def main():
     (out/"observations.json").write_text(json.dumps(rows,sort_keys=True,allow_nan=False))
     (out/"holds.json").write_text(json.dumps(holds,sort_keys=True,allow_nan=False))
     (out/"derivatives.json").write_text(json.dumps(derivatives,sort_keys=True,allow_nan=False))
-    receipt={"scope":"idealized planar circular obstacle embedded in 3D, geometry and moment-arm derivative only; no tissue material, force, multi-obstacle, actual donor or engine qualification","cases":cases,"valid_cases":648,"ambiguity_holds":81,"rows":len(rows),"invalid_rejected":negatives,"wrong_side_length_excess_m":wrong["length"]-g["length"],"derivative_samples":len(derivatives),"max_derivative_error_m_per_rad":max(x["error"] for x in derivatives),"summary":summary,"clearance_penetration_gate_m":1e-10}
+    receipt={"scope":"idealized planar circular obstacle embedded in 3D, geometry and moment-arm derivative only; no tissue material, force, multi-obstacle, actual donor or engine qualification","cases":cases,"valid_cases":648,"ambiguity_holds":81,"rows":len(rows),"invalid_rejected":negatives,"wrong_side_length_excess_m":wrong["length"]-g["length"],"derivative_samples":len(derivatives),"contact_onset_samples":len(onset),"contact_onset_raw_max_error":max(x["raw_error"] for x in onset),"contact_onset_repaired_max_error":max(x["error"] for x in onset),"max_derivative_error_m_per_rad":max(x["error"] for x in derivatives),"summary":summary,"clearance_penetration_gate_m":1e-10}
     (out/"receipt.json").write_text(json.dumps(receipt,sort_keys=True,allow_nan=False,indent=2));diagram(out)
     print("R10 WRAP",json.dumps(receipt,sort_keys=True,allow_nan=False))
 if __name__=="__main__":main()

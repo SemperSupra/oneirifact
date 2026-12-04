@@ -1,0 +1,36 @@
+name: Anatomical R10 tendon wrap derivative repair
+on:
+  pull_request:
+    branches:
+      - rdte/anatomical-r10-adaptive-wrap
+    paths:
+      - '.github/workflows/rdte-anatomical-r10-wrap-repair.yml'
+permissions:
+  contents: read
+jobs:
+  wrap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact source and corrected transition-aware oracle
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p evidence
+          python3 experiments/rigvnext-r10/wrap.py evidence
+          find evidence -type f -print0 | sort -z | xargs -0 sha256sum > evidence-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: anatomical-r10-wrap-derivative-repair-evidence
+          path: |
+            evidence/
+            evidence-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7

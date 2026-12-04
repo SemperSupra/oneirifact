@@ -1,0 +1,38 @@
+name: Inverse robust paired DOE v1
+on:
+  push:
+    branches: [rdte/inverse-robust-paired-20261204]
+    paths:
+      - 'experiments/inverse-robust-paired-v1/**'
+      - '.github/workflows/rdte-inverse-robust-paired-v1.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'SemperSupra/oneirifact' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run paired robust inverse DOE
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p out-robust
+          python3 --version > out-robust/runtime.txt
+          python3 experiments/inverse-robust-paired-v1/experiment.py out-robust 2>&1 | tee out-robust/run.log
+      - name: Final custody manifest
+        if: always()
+        run: |
+          mkdir -p out-robust
+          python3 experiments/inverse-robust-paired-v1/manifest.py out-robust
+      - name: Preserve actual geometry, scores and negatives
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-robust-paired-v1
+          path: out-robust/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,35 @@
+name: Inverse observability exact finite library
+on:
+  push:
+    branches: [rdte/inverse-observability-20261204]
+    paths:
+      - 'experiments/inverse-observability-v1/**'
+      - '.github/workflows/rdte-inverse-observability-v1.yml'
+permissions:
+  contents: read
+concurrency:
+  group: inverse-observability-exact-v1
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run source-bound original analytic witness
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p out-inverse-observability
+          python3 --version | tee out-inverse-observability/runtime.txt
+          python3 experiments/inverse-observability-v1/experiment.py out-inverse-observability
+      - name: Preserve actual models, review panels, recipes and receipts including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-observability-exact-v1
+          path: out-inverse-observability/
+          retention-days: 7
+          if-no-files-found: warn

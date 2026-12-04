@@ -1,0 +1,3 @@
+# R3 actual female CT geometric knee proxy
+
+Uses existing public R222 CC BY source artifact (exact SHA), pinned R239 public source loader and sphere fitter. Same-donor bilateral femur/tibia, fixed spatial split and angles, bounded in-plane slide vs hinge, actual source mesh GLBs and source-derived projected review. The objective preserves rest unsigned sampled nearest-vertex distances; it is NOT cartilage contact, true rolling/sliding, verified axes, continuous collision, biomechanical or clinical motion. No product integration or donor substitution. Preserve source attribution and all scope holds.

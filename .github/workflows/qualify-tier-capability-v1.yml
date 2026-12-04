@@ -1,0 +1,63 @@
+name: Qualify original advisory capability witness
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-capability-v1/**'
+      - '.github/workflows/qualify-tier-capability-v1.yml'
+permissions:
+  contents: read
+jobs:
+  native-policy:
+    if: >-
+      !github.event.repository.private &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: experiments/tier-capability-v1
+    env:
+      GO111MODULE: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      GOWORK: 'off'
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Exact-source negative control and regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/capability-evidence"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          { git rev-parse HEAD; go version; sha256sum capability*.go; } | tee "$out/source.txt"
+          test -z "$(gofmt -l capability*.go)"
+          cp capability.go "$RUNNER_TEMP/original-capability.go"
+          trap 'cp "$RUNNER_TEMP/original-capability.go" capability.go' EXIT
+          sed -i 's/if r.Tier == "provider" \&\& r.Operation == "edit" {/if false {/' capability.go
+          if go test -run TestDecision -v >"$out/expected-red.log" 2>&1; then
+            echo "mutation unexpectedly passed"; exit 1
+          fi
+          test "$(grep -c 'got AVAILABLE, want PROVIDER_CANNOT_EDIT' "$out/expected-red.log")" = 3
+          cp "$RUNNER_TEMP/original-capability.go" capability.go
+          git diff --exit-code
+          go vet ./... 2>&1 | tee "$out/vet.log"
+          go test -race -count=2 -v ./... 2>&1 | tee "$out/green.log"
+          (cd "$out" && sha256sum *.txt *.log > SHA256SUMS)
+      - name: Keep source-bound evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: original-capability-witness
+          path: ${{ runner.temp }}/capability-evidence
+          retention-days: 14
+          if-no-files-found: error

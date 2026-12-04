@@ -2,7 +2,7 @@
 import math,json,hashlib,os
 from pathlib import Path
 P=Path("evidence");rd=lambda n:json.loads((P/n).read_text());d,o,r=rd("design.json"),rd("observations.json"),rd("receipt.json")
-assert r["source_sha"]==os.environ["SOURCE_REVISION"] and len(o)==120 and len({(x["case"],x["method"]) for x in o})==72
+assert r["source_sha"]==os.environ["SOURCE_REVISION"] and len(o)==120 and len({(x["case"],x["method"]) for x in o})==120
 for n in ["design","observations"]:assert hashlib.sha256((P/(n+".json")).read_bytes()).hexdigest()==r[n+"_sha256"]
 def mat(f):
     w,x,y,z=f["q_wxyz"];t=f["t_m"];assert abs(w*w+x*x+y*y+z*z-1)<1e-9

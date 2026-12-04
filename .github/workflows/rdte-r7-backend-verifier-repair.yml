@@ -1,0 +1,65 @@
+name: R7 immutable solver evidence verifier repair
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/rdte-r7-backend-verifier-repair.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Replay immutable original 120-case evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git diff --exit-code da319b172169867c2e89e205d86ef95dd501d635 -- experiments/rigvnext experiments/rigvnext-r6 experiments/rigvnext-r7/backend/experiment.py
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15856092156/zip > "$RUNNER_TEMP/red.zip"
+          unset GH_TOKEN
+          echo "ad7bab78a91b76b0d34d8d6045a5d9d755e704acd70bce1476898d87fc6c1361  $RUNNER_TEMP/red.zip" | sha256sum -c -
+          cd experiments/rigvnext-r7/backend
+          python3 - "$RUNNER_TEMP/red.zip" <<'PY'
+          import zipfile,sys,json,hashlib
+          from pathlib import Path
+          p=Path("evidence");p.mkdir(exist_ok=True)
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.testzip() is None
+              for n in ["receipt.json","design.json","observations.json"]:
+                  a=[x for x in z.namelist() if x==n or x.endswith("/"+n)]
+                  assert len(a)==1
+                  (p/n).write_bytes(z.read(a[0]))
+          r=json.loads((p/"receipt.json").read_text())
+          assert r["source_sha"]=="da319b172169867c2e89e205d86ef95dd501d635"
+          for n,h in [("design.json","ebb750d485a982d61b9955d75f7a4b6162b903745de2c9a27b28920df5cb616f"),("observations.json","b697ccbda03a307a479a88cb115d4ff05e49de38524d52407476486c7864746a")]:
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
+          PY
+          SOURCE_REVISION=da319b172169867c2e89e205d86ef95dd501d635 python3 verify.py
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          p=Path("evidence")
+          r=json.loads((p/"independent-verification.json").read_text())
+          r.update(verifier_revision=os.environ["EXPECTED_HEAD"],experiment_revision="da319b172169867c2e89e205d86ef95dd501d635",original_artifact=15856092156,new_solver_calls=0)
+          (p/"repair-receipt.json").write_text(json.dumps(r,sort_keys=True))
+          print("REPAIR",json.dumps(r,sort_keys=True))
+          PY
+          sha256sum evidence/* > evidence-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rigvnext-r7-verifier-repair
+          path: |
+            experiments/rigvnext-r7/backend/evidence/
+            experiments/rigvnext-r7/backend/evidence-sha256.txt
+          retention-days: 7
+          if-no-files-found: warn

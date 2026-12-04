@@ -1,0 +1,172 @@
+name: Actual craniofacial muscle fibre endpoint and length audit
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_fibre_endpoint/**'
+      - '.github/workflows/rdte-craniofacial-fibre-endpoint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  anatomical-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Pinned publisher research package and attribution
+        run: |
+          set -euxo pipefail
+          mkdir -p fibre-endpoint-evidence
+          for p in core models; do
+            git init "/tmp/artisynth_$p"
+            git -C "/tmp/artisynth_$p" remote add origin "https://github.com/artisynth/artisynth_$p.git"
+          done
+          timeout 150 git -C /tmp/artisynth_core fetch --depth=1 origin 0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c
+          timeout 150 git -C /tmp/artisynth_models fetch --depth=1 origin e37be3f1b4831f347c055cbf7124b6bd57414f98
+          for p in core models; do git -C "/tmp/artisynth_$p" checkout --detach FETCH_HEAD; done
+          test "$(git -C /tmp/artisynth_core rev-parse HEAD^{tree})" = 1365ac7373f472c3d96495fa519e028725563325
+          test "$(git -C /tmp/artisynth_models rev-parse HEAD^{tree})" = e4a5b65a6a2cc14cc843aa44ad1bb2f21e265aed
+          echo '3acc409d1cefedd0558d1cd64f765833c79c45032c494b61ffce4a8cb3802dfa  /tmp/artisynth_core/LICENSE' | sha256sum -c
+          echo 'cf8c3cf168bb2661cf51ca26159e2203e2e7d0158ec20d17409abb565a3f8294  /tmp/artisynth_models/LICENSE' | sha256sum -c
+          cp /tmp/artisynth_core/LICENSE fibre-endpoint-evidence/core-LICENSE.txt
+          cp /tmp/artisynth_models/LICENSE fibre-endpoint-evidence/models-LICENSE.txt
+          for p in core models; do
+            git -C "/tmp/artisynth_$p" rev-parse HEAD HEAD^{tree} > "fibre-endpoint-evidence/$p-revisions.txt"
+          done
+          git -C /tmp/artisynth_models ls-tree -r HEAD > fibre-endpoint-evidence/model-tree.txt
+          cat > fibre-endpoint-evidence/attribution.txt <<'EOF'
+          ArtiSynth research-use diagnostic, not redistribution of model geometry.
+          Publisher: https://www.artisynth.org/Software/ModelsDownload
+          Citation: https://www.artisynth.org/Models/Citations
+          Integrated model: https://www.artisynth.org/Demo/IntegratedFaceTongueJaw
+          I. Stavness, M. Nazari, C. Flynn, P. Perrier, Y. Payan, J.E. Lloyd and S. Fels (2014), Coupled Biomechanical Modeling of the Face, Jaw, Skull, Tongue, and Hyoid Bone, 3D Multiscale Physiological Human, pp. 253-274.
+          Core: Lloyd, Stavness and Fels (2012), ArtiSynth: A fast interactive biomechanical modeling toolkit combining multibody and finite element simulation.
+          All source package notices remain intact in the ephemeral checkout.
+          No raw donor geometry, images or per-node coordinates are uploaded.
+          EOF
+          # Refuse any additional explicitly restrictive data/package notice.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          p=Path('/tmp/artisynth_models')
+          result=[]
+          for f in p.rglob('*'):
+            if not f.is_file() or '.git' in f.relative_to(p).parts:continue
+            if re.match(r'^(license|licence|copyright|notice|readme|citation|authors)',f.name,re.I) and f.stat().st_size<1048576:
+              raw=f.read_bytes(); result.append((str(f.relative_to(p)),hashlib.sha256(raw).hexdigest()))
+              if f.name.lower()!='license':
+                assert not re.search(r'not (?:be )?(?:redistributed|used)|non-commercial only|permission required|confidential|restricted access',raw.decode(errors='ignore'),re.I),str(f)
+          Path('fibre-endpoint-evidence/notice-fingerprints.txt').write_text('\n'.join(f'{h}  {n}' for n,h in sorted(result))+'\n')
+          PY
+      - name: Build exact core and selected published model classes
+        run: |
+          set -euxo pipefail
+          cd /tmp/artisynth_core
+          timeout 300 bin/updateArtisynthLibs
+          timeout 420 make -j2
+          find lib -type f -print0 | sort -z | xargs -0 sha256sum > "$GITHUB_WORKSPACE/fibre-endpoint-evidence/library-fingerprints.txt"
+          cd /tmp/artisynth_models
+          mkdir -p classes
+          timeout 180 javac -encoding UTF-8 -cp "/tmp/artisynth_core/classes:/tmp/artisynth_core/lib/*:classes" -sourcepath src -d classes src/artisynth/models/face/BadinJawTongueFaceDemo.java src/artisynth/models/jawTongue/JawHyoidFemMuscleTongue.java
+          test -s /tmp/artisynth_models/classes/artisynth/models/face/BadinJawTongueFaceDemo.class
+          test -s /tmp/artisynth_models/classes/artisynth/models/jawTongue/JawHyoidFemMuscleTongue.class
+          mkdir -p "$HOME/ArtiSynthConfig"
+          printf '%s\n' /tmp/artisynth_models/classes > "$HOME/ArtiSynthConfig/EXTCLASSPATH"
+      - name: Run publisher anatomical models, aggregate-only receipts
+        run: |
+          set -euo pipefail
+          export ONEIRIFACT_ANATOMY_SCRIPT="$GITHUB_WORKSPACE/research/craniofacial_fibre_endpoint/experiment.py"
+          printf '%s\n' 'from java.lang import System; execfile(System.getenv("ONEIRIFACT_ANATOMY_SCRIPT"))' >/tmp/oneirifact-anatomy-launch.py
+          for cls in artisynth.models.face.BadinJawTongueFaceDemo; do
+            name="${cls##*.}"
+            export ONEIRIFACT_ANATOMY_CLASS="$cls"
+            export ONEIRIFACT_ANATOMY_OUT="$GITHUB_WORKSPACE/fibre-endpoint-evidence/$name"
+            mkdir -p "$ONEIRIFACT_ANATOMY_OUT"
+            (cd /tmp/artisynth_core && timeout 900 bin/artisynth -cp /tmp/artisynth_models/classes -noGui -script /tmp/oneirifact-anatomy-launch.py)
+            test -s "$ONEIRIFACT_ANATOMY_OUT/cases.tsv"
+            test "$(wc -l < "$ONEIRIFACT_ANATOMY_OUT/cases.tsv")" -eq 5
+          done
+      - name: Independently reconcile fibre census, endpoint pairs and determinant evidence
+        run: |
+          python3 - <<'PY'
+          import csv,json,pathlib,math,collections
+          base=pathlib.Path('fibre-endpoint-evidence');p=base/'BadinJawTongueFaceDemo'
+          def read(n):return list(csv.DictReader((p/(n+'.tsv')).open(),delimiter='\t'))
+          cases,elems,fibres,pairs,topology=map(read,['cases','elements','fibres','endpoint_pairs','topology'])
+          assert [c['case'] for c in cases]==['authored','zyg','oom','ggp']
+          summary=[];baseline=None
+          for c in cases:
+            k=c['case'];q=[x for x in elems if x['case']==k];r=[x for x in fibres if x['case']==k];e=[x for x in pairs if x['case']==k];t=[x for x in topology if x['case']==k]
+            case_signature=None;raw_reload=0;relative_reload=0;pair_reload=0;reset_error=0.;reload_count_delta=0;within_changes=0;pair_census_changes=0
+            frames=sorted({int(x['frame']) for x in q});assert frames==list(range(len(frames))) and frames
+            assert int(c['nonpositive_points'])==sum(int(x['nonpositive_points']) for x in q)
+            assert c['status'] in ('POSITIVE_SAMPLED_COMPLETED','HELD_SOLVER_STOPPED','HELD_NONPOSITIVE_DETERMINANT','HELD_TOPOLOGY_CHANGED')
+            if c['status']=='POSITIVE_SAMPLED_COMPLETED':assert len(frames)==5 and int(c['nonpositive_points'])==0 and float(c['min_detF'])>0
+            assert len(t)==32*(len(frames)+1) and len({(x['frame'],x['scope'],x['path'],x['bundle']) for x in t})==len(t)
+            unresolved=0;zero=0;badrest=0;err=0.;metrics={}
+            for frame in frames:
+              z=[x for x in q if int(x['frame'])==frame];u=[x for x in r if int(x['frame'])==frame];v=[x for x in e if int(x['frame'])==frame]
+              assert len(z)==3 and sum(int(x['elements']) for x in z)==7082 and sum(int(x['integration_points']) for x in z)==56020
+              assert all(float(x['max_relative_native_det_error'])<1e-6 and abs(float(x['time_s'])-frame*.01)<1e-7 for x in z)
+              assert len(u)==32 and len({(x['path'],x['bundle']) for x in u})==32 and sum(int(x['fibres']) for x in u)==1804
+              assert sum(int(x['fibres']) for x in v)==1804
+              counts=collections.Counter()
+              for x in v:
+                assert int(x['fibres'])>0
+                counts[(x['path'],x['bundle'])]+=int(x['fibres'])
+              signature=sorted(tuple(x[a] for a in ('path','bundle','first_owner','first_attachment','first_masters','second_owner','second_attachment','second_masters','fibres')) for x in v)
+              if baseline is None:baseline=signature
+              if case_signature is None:case_signature=signature
+              if signature!=case_signature:pair_census_changes+=1
+              if frame==0 and signature!=baseline:pair_census_changes+=1
+              tr=[x for x in t if int(x['frame'])==frame]
+              scopes={'within','reload'} if frame==0 else {'within'}
+              assert {x['scope'] for x in tr}==scopes and len(tr)==32*len(scopes)
+              assert {(x['path'],x['bundle']) for x in tr}=={(x['path'],x['bundle']) for x in u}
+              for x in tr:
+                key=(x['path'],x['bundle'])
+                n=int(x['current_fibres']);old=int(x['baseline_fibres'])
+                assert n==counts[key] and int(x['count_delta'])==abs(n-old)
+                raw,rel,pm=[int(x[z]) for z in ('raw_path_changes','relative_identity_changes','pair_changes')]
+                assert all(0<=v<=min(n,old) for v in (raw,rel,pm))
+                d=int(x['count_delta']);reset=float(x['max_endpoint_reset_error_native'])
+                assert math.isfinite(reset)
+                if x['scope']=='reload':
+                  assert frame==0 and reset>=0
+                  raw_reload+=raw;relative_reload+=rel;pair_reload+=pm;reload_count_delta+=d;reset_error=max(reset_error,reset)
+                else:
+                  assert reset==-1
+                  within_changes+=raw+rel+pm+d
+                  if frame==0:assert raw==rel==pm==d==0
+              for x in u:
+                key=(x['path'],x['bundle']);assert counts[key]==int(x['fibres'])
+                assert 0<=int(x['active_fibres'])<=int(x['fibres'])
+                assert 0<=int(x['unresolved_endpoints'])<=2*int(x['fibres'])
+                assert 0<=int(x['zero_length'])<=int(x['fibres']) and 0<=int(x['nonpositive_rest_length'])<=int(x['fibres'])
+                a,b,d,f=[float(x[z]) for z in ('min_length_native','mean_length_native','max_length_native','max_relative_length_error')]
+                assert all(math.isfinite(z) for z in (a,b,d,f)) and 0<=a<=b+1e-9 and b<=d+1e-9 and 0<=f<1e-6
+                rms=float(x['rms_length_change_native']);assert math.isfinite(rms) and rms>=0
+                if frame==0:assert rms==0
+                metrics[x['path']+'/'+x['bundle']]=max(metrics.get(x['path']+'/'+x['bundle'],0),rms)
+                unresolved+=int(x['unresolved_endpoints']);zero+=int(x['zero_length']);badrest+=int(x['nonpositive_rest_length']);err=max(err,f)
+            assert (within_changes>0)==(c['status']=='HELD_TOPOLOGY_CHANGED')
+            summary.append({**c,'frames':len(frames),'fibre_length_observations':1804*len(frames),'integration_observations':56020*len(frames),'unresolved_endpoint_observations':unresolved,'zero_length_observations':zero,'nonpositive_rest_length_observations':badrest,'max_relative_length_error':err,'peak_bundle_rms_length_change_native':metrics if not within_changes else None,'raw_reload_path_changes':raw_reload,'relative_reload_identity_changes':relative_reload,'reload_pair_changes':pair_reload,'reload_count_delta':reload_count_delta,'max_endpoint_reset_error_native':reset_error,'within_case_signature_changes':within_changes,'pair_census_changed_frames':pair_census_changes})
+          gate='PASS_SCOPED_ENDPOINT_LENGTH_SCREEN' if all(c['status']=='POSITIVE_SAMPLED_COMPLETED' and not any(c[k] for k in ('unresolved_endpoint_observations','zero_length_observations','nonpositive_rest_length_observations','relative_reload_identity_changes','reload_pair_changes','reload_count_delta','within_case_signature_changes','pair_census_changed_frames')) and c['max_endpoint_reset_error_native']<1e-7 for c in summary) else 'HELD'
+          report={'scope':'ACTUAL_ORDERED_DONOR_FIBRE_ENDPOINT_AND_LENGTH_DIAGNOSTIC','screen':gate,'cases':summary,'limits':['Endpoint master and parent ownership, not verified anatomical origin or insertion.','Unresolved, zero length and nonpositive rest length are retained, not imputed. Raw root-inclusive path differences are reported separately from root-relative class/name/number identity; reload endpoint coordinates checked in memory. Canonical or pair drift holds the screen, within-case drift also stops that trajectory.','No individual coordinates, subject inference, force calibration or clinical acceptance.']}
+          (base/'receipt.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('FIBRE_ENDPOINT_AUDIT '+json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fibre-endpoint-evidence
+          path: fibre-endpoint-evidence/
+          if-no-files-found: warn
+          retention-days: 7

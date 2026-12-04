@@ -67,7 +67,8 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" experiments/rigvnext-r12/opensim_arm26.py "$RUNNER_TEMP/arm26/arm26.osim" evidence
       - name: Rational spatial fixed-axis branched weighted bound
         if: matrix.cell == 'spatial-bound'
-        run: "$RUNNER_TEMP/venv/bin/python" experiments/rigvnext-r12/spatial_bound.py evidence
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" experiments/rigvnext-r12/spatial_bound.py evidence
       - name: Bind available evidence
         if: always()
         run: |

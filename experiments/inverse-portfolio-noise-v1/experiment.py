@@ -50,6 +50,9 @@ def observations(ds,regime,seed):
     assert sum(map(len,partitions))==len(set.union(*partitions))==6*N*N
     assert not(set(map(tuple,missing))&(partitions[0]|partitions[1]))
     return train,val,held,missing,altered,offset
+def initial_seed_due(stage_count,total_count):
+    return stage_count==0 and total_count==0
+
 def solve(inp):
     train=inp["train"];val=inp["validation"]
     assert inp["schema"]=="original-portfolio-observation/v1"
@@ -68,9 +71,9 @@ def solve(inp):
             stage=[];local_attempts=0
             while len(stage)<limit:
                 attempts+=1;local_attempts+=1
-                if attempts>20000:raise RuntimeError("unique budget exhausted")
+                if attempts>20000:raise RuntimeError(f"unique budget exhausted arm={arm} stage={mode} stage_count={len(stage)} total={len(records)}")
                 n=len(stage);a=(local_attempts-1)%3;f=d.FAMILIES[((local_attempts-1)//3)%4]
-                if n==0:
+                if initial_seed_due(n,len(records)):
                     a=2;p=d.make("solid",bounds[a])
                 elif mode=="discrete" or n<limit//4:
                     p=d.sample(f,bounds[a] if rng.random()<.75 else d.jitter(bounds[a],rng),rng)
@@ -114,6 +117,9 @@ def solve(inp):
 def controls():
     assert hashlib.sha256(pathlib.Path(d.__file__).read_bytes()).hexdigest()==DONOR_SHA
     c=d.controls()
+    # Regression: second stage with an empty local pool and populated global
+    # pool must not repeat the fixed initial seed. The old guard was n==0.
+    assert initial_seed_due(0,0) and not initial_seed_due(0,48) and not initial_seed_due(1,1)
     b=(2,16,2,16,2,16)
     for a in range(3):
         assert len(MAP[a])==6*N*N
@@ -142,13 +148,14 @@ def main(root,seed):
             cell=root/f"cell-{case:02d}";cell.mkdir()
             train,val,held,missing,altered,offset=observations(ds,regime,seed+503*fi+37*ri)
             inp={"schema":"original-portfolio-observation/v1","search_seed":seed*100+case,"train":train,"validation":val}
+            d.save(cell/"observed.json",inp)
             with tempfile.TemporaryDirectory() as td:
                 ip=pathlib.Path(td)/"observed.json";op=pathlib.Path(td)/"frozen.json";d.save(ip,inp)
                 subprocess.run([sys.executable,__file__,"--solve",str(ip),str(op)],check=True,timeout=80)
                 frozen=json.loads(op.read_text())
             assert frozen["frozen_sha"]==d.digest(frozen["frozen"])
             assert frozen["frozen"]["observations_sha"]==d.digest(inp)
-            d.save(cell/"observed.json",inp);d.save(cell/"selection.json",frozen)
+            d.save(cell/"selection.json",frozen)
             # Held and true recipe not passed across solver interface.
             d.save(cell/"reference.json",{"recipe":serialize(ref),"topology":rt,"held":held,"missing":missing,"altered":altered,"mask_offset":offset})
             d.write_obj(cell/"reference.obj",v)

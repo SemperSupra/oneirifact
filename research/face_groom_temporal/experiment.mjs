@@ -35,6 +35,15 @@ for(const [group,ctl] of groups){const c=compileDetailControls(m,ctl),ids=new Se
 // each posed vertex to Float32. Linearity gives the barycentric root oracle.
 function skinPoint(i){const p=point(mesh.position,i),out=[0,0,0],palette=m.palettes[mesh.skin];for(let set=0;set<mesh.weightSets;set++)for(let k=0;k<4;k++){const w=mesh.weights[set][i*4+k],j=mesh.joints[set][i*4+k]*16;if(!w)continue;for(let r=0;r<3;r++)out[r]+=w*(palette[j+r]*p[0]+palette[j+4+r]*p[1]+palette[j+8+r]*p[2]+palette[j+12+r])}return out}
 
+// The existing compiler distinguishes an explicitly zero rest-relative
+// override from an absent channel. Preserve the observed difference as evidence.
+const zeroCompiled=setPose(m,{leftBrowRaise:0,rightBrowRaise:0,leftBlink:0,rightBlink:0});
+const zeroPose=m.vertices(ix).slice(),zeroHash=hash(zeroPose);
+let zeroMax=0,zeroChanged=0;
+for(let i=0;i<mesh.count;i++){const d=dist(point(base,i),point(zeroPose,i));zeroMax=Math.max(zeroMax,d);zeroChanged+=Number(d>1e-7)}
+const explicitZero={overrideCount:zeroCompiled.overrides.size,hashEqualsAuthored:zeroHash===neutralHash,maxDisplacementM:zeroMax,changedVertices:zeroChanged};
+clear(m);assert.equal(hash(m.vertices(ix)),neutralHash);
+console.log('FACE_ZERO_CONTROL_WITNESS '+JSON.stringify(explicitZero));
 const traces=[
  {id:'blink',at:t=>({brow:0,blink:.9*Math.sin(Math.PI*t)})},
  {id:'brow',at:t=>({brow:.9*Math.sin(Math.PI*t),blink:0})},
@@ -54,7 +63,10 @@ const degrees=(a,b)=>Math.acos(Math.max(-1,Math.min(1,dot(unit(a),unit(b)))))*18
 for(const trace of traces){
  prev.clear();initial.clear();
  for(let i=0;i<times.length;i++){const t=times[i],c=i===0||i===20?{brow:0,blink:0}:trace.at(t);
- setPose(m,{leftBrowRaise:c.brow,rightBrowRaise:c.brow,leftBlink:c.blink,rightBlink:c.blink});const posed=m.vertices(ix).slice(),h=hash(posed);
+ // Omitted channels retain authored motion. Endpoints clear the mask exactly.
+ if(i===0||i===20)clear(m);
+ else{const controls={};if(c.brow>0){controls.leftBrowRaise=c.brow;controls.rightBrowRaise=c.brow}if(c.blink>0){controls.leftBlink=c.blink;controls.rightBlink=c.blink}setPose(m,controls)}
+ const posed=m.vertices(ix).slice(),h=hash(posed);
  for(const a of anchors){
   const v=a.v.map(k=>point(posed,k)),root=blend(v),oracle=blend(a.v.map(skinPoint)),err=dist(root,oracle);assert(err<5e-7);
   for(const method of methods){const key=a.group+':'+a.i+':'+method,last=prev.get(key),rest=frame(a.base).x,fr=area(...v)>1e-12?tangent(v,method,rest,last?.x):null;
@@ -72,5 +84,5 @@ for(const trace of traces){
 }
 assert.equal(sourceHash(m),immutable);assert.equal(rows.length,3*21*32*3*2);
 const summary=methods.map(method=>{const r=rows.filter(x=>x.method===method),g=r.filter(x=>x.status==='SCOPED_GUIDE_FRAME_SAMPLE');return {method,samples:r.length,held:r.length-g.length,large_jumps:g.filter(x=>x.large_jump).length,max_jump_deg:Math.max(...g.filter(x=>x.jump_deg!==null).map(x=>x.jump_deg)),max_reset_deg:Math.max(...g.filter(x=>x.reset_deg!==null).map(x=>x.reset_deg)),max_root_error_m:Math.max(...g.map(x=>x.root_oracle_error_m)),max_length_error_m:Math.max(...g.map(x=>x.guide_length_error_m))}});
-const report={scope:'ACTUAL_SOURCE_GROOM_GUIDE_TEMPORAL_FRAME_DIAGNOSTIC',mode,source:immutable,anchors:anchors.length,samples:rows.length,summary,rows,limits:['Source-weighted triangle candidates, no anatomical follicle mapping.','Projection-based transport only, no physical hair collision, stiffness, integration or visual qualification.','20 degree sampled jump is exploratory; projected previous tangent can accumulate geometric phase, report reset drift rather than overwrite.']};
-await write(out,'receipt.json',report);console.log('FACE_GROOM_TEMPORAL_AUDIT '+JSON.stringify({mode,anchors:anchors.length,samples:rows.length,summary}));
+const report={scope:'ACTUAL_SOURCE_GROOM_GUIDE_TEMPORAL_FRAME_DIAGNOSTIC',mode,source:immutable,anchors:anchors.length,samples:rows.length,explicitZero,summary,rows,limits:['Source-weighted triangle candidates, no anatomical follicle mapping.','Projection-based transport only, no physical hair collision, stiffness, integration or visual qualification.','20 degree sampled jump is exploratory; projected previous tangent can accumulate geometric phase, report reset drift rather than overwrite.']};
+await write(out,'receipt.json',report);console.log('FACE_GROOM_TEMPORAL_AUDIT '+JSON.stringify({mode,anchors:anchors.length,samples:rows.length,explicitZero,summary}));

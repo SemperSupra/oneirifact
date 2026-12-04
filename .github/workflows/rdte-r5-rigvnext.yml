@@ -1,0 +1,84 @@
+name: R5 shared Go articulation and actual Blender adapter
+on:
+  pull_request:
+    paths:
+      - 'experiments/rigvnext/**'
+      - '.github/workflows/rdte-r5-rigvnext.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [go, blender]
+    name: rigvnext-${{ matrix.cell }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build and verify exact shared Go source
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
+          cd experiments/rigvnext
+          go version
+          go vet ./...
+          go test -race -count=2 ./...
+          go build -o "$RUNNER_TEMP/rigvnext" ./cmd/rig
+          python3 core/witness.py "$RUNNER_TEMP/rigvnext"
+      - name: Actual source-bound Blender consumer
+        if: matrix.cell == 'blender'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15238834402/zip > "$RUNNER_TEMP/ct.zip"
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15827766755/zip > "$RUNNER_TEMP/r4.zip"
+          unset GH_TOKEN
+          cd experiments/rigvnext
+          cp evidence/frames-8.json evidence/generic-frames.json
+          python3 adapter/prepare_ct.py "$RUNNER_TEMP/ct.zip" "$RUNNER_TEMP/r4.zip"
+          python3 - "$RUNNER_TEMP/rigvnext" <<'PY'
+          import json,subprocess,sys
+          from pathlib import Path
+          p=Path("evidence/ct-source.json");b=json.loads(p.read_text());b["pose"]["source_revision"]=subprocess.check_output([sys.argv[1],"revision",str(p)],text=True).strip();p.write_text(json.dumps(b,sort_keys=True));q=subprocess.check_output([sys.argv[1],"eval",str(p)]);Path("evidence/ct-frames.json").write_bytes(q)
+          PY
+          archive=blender-5.2.4-linux-x64.tar.xz
+          expected=2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86
+          mkdir -p "$RUNNER_TEMP/blender"
+          for origin in https://download.blender.org https://mirror.blender.org https://mirror.nju.edu.cn/blender; do
+            if curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 12 --max-time 95 "$origin/release/Blender5.2/$archive" -o "$RUNNER_TEMP/blender/$archive"; then
+              echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+              break
+            fi
+          done
+          echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+          timeout 150s tar -xf "$RUNNER_TEMP/blender/$archive" -C "$RUNNER_TEMP/blender"
+          "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" -b --factory-startup --threads 2 --python-exit-code 1 --python adapter/consumer.py -- "$PWD/evidence"
+          rm -f evidence/femur.stl evidence/tibia.stl
+      - name: Bind exact evidence
+        if: always()
+        run: |
+          cd experiments/rigvnext
+          if [ -d evidence ]; then find evidence -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum > evidence-sha256.txt; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rigvnext-${{ matrix.cell }}-evidence
+          path: |
+            experiments/rigvnext/evidence/
+            experiments/rigvnext/evidence-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7

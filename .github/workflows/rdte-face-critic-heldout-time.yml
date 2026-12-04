@@ -1,0 +1,57 @@
+name: Facial repair held-out morphology and sampled time screen
+on:
+  push:
+    branches:
+      - rdte/face-critic-heldout-time-20261204
+    paths:
+      - .github/workflows/rdte-face-critic-heldout-time.yml
+permissions:
+  contents: read
+jobs:
+  transfer:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        fixture: [r245-male155flat, r245-female185flat]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify frozen design and unchanged algorithm, restore only necessary exact public pack
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          node --check tests/rdte_face_critic_heldout_time.mjs
+          git show 1d42e258f1cf02d8c9fade2cef26dc7cca9c25ba:tests/rdte_face_critic_holdout_design.json | cmp - tests/rdte_face_critic_holdout_design.json
+          python3 - <<'PY'
+          import json,os,pathlib
+          a=pathlib.Path("tests/rdte_face_critic_targeted_repair.mjs").read_text().split("async function obj(file,p,T){")[0]
+          b=pathlib.Path("tests/rdte_face_critic_heldout_time.mjs").read_text().split("import {endianness}")[0]
+          assert a.strip()==b.strip(),"frozen source algorithm changed"
+          d=json.loads(pathlib.Path("gallery/motion-release-lock.json").read_text())
+          p=next(x for x in d["packs"] if x["pack_id"]=="motion-r253-v2")
+          assert p["sha256"]=="724a151c4f0b89f45769d3d3d17b718b73e41d8e28b2957ca5612b2e28d5b498"
+          d["packs"]=[p]
+          pathlib.Path(os.environ["RUNNER_TEMP"],"one-pack-lock.json").write_text(json.dumps(d))
+          PY
+          python3 gallery/restore_motion_release.py --lock "$RUNNER_TEMP/one-pack-lock.json"
+      - name: Run prospectively fixed 1.5mm sequential treatment and independent geometry readback
+        run: |
+          set -euo pipefail
+          node tests/rdte_face_critic_heldout_time.mjs "$RUNNER_TEMP/heldout" "${{ matrix.fixture }}"
+          python3 tests/rdte_face_critic_holdout_verify.py "$RUNNER_TEMP/heldout"
+      - name: Preserve source-bound geometry and all positive and negative receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: face-repair-transfer-${{ matrix.fixture }}
+          path: ${{ runner.temp }}/heldout
+          if-no-files-found: warn
+          retention-days: 14

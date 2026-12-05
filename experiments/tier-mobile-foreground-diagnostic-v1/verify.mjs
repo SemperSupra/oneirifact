@@ -1,0 +1,53 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createServer} from 'node:http';
+import assert from 'node:assert/strict';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out=process.env.EVIDENCE||'.';
+const html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><button id="hit" style="width:160px;height:80px;touch-action:manipulation">Touch</button><script>window.trace=[];for(const t of ["visibilitychange","freeze","resume","touchstart","touchend","pointerdown","click"])document.addEventListener(t,e=>trace.push({type:e.type,trusted:e.isTrusted,visibility:document.visibilityState,pointer:e.pointerType||null}),true);</script>';
+const server=createServer((req,res)=>{res.setHeader('content-type','text/html');res.setHeader('cache-control','no-store');res.end(html)});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+const results=[];
+async function cell(name,headed,freeze){
+ const dir=await mkdtemp(join(tmpdir(),'life-'));const chrome=spawn(process.env.CHROME||'google-chrome',[...(headed?[]:['--headless']),'--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=0','--user-data-dir='+dir,'--window-size=1024,768','about:blank'],{stdio:'ignore'});let ws;
+ const row={name,headed,freeze,phases:[]};results.push(row);
+ try{
+  let port;for(let i=0;i<100&&!port;i++){try{port=(await readFile(join(dir,'DevToolsActivePort'),'utf8')).split('\n')[0]}catch{await sleep(100)}}assert(port,'debug port');
+  const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+  await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no});
+  let id=0;const waiting=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(waiting.has(m.id)){const [ok,no]=waiting.get(m.id);waiting.delete(m.id);m.error?no(Error(JSON.stringify(m.error))):ok(m.result)}};
+  const cdp=(method,params={})=>new Promise((ok,no)=>{const n=++id;waiting.set(n,[ok,no]);ws.send(JSON.stringify({id:n,method,params}));setTimeout(()=>{if(waiting.delete(n))no(Error(method+' timeout'))},4000).unref()});
+  const ev=async expression=>{const r=await cdp('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value};
+  const snapshot=async phase=>{const v=await ev('({url:location.href,ready:document.readyState,visibility:document.visibilityState,focus:document.hasFocus(),touch:navigator.maxTouchPoints,trace:window.trace||[]})');row.phases.push({phase,...v});console.log(name,phase,JSON.stringify(v));return v};
+  const ready=async()=>{for(let i=0;i<60;i++){if(await ev('document.readyState==="complete" && !!window.trace').catch(()=>false))return;await sleep(100)}throw Error('load timeout')};
+  const touch=async phase=>{try{await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:60,y:40,id:1}]});await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(150);const v=await snapshot(phase);return {ack:true,trusted:v.trace.some(e=>e.type==='touchstart'&&e.trusted)&&v.trace.some(e=>e.type==='touchend'&&e.trusted)}}catch(e){row.phases.push({phase,error:String(e)});return {ack:false,trusted:false,error:String(e)}}};
+  await cdp('Page.enable');await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await cdp('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+  const nav=await cdp('Page.navigate',{url});assert(!nav.errorText,nav.errorText);await ready();const before=await snapshot('initial');row.beforeTouch=await touch('before-touch');assert.equal(before.visibility,'visible');assert(row.beforeTouch.trusted,'baseline trusted touch missing');
+  if(freeze){await cdp('Page.setWebLifecycleState',{state:'frozen'});await sleep(150);await cdp('Page.setWebLifecycleState',{state:'active'});await snapshot('active-after-freeze')}
+  else {
+    const other=await cdp('Target.createTarget',{url:url+'?other=1',background:false});
+    await cdp('Target.activateTarget',{targetId:other.targetId});await sleep(500);
+    row.background=await snapshot('background-tab');
+    await cdp('Page.bringToFront');await sleep(400);
+    row.foreground=await snapshot('foreground-tab');
+    await cdp('Target.closeTarget',{targetId:other.targetId});
+  }
+  await cdp('Page.reload');
+  await sleep(350);await ready();row.after=await snapshot('after-navigation');row.afterTouch=await touch('after-touch');
+  row.outcome=row.after.visibility==='visible'&&row.afterTouch.trusted?'VISIBLE_TRUSTED':'OBSERVED_RED';
+ }catch(e){row.outcome='INFRA_OR_BASELINE_FAIL';row.error=String(e);console.error(name,row.error)}
+ finally{ws?.close();chrome.kill();await sleep(250);await rm(dir,{recursive:true,force:true}).catch(()=>{})}
+}
+try{
+ await cell('headless-tab-switch',false,false);
+ await cell('headed-tab-switch',true,false);
+ await cell('headless-freeze-active',false,true);
+ await cell('headed-freeze-active',true,true);
+ await writeFile(join(out,'cells.json'),JSON.stringify(results,null,2)+'\n');
+ console.log('DIAGNOSTIC',JSON.stringify(results.map(r=>({name:r.name,outcome:r.outcome,visibility:r.after?.visibility,touch:r.afterTouch}))));
+ assert.equal(results.length,4);assert(results.every(r=>r.outcome!=='INFRA_OR_BASELINE_FAIL'),'diagnostic incomplete');
+ assert(results.filter(r=>!r.freeze).every(r=>r.background&&r.foreground),'tab switch phases missing');
+ console.log('TAB_TRANSITIONS',JSON.stringify(results.filter(r=>!r.freeze).map(r=>({name:r.name,background:r.background.visibility,foreground:r.foreground.visibility,outcome:r.outcome,actualTransition:r.background.visibility==='hidden'&&r.foreground.visibility==='visible'}))));
+}finally{server.close()}

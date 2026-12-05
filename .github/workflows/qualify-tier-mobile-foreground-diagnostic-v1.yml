@@ -1,0 +1,43 @@
+name: Compare original mobile browser foreground transitions
+on:
+  push:
+    branches: ['qa/td04-foreground-diagnostic-20261205']
+    paths:
+      - 'experiments/tier-mobile-foreground-diagnostic-v1/**'
+      - '.github/workflows/qualify-tier-mobile-foreground-diagnostic-v1.yml'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Headed and headless browser transition factorial
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/td04diag"; mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export CHROME="$(command -v google-chrome)"
+          { git rev-parse HEAD; node --version; "$CHROME" --version; command -v Xvfb; sha256sum experiments/tier-mobile-foreground-diagnostic-v1/verify.mjs; } > "$out/source.txt"
+          node --check experiments/tier-mobile-foreground-diagnostic-v1/verify.mjs
+          EVIDENCE="$out" xvfb-run -a node experiments/tier-mobile-foreground-diagnostic-v1/verify.mjs 2>&1 | tee "$out/browser.log"
+      - name: Evidence hashes
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/td04diag"; mkdir -p "$out"
+          (cd "$out"; find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: td04-mobile-foreground-diagnostic
+          path: ${{ runner.temp }}/td04diag
+          retention-days: 14
+          if-no-files-found: error

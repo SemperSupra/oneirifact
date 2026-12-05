@@ -1,0 +1,39 @@
+name: Inverse partial evidence bounds v1
+on:
+  push:
+    branches: [rdte/inverse-partial-evidence-20261205]
+    paths:
+      - 'experiments/inverse-partial-evidence-v1/**'
+      - '.github/workflows/rdte-inverse-partial-evidence-v1.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'SemperSupra/oneirifact' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run finite-domain evidence bounds DOE
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p out-evidence
+          python3 --version > out-evidence/runtime.txt
+          python3 -m py_compile experiments/inverse-partial-evidence-v1/*.py
+          python3 experiments/inverse-partial-evidence-v1/experiment.py out-evidence 2>&1 | tee out-evidence/run.log
+      - name: Final custody manifest
+        if: always()
+        run: |
+          mkdir -p out-evidence
+          python3 experiments/inverse-partial-evidence-v1/manifest.py out-evidence
+      - name: Preserve geometry, constraints and negatives
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-partial-evidence-v1
+          path: out-evidence/
+          retention-days: 7
+          if-no-files-found: warn

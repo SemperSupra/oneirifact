@@ -142,9 +142,23 @@ const attribution=[];for(const s of parts)for(const b of targets){
 }
 const report={scope:'ACTUAL_FEMALE_ORAL_ACTIVATION_EVENT_SAMPLING_ONLY',dataset,fixture,source_model_sha256:src,inventory_sha256:hash(inventoryBytes),source_pins:ref.sourcePins,prior_blob:'f2674f60f4fc9ea62cce0522aa7a16d3d8d71e67',similarity_scale:scale0,configurations:configurations.map(x=>x[0]),parts:parts.map(x=>({id:x.id,raw_sha256:hash(x.raw),neutral_sha256:hash(x.p),indices_sha256:hash(x.idx)})),targets:targets.map(x=>({id:x.id,raw_sha256:hash(x.raw),neutral_sha256:hash(x.p),indices_sha256:hash(x.idx)})),records,attribution,checksTotal,limits:['Same-source native vs common similarity vs proxy display and sampled motion; not landmark validation or anatomy fusion. Observed pair transitions localize evidence, not causation from a missing sampled witness. No continuous, force or solid-clearance claim.','Actual triangle witness IDs retained; independent segment/triangle check performed in runner; no raw geometry exported. Holds preserved.']};
 await fs.writeFile(path.join(out,'receipt.json'),JSON.stringify(report,null,2)+'\n');
+// Readable two-row event diagnostic, preserving the original numerical evidence.
 const colors={AABB_SEPARATED:'#8fbfa6',OBSERVED_INTERSECTION:'#b34b4b',SAMPLED_NO_DEFECT:'#90b0cf'};
-const W=1040,H=100+attribution.length*16,escape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" font-size="12"><text x="12" y="20" font-size="17">Ventral tongue / hard palate activation screening — '+dataset+'</text><text x="12" y="39">Red observed · green AABB separated · blue sampled no defect · amber held. Not anatomical acceptance.</text>';
-configurations.forEach(([c],i)=>{svg+='<text x="'+(410+i*68)+'" y="60" font-size="8">'+escape(c)+'</text>'});
-for(const [i,a] of attribution.entries()){const y=65+i*16;svg+='<text x="12" y="'+(y+12)+'" font-size="9">'+escape(a.tongue+' / '+a.target)+'</text>';configurations.forEach(([c],j)=>{const x=by.get(c+'|'+a.tongue+'|'+a.target);svg+='<rect x="'+(410+j*68)+'" y="'+y+'" width="62" height="13" fill="'+(colors[x.status]||'#e3b46d')+'"><title>'+escape(c+' '+x.status)+'</title></rect>'})}
-svg+='</g></svg>';await fs.writeFile(path.join(out,'source-frame-pair-matrix.svg'),svg);
+const W=1150,H=226,esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const pair=attribution[0];assert.equal(attribution.length,1);
+const status=c=>by.get(c+'|'+pair.tongue+'|'+pair.target).status;
+let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="white"/><g fill="#202020" font-family="sans-serif" font-size="12"><text x="12" y="20" font-size="17">Female ventral tongue / hard palate — sampled activation</text><text x="12" y="40">Original source binding vs Gaussian20 candidate; not continuous clearance or anatomical acceptance.</text>';
+for(const [i,c] of ['native','shared-seed','registered-neutral'].entries()){
+ const x=12+i*235,s=status(c);svg+='<rect x="'+x+'" y="53" width="18" height="14" fill="'+(colors[s]||'#e3b46d')+'"/><text x="'+(x+23)+'" y="65">'+esc(c+' '+s)+'</text>';
+}
+const x0=174,step=56,cell=48;assert(x0+15*step+cell<W);
+for(let i=0;i<16;i++){
+ const a=((i+1)/20).toFixed(2),x=x0+i*step;
+ svg+='<text x="'+(x+cell/2)+'" y="93" text-anchor="middle" font-size="11">'+a+'</text>';
+ for(const [j,m] of ['original','gauss'].entries()){
+  const y=102+j*37,s=status('up-'+a+'-'+m),letter=s==='AABB_SEPARATED'?'S':s==='OBSERVED_INTERSECTION'?'X':s==='SAMPLED_NO_DEFECT'?'N':'?';
+  svg+='<rect x="'+x+'" y="'+y+'" width="'+cell+'" height="28" fill="'+(colors[s]||'#e3b46d')+'"><title>'+esc(a+' '+m+' '+s)+'</title></rect><text x="'+(x+cell/2)+'" y="'+(y+19)+'" text-anchor="middle" font-weight="bold">'+letter+'</text>';
+ }
+}
+svg+='<text x="12" y="121">Original binding</text><text x="12" y="158">Gaussian 20 mm</text><text x="12" y="191">S = AABB separated   ? = unresolved / held   X = observed intersection   N = sampled no defect</text><text x="12" y="209">Source witness IDs and exact states are in receipt.json. Do not infer the first continuous contact time.</text></g></svg>';
+await fs.writeFile(path.join(out,'source-frame-pair-matrix.svg'),svg);

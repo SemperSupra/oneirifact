@@ -105,6 +105,6 @@ for(const [id,r] of rows){
  }
  selected.push({id,names,category:r.category,vertices:p.length/3,triangles:idx.length/3,index_sha256:hash(idx),native_sha256:hash(p),registered_sha256:hash(reg),axis,sections,attachment:part.attachment?.anatomical_attachment||'UNKNOWN',lumen_admission:'HELD_NO_VALIDATED_LUMEN_WALL_SEMANTICS_OR_CENTERLINE'});
 }
-const modelHash=hash(m.buffer);
+assert.equal(hash(m.buffer),modelHash);
 const receipt={scope:'ACTUAL_SOURCE_AXIAL_SECTION_GEOMETRIC_ADMISSION_SCREEN_ONLY',dataset,source_model_sha256:modelHash,inventory_sha256:hash(inventoryBytes),prior_public_head:'27c95bd842839ee04cddfbea2307dec7eee015bd',prior_blob:'6ee99ed6ed273439445b365f7ce5a5cab8e090f0',source_pins:ref.sourcePins,registration_status:bind.receipt.registration,scale,selected,controls:['closed cube exact area/perimeter','open side','two closed loops','vertex-on-plane','no intersection'],limits:['Name-match source regions and fixed largest-extent coordinate slices are not a centerline or airway wall/air-space label. A simple section can enclose tissue or unrelated space. Native units as supplied; registered display coordinates not validated anatomical SI geometry.','No inferred lumen, union/capping, acoustic input or clinical acceptance. No raw geometry archived.']};
 await fs.writeFile(path.join(out,'receipt.json'),JSON.stringify(receipt,null,2)+'\n');

@@ -1,0 +1,40 @@
+name: Diagnose original mobile headed browser startup
+on:
+  push:
+    branches: ['qa/td04-headed-startup-20261205']
+    paths:
+      - 'experiments/tier-mobile-headed-startup-v1/**'
+      - '.github/workflows/qualify-tier-mobile-headed-startup-v1.yml'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Four actual startup probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/td04startup"; mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export CHROME="$(command -v google-chrome)"
+          { git rev-parse HEAD; "$CHROME" --version; command -v Xvfb xvfb-run xdpyinfo; sha256sum experiments/tier-mobile-headed-startup-v1/probe.sh; } > "$out/source.txt"
+          bash -n experiments/tier-mobile-headed-startup-v1/probe.sh
+          EVIDENCE="$out" bash experiments/tier-mobile-headed-startup-v1/probe.sh 2>&1 | tee "$out/run.log"
+      - name: Evidence hashes
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/td04startup"; mkdir -p "$out"
+          (cd "$out"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: td04-mobile-headed-startup
+          path: ${{ runner.temp }}/td04startup
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,38 @@
+name: Inverse active observability DOE v1
+on:
+  push:
+    branches: [rdte/inverse-active-observability-20261205]
+    paths:
+      - 'experiments/inverse-active-observability-v1/**'
+      - '.github/workflows/rdte-inverse-active-observability-v1.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'SemperSupra/oneirifact' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run conditional observability and active acquisition DOE
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p out-observability
+          python3 --version > out-observability/runtime.txt
+          python3 experiments/inverse-active-observability-v1/experiment.py out-observability 2>&1 | tee out-observability/run.log
+      - name: Final custody manifest
+        if: always()
+        run: |
+          mkdir -p out-observability
+          python3 experiments/inverse-active-observability-v1/manifest.py out-observability
+      - name: Preserve geometry, observations and negatives
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-active-observability-v1
+          path: out-observability/
+          retention-days: 7
+          if-no-files-found: warn

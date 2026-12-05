@@ -1,0 +1,39 @@
+name: Inverse region residual DOE v1
+on:
+  push:
+    branches: [rdte/inverse-region-residual-20261205]
+    paths:
+      - 'experiments/inverse-region-residual-v1/**'
+      - '.github/workflows/rdte-inverse-region-residual-v1.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'SemperSupra/oneirifact' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run equal-budget region residual correction DOE
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p out-region
+          python3 --version > out-region/runtime.txt
+          python3 -m py_compile experiments/inverse-region-residual-v1/*.py
+          python3 experiments/inverse-region-residual-v1/experiment.py out-region 2>&1 | tee out-region/run.log
+      - name: Final custody manifest
+        if: always()
+        run: |
+          mkdir -p out-region
+          python3 experiments/inverse-region-residual-v1/manifest.py out-region
+      - name: Preserve geometry, scores and negatives
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-region-residual-v1
+          path: out-region/
+          retention-days: 7
+          if-no-files-found: warn

@@ -29,7 +29,7 @@ def klass(v):
     return tuple(t[:3])
 def solidcanon(a,p):
     pts=[rot((x,y,z),a) for x in (p[1],p[2]) for y in (p[3],p[4]) for z in (p[5],p[6])]
-    return 2,d.make("solid",tuple(k for ax in range(3) for k in (min(v[ax] for v in pts),max(v[ax] for v in pts)))
+    return 2,d.make("solid",tuple(k for ax in range(3) for k in (min(v[ax] for v in pts),max(v[ax] for v in pts))))
 def library():
     rr=set()
     for a,b in itertools.product(AXES,BOXES):

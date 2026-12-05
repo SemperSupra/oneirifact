@@ -22,6 +22,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           mkdir -p out-complementary
           python3 --version > out-complementary/runtime.txt
+          python3 -m py_compile experiments/inverse-complementary-projection-v1/experiment.py experiments/inverse-complementary-projection-v1/donor.py
           python3 experiments/inverse-complementary-projection-v1/experiment.py out-complementary 2>&1 | tee out-complementary/run.log
       - name: Final custody manifest
         if: always()

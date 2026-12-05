@@ -1,0 +1,41 @@
+name: entity-decomp-audio-v1
+on:
+  push:
+    branches: ['rdte/entity-decomp-audio-v1']
+    paths: ['research/entity_decomp_audio_v1/**', '.github/workflows/rdte-entity-decomp-audio.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate independent original fixtures
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          sha256sum research/entity_decomp_audio_v1/* > evidence/source-fingerprints.txt
+          python3 --version > evidence/runtime.txt
+          python3 research/entity_decomp_audio_v1/experiment.py generate evidence
+      - name: Infer without oracle directory
+        run: |
+          set -euxo pipefail
+          mkdir -p blind
+          cp -a evidence/input blind/
+          python3 research/entity_decomp_audio_v1/experiment.py infer blind
+          mv blind/pred evidence/pred
+      - name: Score and retain adverse results
+        run: |
+          set -euxo pipefail
+          python3 research/entity_decomp_audio_v1/experiment.py score evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audio-decomposition-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,56 @@
+{
+  "schema": "craniofacial-paired-response-v1",
+  "mode": "tongue",
+  "blocks": [
+    "authored",
+    "trapezoidal"
+  ],
+  "levels": [
+    0,
+    0.025,
+    0.05,
+    0.075,
+    0.1
+  ],
+  "anchors": [
+    0,
+    0.05,
+    0.1
+  ],
+  "heldout": [
+    0.025,
+    0.075
+  ],
+  "ordered_trials": [
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0.075
+    ],
+    [
+      1,
+      0.025
+    ],
+    [
+      1,
+      0.1
+    ],
+    [
+      1,
+      0.05
+    ]
+  ],
+  "max_step_s": 0.000125,
+  "target": "GGP_L",
+  "release_s": 0.03,
+  "end_s": 0.04,
+  "sample_step_s": 0.01,
+  "source_pins": {
+    "core": "0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c",
+    "models": "e37be3f1b4831f347c055cbf7124b6bd57414f98"
+  },
+  "analysis": "fit endpoints linear and all three anchors quadratic, evaluate held-out factor levels; no pooling incomplete blocks"
+}

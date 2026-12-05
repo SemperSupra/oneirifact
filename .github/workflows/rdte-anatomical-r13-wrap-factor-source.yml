@@ -1,0 +1,84 @@
+name: Anatomical R13 wrap factorial and factored source bound
+on:
+  pull_request:
+    branches:
+      - rdte/anatomical-r12-event-donor-spatial
+    paths:
+      - '.github/workflows/rdte-anatomical-r13-wrap-factor-source.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [wrap-factor, factored-source]
+    name: anatomical-r13-${{ matrix.cell }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact source and isolated Python
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          mkdir -p evidence
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --only-binary=:all: numpy==2.2.6
+      - name: Actual Arm26 complete wrap factorial
+        if: matrix.cell == 'wrap-factor'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git hash-object experiments/rigvnext-r12/opensim_arm26.py)" = 388fd989d6db2e986f5fa77533d9790a67fa8e1a
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15878637600/zip > "$RUNNER_TEMP/r12.zip"
+          unset GH_TOKEN
+          echo "ee8a13f59a2e2efc697f73c14aab45ca3040d0310c50bacecf2e042448370b78  $RUNNER_TEMP/r12.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/arm26"
+          curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 15 --max-time 120 'https://raw.githubusercontent.com/opensim-org/opensim-models/d9b05d470b1a481c222372c85b75772faf8f7792/Models/Arm26/arm26.osim' -o "$RUNNER_TEMP/arm26/arm26.osim"
+          test "$(git hash-object "$RUNNER_TEMP/arm26/arm26.osim")" = 2ff458149668bb2f0de24572f80658f8dd9db1d9
+          wheel=opensim-4.6-2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+          curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 15 --max-time 120 "https://files.pythonhosted.org/packages/de/13/30b6ed7c67ae1a9952b53c2e3aea3c2427ab349082ff3db4d62406eb25c3/$wheel" -o "$RUNNER_TEMP/$wheel"
+          echo "6bb4983097323e60326f6f102ee9f385e470deba6cb3a666219bf27aacbefb6d  $RUNNER_TEMP/$wheel" | sha256sum -c -
+          "$RUNNER_TEMP/venv/bin/pip" install --no-deps "$RUNNER_TEMP/$wheel"
+          "$RUNNER_TEMP/venv/bin/pip" check
+          "$RUNNER_TEMP/venv/bin/python" experiments/rigvnext-r13/wrap_factor.py "$RUNNER_TEMP/arm26/arm26.osim" evidence "$RUNNER_TEMP/r12.zip"
+      - name: Actual donor factored source interpolation and bound
+        if: matrix.cell == 'factored-source'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git hash-object experiments/rigvnext-r10/adaptive.py)" = a994121d126847ab7d1f45b6497e4ddd45984815
+          test "$(git hash-object experiments/rigvnext-r9/source_density.py)" = d008442efdb7f2c50bdef9dd9f674ad4a237ec85
+          gh api repos/SemperSupra/oneirifact/actions/artifacts/15855558303/zip > "$RUNNER_TEMP/r7.zip"
+          unset GH_TOKEN
+          echo "4f4d6907ca453f31e692f28b8eefa6f6c969cebebe0fc259ac99d4355b9eac37  $RUNNER_TEMP/r7.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/source"
+          unzip -q "$RUNNER_TEMP/r7.zip" -d "$RUNNER_TEMP/source"
+          "$RUNNER_TEMP/venv/bin/pip" install --only-binary=:all: scipy==1.15.3
+          "$RUNNER_TEMP/venv/bin/python" experiments/rigvnext-r13/factored_source.py "$RUNNER_TEMP/source/evidence" evidence
+      - name: Bind available evidence
+        if: always()
+        run: |
+          if [ -d evidence ]; then find evidence -type f -print0 | sort -z | xargs -0 sha256sum > evidence-sha256.txt; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: anatomical-r13-${{ matrix.cell }}-evidence
+          path: |
+            evidence/
+            evidence-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7

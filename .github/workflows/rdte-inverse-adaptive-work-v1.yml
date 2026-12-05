@@ -1,0 +1,38 @@
+name: Inverse adaptive work DOE v1
+on:
+  push:
+    branches: [rdte/inverse-adaptive-work-20261205]
+    paths:
+      - 'experiments/inverse-adaptive-work-v1/**'
+      - '.github/workflows/rdte-inverse-adaptive-work-v1.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'SemperSupra/oneirifact' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run matched ray-work search DOE
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p out-adaptive
+          python3 --version > out-adaptive/runtime.txt
+          python3 experiments/inverse-adaptive-work-v1/experiment.py out-adaptive 2>&1 | tee out-adaptive/run.log
+      - name: Final custody manifest
+        if: always()
+        run: |
+          mkdir -p out-adaptive
+          python3 experiments/inverse-adaptive-work-v1/manifest.py out-adaptive
+      - name: Preserve geometry, scores and negatives
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-adaptive-work-v1
+          path: out-adaptive/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,38 @@
+name: Inverse complementary projection DOE v1
+on:
+  push:
+    branches: [rdte/inverse-complementary-projection-20261205]
+    paths:
+      - 'experiments/inverse-complementary-projection-v1/**'
+      - '.github/workflows/rdte-inverse-complementary-projection-v1.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'SemperSupra/oneirifact' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run complementary observation DOE
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p out-complementary
+          python3 --version > out-complementary/runtime.txt
+          python3 experiments/inverse-complementary-projection-v1/experiment.py out-complementary 2>&1 | tee out-complementary/run.log
+      - name: Final custody manifest
+        if: always()
+        run: |
+          mkdir -p out-complementary
+          python3 experiments/inverse-complementary-projection-v1/manifest.py out-complementary
+      - name: Preserve geometry, observations and negatives
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-complementary-projection-v1
+          path: out-complementary/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,43 @@
+name: entity-decomp-av-confounding-v1
+on:
+  push:
+    branches: ['rdte/entity-decomp-av-confounding-v1']
+    paths: ['research/entity_decomp_av_confounding_v1/**', '.github/workflows/rdte-entity-decomp-av-confounding.yml']
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Record exact source and retrieve frozen comparator
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          git fetch --depth=1 origin 2ab400d8fcb329268e10d130a0ba3b830e1dd1e5
+          git show 2ab400d8fcb329268e10d130a0ba3b830e1dd1e5:research/entity_decomp_av_assoc_v1/experiment.py > baseline.py
+          echo 'a2c7ecb137740076f18f18d63028086cf37093c038c274a4e9e05b92a19888b7  baseline.py' | sha256sum -c
+          sha256sum research/entity_decomp_av_confounding_v1/experiment.py baseline.py > evidence/source-fingerprints.txt
+          python3 --version > evidence/runtime.txt
+      - name: Generate original paired fixtures
+        run: python3 research/entity_decomp_av_confounding_v1/experiment.py generate evidence
+      - name: Infer without oracle directory
+        run: |
+          set -euxo pipefail
+          mkdir -p blind
+          cp -a evidence/input blind/
+          python3 research/entity_decomp_av_confounding_v1/experiment.py infer blind --baseline baseline.py
+          mv blind/pred evidence/pred
+      - name: Score and preserve counterfactual ambiguity
+        run: python3 research/entity_decomp_av_confounding_v1/experiment.py score evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: av-confounding-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn

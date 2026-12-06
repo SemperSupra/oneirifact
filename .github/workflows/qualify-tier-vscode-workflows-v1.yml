@@ -26,9 +26,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/td07"
+          sudo apt-get update -o Acquire::Retries=2
           apt-cache policy blender | tee "$RUNNER_TEMP/td07/apt-policy.txt"
-          version="$(apt-cache policy blender | awk '/Candidate:/ {print $2}')"
-          test -n "$version" && test "$version" != "(none)"
+          version="4.0.2+dfsg-1ubuntu8"
           sudo apt-get install -y --no-install-recommends "blender=$version"
           blender --version | tee "$RUNNER_TEMP/td07/blender-version.txt"
           sha256sum "$(readlink -f "$(command -v blender)")" | tee "$RUNNER_TEMP/td07/blender-binary.sha256"

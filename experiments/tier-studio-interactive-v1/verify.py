@@ -97,6 +97,37 @@ try:
     proc,log=spawn("reopen");d=wait(lambda v:v["source"]["revision"]==1)
     capture("reopened",d)
     verify("independent process exact reopen",src.read_bytes()==saved and sha(saved)==d["digest"] and d["source"]==decoded)
-    (out/"receipt.json").write_text(json.dumps({"scope":"ORIGINAL_NATIVE_X11_3D_FIXTURE_ONLY","checks":checks,"source_sha256":sha(saved),"actual_source":decoded,"observed_events":trace},indent=2))
+    # Exercise the native Commit action after a separate Go writer wins revision 2.
+    ox,oy,_,_=d["canvas"]
+    click((ox+424,oy+291))
+    d=wait(lambda v:v["selected"]=="right")
+    key("Right")
+    d=wait(lambda v:v["preview"] is not None)
+    verify("native preview armed before competing save",src.read_bytes()==saved and d["source"]==decoded)
+    proposed=call(op="preview",source=decoded,expected=1,digest=sha(saved),id="left",delta=-1)
+    verify("independent writer has a distinct Go proposal",proposed["ok"] and proposed["digest"]!=d["preview"]["digest"])
+    winning=call(op="commit",source=decoded,expected=1,digest=sha(saved),id="left",delta=-1,proposal=proposed["digest"])
+    verify("independent Go writer produced revision 2",winning["ok"] and winning["source"]["revision"]==2)
+    winning_bytes=json.dumps(winning["source"],separators=(",",":"),ensure_ascii=False).encode()
+    verify("independent source bytes match Go digest",sha(winning_bytes)==winning["digest"])
+    replacement=src.with_suffix(".competing")
+    replacement.write_bytes(winning_bytes)
+    os.replace(replacement,src)
+    click(d["commit"])
+    rejected=wait(lambda v:v["status"]=="saved source changed")
+    verify("native Commit rejects changed saved source",rejected["source"]==decoded and not any(e==["commit",2] for e in rejected["events"]))
+    verify("rejected native Commit preserves exact competing bytes",src.read_bytes()==winning_bytes)
+    capture("source-conflict",rejected)
+    stop(proc,log);proc=log=None
+    proc,log=spawn("winner-reopen")
+    reopened=wait(lambda v:v["source"]["revision"]==2)
+    verify("fresh native process reopens exact winning revision",src.read_bytes()==winning_bytes and reopened["digest"]==winning["digest"] and reopened["source"]==winning["source"])
+    capture("winner-reopened",reopened)
+    (out/"receipt.json").write_text(json.dumps({
+        "scope":"ORIGINAL_NATIVE_X11_3D_FIXTURE_ONLY","checks":checks,"source_sha256":sha(saved),
+        "actual_source":decoded,"observed_events":trace,
+        "contention":{"rejection":rejected["status"],"stale_revision":rejected["source"]["revision"],
+                      "winner_source":reopened["source"],"winner_sha256":reopened["digest"]},
+    },indent=2))
 finally:
     if proc is not None: stop(proc,log)

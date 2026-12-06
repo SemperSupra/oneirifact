@@ -25,7 +25,7 @@ cam=bpy.context.object; aim(cam,(0,0,0.65))
 s=bpy.context.scene; s.camera=cam
 bpy.ops.object.light_add(type="AREA",location=(0,-3,5))
 light=bpy.context.object; light.data.energy=900; light.data.shape="DISK"; light.data.size=4; aim(light,(0,0,0))
-s.render.engine="CYCLES"; s.cycles.device="CPU"; s.cycles.samples=8; s.cycles.seed=42
+s.render.engine="CYCLES"; s.cycles.device="CPU"; s.cycles.samples=8; s.cycles.seed=42; s.cycles.use_denoising=False
 s.render.threads_mode="FIXED"; s.render.threads=2
 s.render.resolution_x=320; s.render.resolution_y=180; s.render.resolution_percentage=100
 s.render.image_settings.file_format="PNG"; s.render.filepath=str(out/"render.png")
@@ -33,6 +33,6 @@ bpy.ops.render.render(write_still=True)
 image=bpy.data.images.load(str(out/"render.png"),check_existing=False)
 pixels=list(image.pixels); luma=[sum(pixels[i:i+3])/3 for i in range(0,len(pixels),4)]
 if tuple(image.size)!=(320,180) or not all(math.isfinite(x) for x in luma) or max(luma)-min(luma)<0.05: raise RuntimeError("invalid or uniform rendered output")
-receipt={"scope":"original fixed software qualification only","source_sha":os.environ["TD07_SHA"],"run_id":os.environ.get("GITHUB_RUN_ID"),"run_attempt":os.environ.get("GITHUB_RUN_ATTEMPT"),"blender":bpy.app.version_string,"engine":s.render.engine,"device":s.cycles.device,"samples":s.cycles.samples,"threads":s.render.threads,"width":320,"height":180,"render_sha256":sha(out/"render.png"),"scene_sha256":sha(pathlib.Path(__file__)),"luma_min":min(luma),"luma_max":max(luma),"source_write":False}
+receipt={"scope":"original fixed software qualification only","source_sha":os.environ["TD07_SHA"],"run_id":os.environ.get("GITHUB_RUN_ID"),"run_attempt":os.environ.get("GITHUB_RUN_ATTEMPT"),"blender":bpy.app.version_string,"engine":s.render.engine,"device":s.cycles.device,"samples":s.cycles.samples,"denoising":s.cycles.use_denoising,"threads":s.render.threads,"width":320,"height":180,"render_sha256":sha(out/"render.png"),"scene_sha256":sha(pathlib.Path(__file__)),"luma_min":min(luma),"luma_max":max(luma),"source_write":False}
 (out/"receipt.json").write_text(json.dumps(receipt,sort_keys=True,indent=2)+"\n")
 print("ACTUAL_RENDER_RECEIPT",json.dumps(receipt,sort_keys=True))

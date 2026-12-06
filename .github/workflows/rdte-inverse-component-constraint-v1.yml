@@ -1,0 +1,39 @@
+name: Inverse component constraint DOE v1
+on:
+  push:
+    branches: [rdte/inverse-component-constraint-20261206]
+    paths:
+      - 'experiments/inverse-component-constraint-v1/**'
+      - '.github/workflows/rdte-inverse-component-constraint-v1.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'SemperSupra/oneirifact' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run bounded component enumeration DOE
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p out-component
+          python3 --version > out-component/runtime.txt
+          python3 -m py_compile experiments/inverse-component-constraint-v1/*.py
+          python3 experiments/inverse-component-constraint-v1/experiment.py out-component 2>&1 | tee out-component/run.log
+      - name: Final custody manifest
+        if: always()
+        run: |
+          mkdir -p out-component
+          python3 experiments/inverse-component-constraint-v1/manifest.py out-component
+      - name: Preserve geometry, constraints and negatives
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: inverse-component-constraint-v1
+          path: out-component/
+          retention-days: 7
+          if-no-files-found: warn

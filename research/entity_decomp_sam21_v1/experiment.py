@@ -62,6 +62,8 @@ def infer(root,modeldir,baseline):
         session=proc.init_video_session(video=frames,inference_device='cpu',dtype=torch.float32)
         proc.add_inputs_to_inference_session(inference_session=session,frame_idx=0,obj_ids=[1,2],input_points=[[[points[0]],[points[1]]]],input_labels=[[[1],[1]]])
         with torch.inference_mode():
+            # Initialize the prompted first-frame memory before propagation (Transformers 4.57.1 contract).
+            model(inference_session=session,frame_idx=0)
             for out in model.propagate_in_video_iterator(session):
                 masks=proc.post_process_masks([out.pred_masks],original_sizes=[[H,W]],binarize=False)[0].detach().cpu().numpy().reshape(2,H,W)
                 assert np.isfinite(masks).all()

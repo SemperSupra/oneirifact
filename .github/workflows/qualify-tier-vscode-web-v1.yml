@@ -37,6 +37,7 @@ jobs:
           mkdir -p "$out/unpacked"
           unzip -q "$out/oneirifact-fixture.vsix" -d "$out/unpacked"
           (cd "$out/unpacked/extension"; sha256sum -c "$out/package-files.sha256")
+          diff -u <(cd "$out/extension"; find . -type f | sort) <(cd "$out/unpacked/extension"; find . -type f | sort)
           test -f "$out/unpacked/extension/editor/editor.wasm"
           test -f "$out/unpacked/extension/workflow-catalog/qualify-tier-vscode-workflows-v1.yml"
           (cd "$out"; sha256sum oneirifact-fixture.vsix > vsix.sha256)

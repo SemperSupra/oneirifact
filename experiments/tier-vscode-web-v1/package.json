@@ -1,0 +1,41 @@
+{
+  "name": "oneirifact-web-fixture",
+  "displayName": "Oneirifact Web Fixture",
+  "publisher": "semper-supra-rdte",
+  "version": "0.0.1",
+  "description": "Original public-safe Oneirifact WASM custom editor qualification fixture",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "browser": "./extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onCustomEditor:oneirifact.fixture"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": true,
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SemperSupra/oneirifact.git"
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "oneirifact.fixture",
+        "displayName": "Oneirifact Fixture Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.oi-fixture"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
+  }
+}

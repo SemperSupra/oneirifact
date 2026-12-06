@@ -1,0 +1,61 @@
+name: TD07 bounded CPU Cycles regression
+on:
+  push:
+    branches: [qa/td07-workflow-qualification-20261206]
+    paths:
+      - 'experiments/tier-vscode-workflows-v1/**'
+      - '.github/workflows/qualify-tier-vscode-workflows-v1.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate admission and exact checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node --test experiments/tier-vscode-workflows-v1/provider.test.mjs
+      - name: Resolve and record bounded Blender toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/td07"
+          sudo apt-get update -o Acquire::Retries=2
+          apt-cache policy blender | tee "$RUNNER_TEMP/td07/apt-policy.txt"
+          version="4.0.2+dfsg-1ubuntu8"
+          sudo apt-get install -y --no-install-recommends "blender=$version"
+          blender --version | tee "$RUNNER_TEMP/td07/blender-version.txt"
+          sha256sum "$(readlink -f "$(command -v blender)")" | tee "$RUNNER_TEMP/td07/blender-binary.sha256"
+          dpkg-query -W blender > "$RUNNER_TEMP/td07/blender-package.txt"
+      - name: Actual CPU ray tracing of fixed synthetic regression scene
+        shell: bash
+        env:
+          OMP_NUM_THREADS: "2"
+        run: |
+          set -euo pipefail
+          export TD07_OUT="$RUNNER_TEMP/td07"
+          export TD07_SHA="$GITHUB_SHA"
+          sha256sum experiments/tier-vscode-workflows-v1/scene.py experiments/tier-vscode-workflows-v1/provider.mjs experiments/tier-vscode-workflows-v1/provider.test.mjs .github/workflows/qualify-tier-vscode-workflows-v1.yml > "$TD07_OUT/source.sha256"
+          timeout 90s blender -b --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python experiments/tier-vscode-workflows-v1/scene.py 2>&1 | tee "$TD07_OUT/render.log"
+          python3 experiments/tier-vscode-workflows-v1/verify.py
+      - name: Hash output evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/td07"
+          cd "$RUNNER_TEMP/td07"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: td07-cycles-regression-evidence
+          path: ${{ runner.temp }}/td07
+          if-no-files-found: error
+          retention-days: 7

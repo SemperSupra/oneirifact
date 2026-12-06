@@ -1,0 +1,114 @@
+name: TD07 packaged VSIX web-host qualification
+on:
+  push:
+    branches: [qa/td07-vsix-web-host-20261206]
+    paths:
+      - 'experiments/tier-vscode-web-v1/**'
+      - '.github/workflows/qualify-tier-vscode-web-v1.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Build exact fixture and VSIX
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          out="$RUNNER_TEMP/td07-package"
+          mkdir -p "$out/tools"
+          printf '%s\n' '{"private":true,"dependencies":{"@vscode/vsce":"4.1.1","@vscode/test-web":"0.0.81","playwright":"1.65.2"}}' > "$out/tools/package.json"
+          (cd "$out/tools"; npm install --no-audit --no-fund)
+          bash experiments/tier-vscode-web-v1/build.sh "$out"
+          (cd "$out/extension"; "$out/tools/node_modules/.bin/vsce" package --no-dependencies --skip-license --out "$out/oneirifact-fixture.vsix")
+          mkdir -p "$out/unpacked"
+          unzip -q "$out/oneirifact-fixture.vsix" -d "$out/unpacked"
+          (cd "$out/unpacked/extension"; sha256sum -c "$out/package-files.sha256")
+          test -f "$out/unpacked/extension/editor/editor.wasm"
+          test -f "$out/unpacked/extension/workflow-catalog/qualify-tier-vscode-workflows-v1.yml"
+          (cd "$out"; sha256sum oneirifact-fixture.vsix > vsix.sha256)
+          printf '%s\n' "$GITHUB_SHA" > "$out/source.txt"
+          git ls-files -s experiments/tier-vscode-web-v1 experiments/tier-interactive-web-v1 > "$out/source-blobs.txt"
+          cp "$out/tools/package.json" "$out/tools/package-lock.json" "$out/"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: td07-vsix-exact-package
+          path: |
+            ${{ runner.temp }}/td07-package/oneirifact-fixture.vsix
+            ${{ runner.temp }}/td07-package/vsix.sha256
+            ${{ runner.temp }}/td07-package/package-files.sha256
+            ${{ runner.temp }}/td07-package/package.json
+            ${{ runner.temp }}/td07-package/package-lock.json
+            ${{ runner.temp }}/td07-package/source*.txt
+          if-no-files-found: error
+          retention-days: 7
+  browser:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: td07-vsix-exact-package
+          path: ${{ runner.temp }}/td07-input
+      - name: Actual VS Code web host and visual evidence
+        shell: bash
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/td07-input"
+          export EVIDENCE="$RUNNER_TEMP/td07-evidence"
+          mkdir -p "$EVIDENCE" "$input/unpacked" "$input/workspace"
+          cd "$input"
+          test "$(cat source.txt)" = "$GITHUB_SHA"
+          sha256sum -c vsix.sha256 | tee "$EVIDENCE/package-check.txt"
+          unzip -q oneirifact-fixture.vsix -d unpacked
+          (cd unpacked/extension; sha256sum -c "$input/package-files.sha256") | tee "$EVIDENCE/files-check.txt"
+          printf '%s' '{"revision":0,"x":20}' > workspace/demo.oi-fixture
+          npm ci --no-audit --no-fund
+          ./node_modules/.bin/playwright install --with-deps "$BROWSER"
+          cp "$GITHUB_WORKSPACE/experiments/tier-vscode-web-v1/web-test.cjs" .
+          ./node_modules/.bin/vscode-test-web --browser=none --quality=stable --host=localhost --port=3000 --extensionDevelopmentPath="$input/unpacked/extension" "$input/workspace" > "$EVIDENCE/host.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do if curl -fsS http://localhost:3000/ > /dev/null; then break; fi; kill -0 "$server"; sleep 1; done
+          curl -fsS http://localhost:3000/ > /dev/null
+          node web-test.cjs 2>&1 | tee "$EVIDENCE/test.log"
+      - name: Record evidence manifest
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/td07-evidence"
+          cd "$RUNNER_TEMP/td07-evidence"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: td07-vsix-${{ matrix.browser }}-evidence
+          path: ${{ runner.temp }}/td07-evidence
+          retention-days: 7
+          if-no-files-found: error

@@ -1,0 +1,91 @@
+{
+  "schema": "oneirifact.r271-contact-review/v1",
+  "source": "https://github.com/SemperSupra/oneirifact/actions/runs/46260075869",
+  "display": "Actual full-weight source pose sampling; geometry diagnostics only",
+  "source_inspector_sha256": "07e2ad4ebcd43aa93918a5d7ee2ecebbc4b7e4cdc265842e1c5c3ec25293d25c",
+  "counts": {
+    "source_clips": 5,
+    "sampled_poses": 37,
+    "defective_poses": 37,
+    "incomplete_poses": 0
+  },
+  "studies": [
+    {
+      "family": "wrist",
+      "name": "Push-up, source palms",
+      "package_id": "r255-push-up-v2",
+      "clip": "push_up",
+      "source_sha256": "169c689ecd0ba5ea9f03a59bf32373a1242095a689921fb77423f0eb2ef50ad2",
+      "samples": 9,
+      "defective": 9,
+      "peak": 142,
+      "self": 142,
+      "between": 0,
+      "at_phase": 0,
+      "at_s": 0
+    },
+    {
+      "family": "partner",
+      "name": "Judo partner throw",
+      "package_id": "r255-judo-partner-throw-v2",
+      "clip": "judo_partner_throw",
+      "source_sha256": "2a791573c039ae522d61617cc9af3cab582812784cf5f9444a812d3887696853",
+      "samples": 5,
+      "defective": 5,
+      "peak": 3199,
+      "self": 937,
+      "between": 2262,
+      "at_phase": 0.5,
+      "at_s": 2.5
+    },
+    {
+      "family": "partner",
+      "name": "Wrestling partner takedown",
+      "package_id": "r255-wrestling-partner-takedown-v2",
+      "clip": "wrestling_partner_takedown",
+      "source_sha256": "2731b75038df0ce843c986e4ee08a00e2fde996675cedc6e3b8891ee0586cafb",
+      "samples": 9,
+      "defective": 9,
+      "peak": 3896,
+      "self": 1813,
+      "between": 2083,
+      "at_phase": 0.375,
+      "at_s": 1.875
+    },
+    {
+      "family": "aquatic",
+      "name": "Swimming front crawl, female source",
+      "package_id": "r246-female185flat",
+      "clip": "swimming_front_crawl",
+      "source_sha256": "165ef5c17e2d14a8cf0264a2f5696313909cbf17504dff4719dc002359f065dd",
+      "samples": 5,
+      "defective": 5,
+      "peak": 178,
+      "self": 178,
+      "between": 0,
+      "at_phase": 0.5,
+      "at_s": 2.4
+    },
+    {
+      "family": "aquatic",
+      "name": "Swimming front crawl, male source",
+      "package_id": "r246-male155flat",
+      "clip": "swimming_front_crawl",
+      "source_sha256": "c0353f9f7db96ffc2b1f688572aa16260fd76efd529cb36aa073516cf4c3fb3f",
+      "samples": 9,
+      "defective": 9,
+      "peak": 233,
+      "self": 233,
+      "between": 0,
+      "at_phase": 0.625,
+      "at_s": 3
+    }
+  ],
+  "limits": [
+    "A strict triangle-pair crossing count is not a number of distinct human collisions or a physical penetration depth.",
+    "Sparse samples do not establish continuous collision-free motion.",
+    "Models have no validated muscle force, joint torque, skin/fat dynamics, organ mechanics, water interactions or medical accuracy.",
+    "The authored Activity Lab and these source recordings are different clips; the same model or pose may not reproduce the same defect.",
+    "Source GLB versions and numerical diagnostic results are preserved; original failures must remain visible."
+  ]
+}

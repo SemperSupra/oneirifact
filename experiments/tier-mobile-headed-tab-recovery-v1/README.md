@@ -1,0 +1,1 @@
+Original public-only diagnostic. Three alternating paired headed Chromium controls and combined readiness interventions (foreground, two RAFs, screenshot). Require actual trusted hidden/visible events, new document and trusted fresh touch after reload. Synthetic freeze is explicitly not tested or waived. No private source, product acceptance or deployment.

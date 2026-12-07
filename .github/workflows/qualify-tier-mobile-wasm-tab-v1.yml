@@ -1,0 +1,56 @@
+name: Original Go/WASM headed tab roundtrip
+on:
+  push:
+    branches: ['main', 'qa/td04-wasm-tab-adoption-20261207']
+    paths:
+      - 'experiments/tier-mobile-wasm-tab-v1/**'
+      - 'experiments/tier-interactive-web-v1/**'
+      - '.github/workflows/qualify-tier-mobile-wasm-tab-v1.yml'
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Actual headed tab transition and touch observations
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/td04headedtab"; mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export FIXTURE_SITE="$RUNNER_TEMP/fixture"
+          mkdir -p "$FIXTURE_SITE"
+          fixture=experiments/tier-interactive-web-v1
+          cp "$fixture/index.html" "$FIXTURE_SITE/"
+          GOOS=js GOARCH=wasm GOPROXY=off go build -trimpath -o "$FIXTURE_SITE/editor.wasm" "$fixture/model.go" "$fixture/main_js.go"
+          cp "$(go env GOROOT)/misc/wasm/wasm_exec.js" "$FIXTURE_SITE/"
+          sha256sum "$fixture/index.html" "$fixture/model.go" "$fixture/main_js.go" "$FIXTURE_SITE/editor.wasm" "$FIXTURE_SITE/wasm_exec.js" > "$out/fixture.sha256"
+          export CHROME="$(command -v google-chrome)"
+          { git rev-parse HEAD; node --version; "$CHROME" --version; sha256sum experiments/tier-mobile-wasm-tab-v1/verify.mjs experiments/tier-mobile-wasm-tab-v1/probe.sh; } > "$out/source.txt"
+          node --check experiments/tier-mobile-wasm-tab-v1/verify.mjs
+          bash -n experiments/tier-mobile-wasm-tab-v1/probe.sh
+          EVIDENCE="$out" bash experiments/tier-mobile-wasm-tab-v1/probe.sh 2>&1 | tee "$out/run.log"
+      - name: Evidence hashes
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/td04headedtab"; mkdir -p "$out"
+          (cd "$out"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: td04-wasm-tab-roundtrip
+          path: ${{ runner.temp }}/td04headedtab
+          retention-days: 14
+          if-no-files-found: error

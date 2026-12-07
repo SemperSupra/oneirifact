@@ -1,9 +1,10 @@
 name: Qualify original local subprocess provider
 on:
   push:
-    branches: ['qa/td06-local-provider-20261204']
+    branches: ['main', 'qa/td06-local-provider-20261204', 'qa/td06-provider-replacement-adoption-20261207']
     paths:
       - 'experiments/tier-compute-provider-v1/**'
+      - 'experiments/tier-matrix/**'
       - '.github/workflows/qualify-tier-compute-provider-v1.yml'
 permissions:
   contents: read
@@ -32,10 +33,13 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/td06"; mkdir -p "$out"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          { git rev-parse HEAD; go version; sha256sum go.mod provider_test.go cmd/worker/main.go ../tier-matrix/{go.mod,local_jobs.go,policy.go,portable.go}; } > "$out/source.txt"
+          { git rev-parse HEAD; go version; sha256sum go.mod provider_test.go replacement_test.go cmd/worker/main.go ../tier-matrix/{go.mod,local_jobs.go,policy.go,portable.go}; } > "$out/source.txt"
           go build -trimpath -o "$RUNNER_TEMP/td06-worker" ./cmd/worker
-          sha256sum "$RUNNER_TEMP/td06-worker" > "$out/worker.txt"
-          export TD06_WORKER="$RUNNER_TEMP/td06-worker" TD06_WORKER_SHA256="$(cut -d' ' -f1 "$out/worker.txt")"
+          go build -trimpath -ldflags=-buildid=td06-replacement -o "$RUNNER_TEMP/td06-replacement" ./cmd/worker
+          sha256sum "$RUNNER_TEMP/td06-worker" "$RUNNER_TEMP/td06-replacement" > "$out/worker.txt"
+          export TD06_REPLACEMENT="$RUNNER_TEMP/td06-replacement"
+          export TD06_REPLACEMENT_SHA256="$(sha256sum "$TD06_REPLACEMENT" | cut -d' ' -f1)"
+          export TD06_WORKER="$RUNNER_TEMP/td06-worker" TD06_WORKER_SHA256="$(head -n 1 "$out/worker.txt" | cut -d' ' -f1)"
           go vet ./... 2>&1 | tee "$out/vet.log"
           go test -race -v -count=1 ./... 2>&1 | tee "$out/runtime.log"
       - name: Evidence hashes

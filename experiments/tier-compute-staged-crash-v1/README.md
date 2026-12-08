@@ -1,0 +1,1 @@
+Original public-safe single-writer fixture. Actual child process kill after fsynced intent, object, snapshot and intent cleanup; existing and new object controls; read-only classification and fail-closed negatives. No deletion of objects, automatic repair, concurrency, power-loss, production journal or private product claim. No network or external inputs; standard library only.

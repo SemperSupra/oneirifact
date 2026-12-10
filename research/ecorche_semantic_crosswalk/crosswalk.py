@@ -39,7 +39,6 @@ def donor_rows(rows):
         require(n not in seen, "duplicate donor occurrence name")
         seen.add(n)
         require(r.get("side") in {"left","right","midline"}, "invalid donor side")
-        require(sides(n)==({r["side"]} if r["side"]!="midline" else set()), "donor name/side mismatch")
         require(r.get("source") in {"BodyParts3D","Z-Anatomy"}, "invalid source")
         require(r.get("layer") in {"skeleton","deep muscles","superficial muscles"}, "invalid donor layer")
         require("fma" not in r or (isinstance(r["fma"],str) and re.fullmatch(r"FMA[0-9]+",r["fma"])), "invalid concept")
@@ -80,7 +79,8 @@ def screen(donor, atlas, arm):
         wanted={r["side"]} if r["side"]!="midline" else set()
         side_ok={i for i in raw if set().union(*(sides(n) for n in atlas[i]["names"]))==wanted}
         good={i for i in side_ok if atlas[i]["category"] in allowed(r)}
-        if not r.get("fma"): status="HOLD_UNTAGGED"
+        if sides(r["name"])!=wanted: status="HOLD_DONOR_SIDE_CONFLICT"
+        elif not r.get("fma"): status="HOLD_UNTAGGED"
         elif fma[r["fma"]]>1: status="HOLD_MULTIPART_CONCEPT"
         elif not raw: status="NO_LEXICAL_CANDIDATE"
         elif not side_ok: status="HOLD_SIDE"
@@ -117,12 +117,13 @@ def self_test():
     one([d("Left femur")],{"a":a(["femur left"])},["NO_LEXICAL_CANDIDATE"])
     one([d("Left femur")],{"a":a(["femur left"])},[U],"token_order")
     one([d("Left femur"),d("Left thigh bone","FMA2")],{"a":a(["left femur","left thigh bone"])},["HOLD_TARGET_REUSE"]*2)
+    one([d("Right femur")],{"a":a(["right femur"])},["HOLD_DONOR_SIDE_CONFLICT"])
     neg=0
-    for ds in ([d("Right femur")],[d("Left femur"),d("Left femur","FMA2")],[d("Left femur","invalid")]):
+    for ds in ([d("Left femur",side="invalid")],[d("Left femur"),d("Left femur","FMA2")],[d("Left femur","invalid")]):
         try:donor_rows(ds)
         except ValueError:neg+=1
     require(neg==3,"negative admission regression")
-    print("13 synthetic controls PASS")
+    print("14 synthetic controls PASS")
 
 def main(out):
     self_test()

@@ -1,0 +1,10 @@
+{
+  "schema": "oneirifact.blender-finite-batch/v1",
+  "source_base": "e4692bc44eefa5e165c3526f4a73702bc6ee49d5",
+  "max_seconds": 1200,
+  "trials": [
+    {"id": "warm-a", "group": "support-events", "mode": "warm", "max_seconds": 360},
+    {"id": "cold-b", "group": "support-events", "mode": "cold", "max_seconds": 480},
+    {"id": "warm-c", "group": "support-events", "mode": "warm", "max_seconds": 360}
+  ]
+}

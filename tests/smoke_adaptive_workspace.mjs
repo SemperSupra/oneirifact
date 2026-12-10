@@ -1,6 +1,7 @@
 // Actual Chromium/SwiftShader responsive and keyboard smoke; no native device claims.
 import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir,mkdtemp,rm} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
@@ -11,12 +12,13 @@ await mkdir(out,{recursive:true});
 const waitMs=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],checks=[];
 const report={schema:'oneirifact.r263-adaptive-layout-browser/v1',source_sha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),status:'RUNNING',checks,limitations:['A SwiftShader browser test is not physical iOS/Android hardware.','No native desktop/CLI/MCP implementation is inferred from layout validation.']};
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.svg':'image/svg+xml','.png':'image/png','.mp4':'video/mp4'};
+const trackedAssets=new Set(),delivery=[];
 const server=createServer(async(req,res)=>{try{
  const pathname=new URL(req.url,'http://127.0.0.1').pathname;if(pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}
  assert(pathname.startsWith('/oneirifact/'));
  let rel=pathname.slice('/oneirifact/'.length);if(!rel||rel.endsWith('/'))rel+='index.html';
  const target=resolve(root,rel);assert(target.startsWith(root+'/'));
- const bytes=await readFile(target);res.writeHead(200,{'Content-Type':mime[extname(target)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);
+ const bytes=await readFile(target);if(trackedAssets.has(pathname))delivery.push({path:pathname,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});res.writeHead(200,{'Content-Type':mime[extname(target)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);
 }catch(error){errors.push({url:req.url,error:error.message});res.writeHead(404);res.end();}});
 let browser,ws,profile,stderr='';
 try{
@@ -99,6 +101,48 @@ try{
    checks.at(-1).gpu=gpu;await shot(name+'-fullweight');
   }
  }
+
+ // R12: actual pointer input, not HTMLElement.click() or a direct runtime setter.
+ // Trace the ordinary action across hit testing, trusted event, runtime, DOM,
+ // URL, server-observed bytes and captured pixels. This is browser-local,
+ // not evidence of shared canonical edit/CAS or native app parity.
+ report.pointer_causal=[];
+ for(const [width,height] of [[390,844],[1050,900],[1366,768],[1440,900],[1499,900],[1500,900]]){
+  for(const packageId of ['r245-female185flat','r245-female155flat']){
+   const name='r12-'+width+'x'+height+'-'+packageId;
+   await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+   await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/oneirifact/motion/?package='+packageId+'&clip=walking'});
+   await until("window.motionStudio?.state?.clip?.id==='walking' && document.getElementById('poster').naturalWidth>0");
+   const before=await value("(()=>{const s=motionStudio.state,p=s.selected,c=p.clips.find(x=>x.id==='walking_brush'),a=c?.poster||p.assets.poster;return {package:p.id,model:p.assets.model.sha256,clip:s.clip.id,initialPoster:document.getElementById('poster').currentSrc,expectedPoster:c?new URL(a.path,p.baseURL).href:null,expectedSha:a?.sha256||null}})()");
+   assert.equal(before.package,packageId);assert(before.expectedPoster,'fixture clip absent');
+   const path=new URL(before.expectedPoster).pathname;
+   trackedAssets.clear();trackedAssets.add(path);delivery.length=0;
+   await value("(()=>{oneirifactWorkspace.setPanels('all');oneirifactWorkspace.activatePane('anatomy');const b=document.querySelector('[data-clip=\"walking_brush\"]');b.scrollIntoView({block:'center',inline:'center',behavior:'instant'});window.r12Pointer=null;document.addEventListener('pointerdown',e=>{window.r12Pointer={trusted:e.isTrusted,clip:e.target.closest('button[data-clip]')?.dataset.clip||null}}, {once:true,capture:true});return true})()");
+   await waitMs(150);
+   const target=await value("(()=>{const b=document.querySelector('[data-clip=\"walking_brush\"]'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y),t=document.getElementById('tool-column').getBoundingClientRect(),c=document.getElementById('clip-panel').getBoundingClientRect();return {x,y,hit:h?.closest('button[data-clip]')?.dataset.clip||null,hitClass:h?.className?.toString()||null,inspectorBottom:t.bottom,pickerTop:c.top,scrollWidth:document.documentElement.scrollWidth}})()");
+   const row={name,width,height,before,target,status:'RUNNING'};report.pointer_causal.push(row);
+   await shot(name+'-before');
+   await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:target.x,y:target.y});
+   await call('Input.dispatchMouseEvent',{type:'mousePressed',x:target.x,y:target.y,button:'left',buttons:1,clickCount:1});
+   await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:target.x,y:target.y,button:'left',buttons:0,clickCount:1});
+   await waitMs(150);
+   try{await until("motionStudio.state.clip.id==='walking_brush' && document.getElementById('poster').complete && document.getElementById('poster').naturalWidth>0")}catch(error){row.waitError=String(error)}
+   row.after=await value("(()=>{const s=motionStudio.state,u=new URLSearchParams(location.search),img=document.getElementById('poster'),b=document.querySelector('#clip-list button[aria-pressed=true]');return {package:s.selected.id,model:s.selected.assets.model.sha256,clip:s.clip.id,urlPackage:u.get('package'),urlClip:u.get('clip'),pressed:b?.dataset.clip||null,event:window.r12Pointer,poster:img.currentSrc,loaded:img.complete&&img.naturalWidth>0,title:document.getElementById('clip-title').textContent,expectedTitle:s.clip.title}})()");
+   row.delivery=[...delivery];trackedAssets.clear();
+   await shot(name+'-after');
+   row.status='OBSERVED';
+   assert.equal(target.hit,'walking_brush',name+' pointer intercepted');
+   assert.equal(row.after.event?.trusted,true,name+' requires trusted pointer');
+   assert.equal(row.after.event?.clip,'walking_brush',name+' actual event target');
+   assert.equal(row.after.clip,'walking_brush');assert.equal(row.after.urlClip,'walking_brush');assert.equal(row.after.pressed,'walking_brush');
+   assert.equal(row.after.package,before.package);assert.equal(row.after.urlPackage,before.package);assert.equal(row.after.model,before.model);
+   assert.equal(row.after.title,row.after.expectedTitle);
+   assert.equal(row.after.poster,before.expectedPoster);assert(row.after.loaded);
+   if(before.initialPoster!==before.expectedPoster){assert(row.delivery.length>0,name+' expected image response not observed');if(before.expectedSha)assert(row.delivery.some(d=>d.sha256===before.expectedSha),name+' image bytes mismatch');}
+   row.status='PASS_SCOPED_BROWSER_ACTION_CHAIN';
+  }
+ }
+
  assert.deepEqual(runtime,[]);assert.deepEqual(errors,[]);
  report.status='PASS_ACTUAL_ADAPTIVE_LAYOUT';console.log('R263_ADAPTIVE_BROWSER_PASS',checks.map(c=>c.name+':'+c.mode).join(','));
 }catch(error){report.status='FAIL';report.error=error.stack||String(error);report.stderr=stderr;throw error;

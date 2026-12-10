@@ -58,12 +58,17 @@ export async function createLifeStageHumanDesign(input,options={}, {basis,lifeBa
 }
 
 export async function decodeParametricBasis(files){
-  const buffers={};
-  for(const name of ['basis.bin','faces.bin','rig.json']){
+  const buffers={},names=['basis.bin','faces.bin','rig.json'];
+  // Own the complete input snapshot before asynchronous verification.
+  for(const name of names){
     require(files[name]!==undefined,'MISSING_BASIS_ASSET',name);
     const raw=bytesOf(files[name]);const pin=PARAMETRIC_ASSETS[name];
-    require(raw.byteLength===pin.bytes&&await digest(raw)===pin.sha256,'BASIS_IDENTITY_MISMATCH','The '+name+' asset does not match the admitted R237 source.');
+    require(raw.byteLength===pin.bytes,'BASIS_IDENTITY_MISMATCH','The '+name+' asset does not match the admitted R237 source.');
     buffers[name]=raw.slice().buffer;
+  }
+  for(const name of names){
+    const pin=PARAMETRIC_ASSETS[name];
+    require(await digest(buffers[name])===pin.sha256,'BASIS_IDENTITY_MISMATCH','The '+name+' asset does not match the admitted R237 source.');
   }
   const rig=JSON.parse(new TextDecoder().decode(buffers['rig.json']));
   require(rig.schema==='oneirifact.shared-browser-basis/v1'&&rig.vertex_count===19158&&rig.visible===13380&&rig.bones.length===163&&rig.weights.length===13380,'BASIS_SCHEMA');
@@ -149,7 +154,7 @@ function topologyAndWeights(model,skinIndex,source){
   let maxWeightError=0,positive=0,maximumInfluences=0;
   const rigOrder=new Map(rigNodes.map((node,i)=>[node,i]));
   for(let i=0;i<mesh.count;i++){
-    const observed=new Map();for(let s=0;s<mesh.weightSets;s++)for(let k=0;k<4;k++){const w=mesh.weights[s][i*4+k];if(w>0){const j=rigOrder.get(skin.joints[mesh.joints[s][i*4+k]]);observed.set(j,(observed.get(j)||0)+w);positive++;}}
+    const observed=new Map();for(let s=0;s<mesh.weightSets;s++)for(let k=0;k<4;k++){const w=mesh.weights[s][i*4+k],index=mesh.joints[s][i*4+k];require(Number.isFinite(w)&&w>=0&&Number.isInteger(index)&&index>=0&&index<skin.joints.length,'INVALID_SKIN_INFLUENCE');if(w>0){const j=rigOrder.get(skin.joints[index]);observed.set(j,(observed.get(j)||0)+w);positive++;}}
     maximumInfluences=Math.max(maximumInfluences,observed.size);require(observed.size===rig.weights[i].length,'WEIGHT_IDENTITY_MISMATCH');
     for(const [j,w] of rig.weights[i]){require(observed.has(j),'WEIGHT_IDENTITY_MISMATCH');maxWeightError=Math.max(maxWeightError,Math.abs(observed.get(j)-w));}
   }

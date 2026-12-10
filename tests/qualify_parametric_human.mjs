@@ -90,6 +90,43 @@ await rejects('empty actor designs',()=>api.retargetMotionActors(paired.original
 
 function mutateAccessor(original,index,element,delta){const raw=original.buffer.slice(0),a=original.doc.accessors[index],v=original.doc.bufferViews[a.bufferView],width={SCALAR:1,VEC3:3,VEC4:4}[a.type],component=a.componentType,bytes={5123:2,5125:4,5126:4}[component],at=original.bin+(v.byteOffset||0)+(a.byteOffset||0)+Math.floor(element/width)*(v.byteStride||width*bytes)+(element%width)*bytes,view=new DataView(raw),getter=component===5126?'getFloat32':component===5125?'getUint32':'getUint16',setter=component===5126?'setFloat32':component===5125?'setUint32':'setUint16';view[setter](at,view[getter](at,true)+delta,true);return new MotionModel(raw);}
 const source=first.original,skinMesh=source.meshes.find(m=>m.skin===0),primitive=source.doc.meshes[source.doc.nodes[skinMesh.node].mesh].primitives[0];
+
+  
+// Real restored basis inputs must be owned before asynchronous verification.
+const callerFiles=Object.fromEntries(Object.entries(files).map(([name,data])=>[name,Uint8Array.from(data)]));
+const pendingBasis=api.decodeParametricBasis(callerFiles);
+for(const bytes of Object.values(callerFiles))bytes[0]^=1;
+const ownedBasis=await pendingBasis;
+assert.equal(maxDifference(api.evaluateHumanShape(first.design,ownedBasis).visible,api.evaluateHumanShape(first.design,basis).visible),0);
+const validIdentity=api.verifySourceBody(source,0,basis);
+assert.deepEqual(api.verifySourceBody(source,0,ownedBasis),validIdentity);
+report.owned_basis_snapshot={status:'PASS',source_assets:3,visible_coordinate_parity:'EXACT',source_identity:'EXACT'};
+
+// Identity checks must enforce the same influence-domain invariants as import.
+const identityMesh=source.meshes[validIdentity.meshIndex],slot=identityMesh.weights[0].findIndex(w=>w===0);
+let setIndex=0,slotIndex=slot;
+if(slotIndex<0){for(let s=1;s<identityMesh.weightSets;s++){slotIndex=identityMesh.weights[s].findIndex(w=>w===0);if(slotIndex>=0){setIndex=s;break;}}}
+assert.ok(slotIndex>=0,'A real inactive influence slot is required');
+const beforeIdentity=sourceSnapshot(source),originalWeight=identityMesh.weights[setIndex][slotIndex],originalJoints=identityMesh.joints[setIndex];
+try{
+  for(const value of [-.25,NaN,-Infinity]){
+    identityMesh.weights[setIndex][slotIndex]=value;
+    await rejects('invalid inactive weight '+String(value),()=>api.verifySourceBody(source,0,basis),'INVALID_SKIN_INFLUENCE');
+  }
+  identityMesh.weights[setIndex][slotIndex]=originalWeight;
+  identityMesh.joints[setIndex]=Float64Array.from(originalJoints);
+  for(const value of [-1,.5,source.skins[0].joints.length]){
+    identityMesh.joints[setIndex][slotIndex]=value;
+    await rejects('invalid inactive joint '+String(value),()=>api.verifySourceBody(source,0,basis),'INVALID_SKIN_INFLUENCE');
+  }
+}finally{
+  identityMesh.weights[setIndex][slotIndex]=originalWeight;
+  identityMesh.joints[setIndex]=originalJoints;
+}
+assert.equal(sourceSnapshot(source),beforeIdentity);
+assert.deepEqual(api.verifySourceBody(source,0,basis),validIdentity);
+report.influence_domain={status:'PASS',negative_controls:6,source_restored:true};
+
 await rejects('source topology mutation',()=>api.retargetMotionModel(mutateAccessor(source,primitive.indices,0,1),first.design,{basis}),'TOPOLOGY_IDENTITY_MISMATCH');
 const ninth=skinMesh.weights[2].findIndex(x=>x>0);assert.ok(ninth>=0);
 await rejects('ninth influence mutation',()=>api.retargetMotionModel(mutateAccessor(source,primitive.attributes.WEIGHTS_2,ninth,1e-6),first.design,{basis}),'WEIGHT_IDENTITY_MISMATCH');

@@ -150,6 +150,8 @@ def verify(expected, read=fetch):
             data = read(BASE + name, entry["bytes"])
             require(len(data) == entry["bytes"] and sha(data) == entry["sha256"],
                     "live asset mismatch: " + entry["path"])
+    final_raw = read(BASE + MANIFEST, MAX_MANIFEST)
+    require(final_raw == raw, "live manifest changed after asset verification")
     return len(files)
 
 

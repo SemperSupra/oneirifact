@@ -42,6 +42,22 @@ class DeliveryTests(unittest.TestCase):
             delivery.verify(digest, read)
         self.assertEqual(calls, [delivery.BASE + delivery.MANIFEST])
 
+    def test_manifest_switch_after_last_matching_asset_is_rejected(self):
+        digest, responses = self.staged()
+        manifest_url = delivery.BASE + delivery.MANIFEST
+        changed = json.loads(responses[manifest_url])
+        changed["files"][0]["sha256"] = delivery.sha(b"replacement")
+        changed_manifest = json.dumps(changed).encode()
+
+        def read(url, _):
+            current = responses[url]
+            if url == delivery.BASE:
+                responses[manifest_url] = changed_manifest
+            return current
+
+        with self.assertRaisesRegex(ValueError, "manifest changed after asset verification"):
+            delivery.verify(digest, read)
+
     def test_stale_module_or_wasm_rejected(self):
         digest, responses = self.staged()
         responses[delivery.BASE + "assets/demo.wasm"] = b"\x00asm\x00\x00\x00\x00"

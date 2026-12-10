@@ -20,6 +20,7 @@ export const LIFE_STAGE_ASSET=freeze({
   vertices:19158,visibleVertices:13380,basisArrays:16,adultBasisRelease:'shared-design-r237-v1'
 });
 export const LIFE_STAGE_REGIONS=freeze(['shoulder','upper_arm','thigh','calf','back','pectoral','abdomen','hip_width','hip_depth','upper_leg_length','lower_leg_length']);
+export const ADULT_ANATOMY_REFERENCE_MIN_AGE=18;
 export const LIFE_STAGE_BOUNDS=freeze({age_years:[1,90],height_m:[.45,2.2],muscularity:[0,1],mass_morph:[0,1],torso_depth:[0,1],torso_width:[0,1],torso_length:[0,1],torso_vshape:[0,1],spine_flexion_deg:[-10,20]});
 export const FUNCTIONAL_CAPABILITIES=freeze(['unspecified','independent','limited_mobility','assisted_mobility']);
 // These are navigation bins. WHO adolescence is 10–19 inclusive; the other
@@ -146,7 +147,7 @@ export function createLifeStageDesign(baseDesign,options={}, {adultData,lifeBasi
 
 export function anatomyAgeCompatibility(morphologyAgeYears,{explicitAdultReference=false}={}){
   ageWeights(morphologyAgeYears);require(typeof explicitAdultReference==='boolean','ANATOMY_AGE_OPTION');
-  const younger=morphologyAgeYears<18;
+  const younger=morphologyAgeYears<ADULT_ANATOMY_REFERENCE_MIN_AGE;
   return {schema:'oneirifact.anatomy-age-compatibility/v1',morphology_age_years:morphologyAgeYears,source_age_scope:'ADULT_REFERENCE',automaticBindingAllowed:!younger,referenceDisplayAllowed:!younger||explicitAdultReference,
     status:younger?(explicitAdultReference?'EXPLICIT_ADULT_REFERENCE_NOT_PEDIATRIC':'HOLD_ADULT_REFERENCE_FOR_NONADULT'):'ADULT_REFERENCE_AGE_SPECIFIC_FIT_UNQUALIFIED',
     pediatric_geometry_available:false,age_specific_internal_geometry:'NOT_GENERATED',clinical_fit:'UNQUALIFIED',

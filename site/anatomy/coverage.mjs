@@ -1,4 +1,5 @@
 import {buildStageCoverage} from "./life-stage-gap.mjs";
+import {ADULT_ANATOMY_REFERENCE_MIN_AGE} from "../human/life-stages.js";
 import {summarizeCoverage,filterCoverage} from "./coverage-model.mjs";
 const $=id=>document.getElementById(id);
 let audit;
@@ -25,10 +26,23 @@ function renderNotes(){
 function renderStageRows(){
   const list=$("stage-rows");list.replaceChildren();
   const stages=buildStageCoverage();
+  const adultAge=ADULT_ANATOMY_REFERENCE_MIN_AGE;
+  const references={
+    NO_SUPPORTED_EXTERIOR:"Not applicable within the source age range",
+    PARTIAL_UNREGISTERED_ADULT_REFERENCE:"Partial adult reference only",
+    OPTIONAL_EXPLICIT_ADULT_COMPARISON_ONLY:"Explicit adult comparison only",
+    MIXED_EXPLICIT_COMPARISON_AND_ADULT_REFERENCE:`Explicit adult comparison below ${adultAge}. Partial adult reference from ${adultAge}.`,
+  };
   for(const stage of stages){
     const tr=el("tr");const name=el("th",stage.label);name.scope="row";tr.append(name);
-    tr.append(el("td",stage.exterior_state==="PARAMETRIC_AUTHORING_ONLY"?stage.exterior_overlap[0]+"–"+stage.exterior_overlap[1]+" years (authoring only)":"Not source-supported"),
-      el("td","0 qualified age-specific systems"),el("td",stage.adult_donor_reference==="PARTIAL_UNREGISTERED_ADULT_REFERENCE"?"Partial adult reference only":"Explicit adult comparison only"));
+    let exterior="Not source-supported";
+    if(stage.exterior_overlap){
+      const [from,to]=stage.exterior_overlap;
+      const span=stage.exterior_upper_inclusive?`${from}–${to}`:`${from} to under ${to}`;
+      exterior=`${span} years (authoring only)`;
+    }
+    tr.append(el("td",exterior),el("td",`${stage.qualified_internal_systems} qualified age-specific systems`),
+      el("td",references[stage.adult_donor_reference]));
     list.append(tr);
   }
   text("stage-status",stages.length+" source-defined life stages; 0 qualified age-specific internal atlases.");

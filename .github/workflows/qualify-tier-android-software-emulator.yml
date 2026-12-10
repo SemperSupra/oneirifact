@@ -1,0 +1,217 @@
+name: Qualify original Android software emulator system picker
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'experiments/tier-mobile-android/**'
+      - '.github/workflows/qualify-tier-android-software-emulator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: original-android-software-emulator-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  software-emulator:
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Exact original source and distinguish KVM availability
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/r289-hil"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$sdk" && test -d "$sdk"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$sdkmanager" ]; then
+            sdkmanager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          fi
+          test -x "$sdkmanager"
+          bindir="$(dirname "$sdkmanager")"
+          printf '%s\n' "$bindir" "$sdk/emulator" "$sdk/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$bindir:$sdk/emulator:$sdk/platform-tools:$PATH"
+          printf 'sdk=%s\nsdkmanager=%s\n' "$sdk" "$sdkmanager" > "$out/sdk-install.txt"
+          if [ ! -x "$sdk/emulator/emulator" ] || [ ! -x "$sdk/platform-tools/adb" ]; then
+            timeout 600 "$sdkmanager" --install emulator platform-tools 2>&1 | tee -a "$out/sdk-install.txt"
+          fi
+          test -x "$sdk/emulator/emulator" && test -x "$sdk/platform-tools/adb"
+          command -v emulator
+          command -v adb
+          command -v avdmanager
+          # The previous runner had an installed emulator but missing libpulse.so.0.
+          # Inspect the actual executable; install no system packages or permissions.
+          qemu="$sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          test -x "$qemu"
+          root="$RUNNER_TEMP/r290-emulator-runtime"
+          mkdir -p "$root/debs" "$root/rootfs"
+          stage_lib="$root/rootfs/usr/lib/x86_64-linux-gnu"
+          staged_path="$stage_lib:$stage_lib/pulseaudio:$root/rootfs/lib/x86_64-linux-gnu"
+          sdk_path="$sdk/emulator/lib64:$sdk/emulator/lib64/qt/lib"
+          prior_ld="${LD_LIBRARY_PATH:-}"
+          export LD_LIBRARY_PATH="$staged_path:$sdk_path${prior_ld:+:$prior_ld}"
+          printf 'qemu=%s\n' "$qemu" > "$out/loader.txt"
+          sha256sum "$qemu" >> "$out/loader.txt"
+          declare -A installed=()
+          for round in {1..8}; do
+            echo "loader_round=$round" | tee -a "$out/loader.txt"
+            ldd "$qemu" 2>&1 | tee "$out/ldd-$round.txt" | tee -a "$out/loader.txt"
+            mapfile -t missing < <(awk '/=> not found/{print $1}' "$out/ldd-$round.txt" | sort -u)
+            if [ "${#missing[@]}" -eq 0 ]; then break; fi
+            for soname in "${missing[@]}"; do
+              case "$soname" in
+                libpulse.so.0|libpulse-simple.so.0|libpulsecommon-*.so) pkg=libpulse0 ;;
+                libasyncns.so.0) pkg=libasyncns0 ;;
+                libsndfile.so.1) pkg=libsndfile1 ;;
+                libFLAC.so.12) pkg=libflac12t64 ;;
+                libogg.so.0) pkg=libogg0 ;;
+                libvorbis.so.0) pkg=libvorbis0a ;;
+                libvorbisenc.so.2) pkg=libvorbisenc2 ;;
+                libopus.so.0) pkg=libopus0 ;;
+                libmpg123.so.0) pkg=libmpg123-0t64 ;;
+                libmp3lame.so.0) pkg=libmp3lame0 ;;
+                libasound.so.2) pkg=libasound2t64 ;;
+                libdbus-1.so.3) pkg=libdbus-1-3 ;;
+                libX11-xcb.so.1) pkg=libx11-xcb1 ;;
+                libxcb.so.1) pkg=libxcb1 ;;
+                libXau.so.6) pkg=libxau6 ;;
+                libXdmcp.so.6) pkg=libxdmcp6 ;;
+                libsystemd.so.0) pkg=libsystemd0 ;;
+                *) echo "unadmitted_soname=$soname" | tee -a "$out/loader.txt"; exit 1 ;;
+              esac
+              if [[ -v installed[$pkg] ]]; then continue; fi
+              apt-cache policy "$pkg" | tee -a "$out/packages.txt"
+              version="$(apt-cache policy "$pkg" | awk '/Candidate:/{print $2; exit}')"
+              if [ -z "$version" ] || [ "$version" = '(none)' ]; then
+                echo "no_package_candidate=$pkg soname=$soname" | tee -a "$out/loader.txt"; exit 1
+              fi
+              (
+                cd "$root/debs"
+                timeout 120 apt-get download "$pkg=$version"
+                mapfile -t matches < <(find . -maxdepth 1 -name "${pkg}_*.deb" -type f)
+                test "${#matches[@]}" -eq 1
+                deb="${matches[0]}"
+                test "$(dpkg-deb -f "$deb" Package)" = "$pkg"
+                test "$(dpkg-deb -f "$deb" Version)" = "$version"
+                test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+                sha256sum "$deb" | tee -a "$out/packages.txt"
+                dpkg-deb -x "$deb" "$root/rootfs"
+              ) 2>&1 | tee -a "$out/loader.txt"
+              installed[$pkg]=1
+            done
+          done
+          ldd "$qemu" 2>&1 | tee "$out/ldd-final.txt"
+          if grep -q 'not found' "$out/ldd-final.txt"; then
+            echo 'loader=UNRESOLVED' | tee -a "$out/loader.txt"; exit 1
+          fi
+          # Export only job-local paths; the actual emulator version and boot still gate.
+          printf 'LD_LIBRARY_PATH=%s\n' "$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          {
+            echo "head=$EXPECTED_HEAD"
+            echo 'emulation=SOFTWARE_CPU_ONLY'
+            uname -a
+            if [ ! -e /dev/kvm ]; then echo 'kvm=ABSENT';
+            elif [ ! -c /dev/kvm ]; then echo 'kvm=NOT_CHARACTER_DEVICE';
+            elif [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then echo 'kvm=INACCESSIBLE';
+            else echo 'kvm=DEVICE_READ_WRITE_PRESENT'; fi
+            ls -l /dev/kvm || true
+            status=0
+            emulator -accel-check || status=$?
+            echo "accel_check_exit=$status"
+            emulator -version
+            adb version
+          } 2>&1 | tee "$out/toolchain.txt"
+          test -n "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          python3 -m py_compile experiments/tier-mobile-android/scripts/emulator-hil.py
+          sha256sum experiments/tier-mobile-android/scripts/emulator-hil.py > "$out/harness.sha256"
+      - name: Real API35 software emulator boot and unchanged system-picker assertions
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/r289-hil"
+          stage=apk_build
+          cleanup() {
+            status=$?
+            set +e
+            printf 'stage=%s\nexit=%s\nmode=SOFTWARE_CPU_ONLY\n' "$stage" "$status" > "$out/execution-status.txt"
+            timeout 15 adb -s emulator-5554 logcat -d -t 300 > "$out/logcat-tail.txt" 2>&1
+            timeout 15 adb -s emulator-5554 emu kill >> "$out/logcat-tail.txt" 2>&1
+            if [ -n "${emulator_pid:-}" ]; then kill "$emulator_pid" 2>/dev/null || true; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          bash experiments/tier-mobile-android/scripts/build-android.sh "$RUNNER_TEMP/r289-apk"
+          stage=sdk_image
+          timeout 600 sdkmanager --install "system-images;android-35;google_apis;x86_64"
+          stage=avd_create_and_verify
+          export ANDROID_USER_HOME="$RUNNER_TEMP/r291-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'ANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\n' "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" | tee "$out/avd-path.txt"
+          echo no | avdmanager create avd -n r289-original -k "system-images;android-35;google_apis;x86_64" -p "$ANDROID_AVD_HOME/r289-original.avd" 2>&1 | tee "$out/avd-create.txt"
+          avdmanager list avd 2>&1 | tee "$out/avdmanager-list.txt"
+          emulator -list-avds 2>&1 | tee "$out/emulator-avds.txt"
+          test -f "$ANDROID_AVD_HOME/r289-original.ini"
+          test -f "$ANDROID_AVD_HOME/r289-original.avd/config.ini"
+          cp "$ANDROID_AVD_HOME/r289-original.ini" "$out/avd-index.ini"
+          grep -Fx 'r289-original' "$out/emulator-avds.txt"
+          stage=software_boot
+          ANDROID_I_WANT_MY_TCG=yes emulator -avd r289-original -port 5554 -accel off -cores 2 -memory 2048 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$out/emulator.log" 2>&1 &
+          emulator_pid=$!
+          deadline=$((SECONDS+180))
+          until [ "$(timeout 5 adb -s emulator-5554 get-state 2>/dev/null || true)" = device ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo 'EMULATOR_CHILD_EXIT_BEFORE_ADB' | tee "$out/boot-failure.txt"; exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then echo 'ADB_DEADLINE_EXPIRED' | tee "$out/boot-failure.txt"; exit 124; fi
+            sleep 3
+          done
+          deadline=$((SECONDS+720))
+          until [ "$(timeout 5 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" || true)" = 1 ]; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo 'EMULATOR_CHILD_EXIT_BEFORE_BOOT' | tee "$out/boot-failure.txt"; exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then echo 'BOOT_DEADLINE_EXPIRED' | tee "$out/boot-failure.txt"; exit 124; fi
+            sleep 3
+          done
+          adb -s emulator-5554 shell input keyevent 82
+          stage=actual_system_picker
+          timeout 480 python3 experiments/tier-mobile-android/scripts/emulator-hil.py "$RUNNER_TEMP/r289-apk/oneirifact-source-free-debug.apk" "$out"
+          stage=independent_hash_check
+          python3 - "$out" <<'PY'
+          import hashlib,json,pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          r=json.loads((p/'hil-receipt.json').read_text())
+          assert r['result']=='PASS'
+          expected={'install_launch','actual_system_picker_import_digest','force_stop_restart_retention','invalid_utf8_preserves_previous_source','system_picker_export_byte_equality'}
+          assert set(r['checks'])==expected and all(v=='PASS' for v in r['checks'].values())
+          source=(p/'R274-source.json').read_bytes()
+          exported=(p/'exported.json').read_bytes()
+          assert source==exported
+          assert hashlib.sha256(source).hexdigest()==r['source_sha256']==r['export_sha256']
+          assert r['physical_device']==r['canonical_graph_CAS']==r['talkback']=='NOT_RUN'
+          print('SOFTWARE_EMULATOR_ACTUAL_BYTE_EQUALITY',r['source_sha256'])
+          PY
+          stage=complete
+      - name: Preserve real execution evidence and failed gate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r289-android-software-emulator-hil
+          path: |
+            ${{ runner.temp }}/r289-hil
+            ${{ runner.temp }}/r289-apk/receipt.json
+          retention-days: 14
+          if-no-files-found: warn

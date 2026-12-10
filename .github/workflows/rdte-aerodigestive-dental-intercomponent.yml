@@ -1,0 +1,46 @@
+name: aerodigestive-dental-intercomponent
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_dental_intercomponent/**'
+      - '.github/workflows/rdte-aerodigestive-dental-intercomponent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [female]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted atlas and motion source
+        run: |
+          set -euxo pipefail
+          python3 gallery/restore_motion_release.py
+          python3 gallery/restore_anatomy_release.py
+      - name: Qualify all component pairs and conditional interior sampling
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          test "$(git rev-parse HEAD:site/human/contact-audit.js)" = 403c5c99ea64efef7cc139a4a6753864307c432a
+          node --check research/aerodigestive_dental_intercomponent/experiment.mjs
+          node research/aerodigestive_dental_intercomponent/experiment.mjs ${{ matrix.dataset }} evidence
+          python3 research/aerodigestive_dental_intercomponent/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dental-intercomponent-${{ matrix.dataset }}-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

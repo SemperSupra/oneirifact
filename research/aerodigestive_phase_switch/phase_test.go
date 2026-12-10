@@ -1,0 +1,19 @@
+package continuous
+import("crypto/sha256";"encoding/binary";"encoding/json";"fmt";"math";"os";"path/filepath";"testing")
+const pn=9600
+const ps=4800
+func pcmPhaseV1(x float64)int16{if math.IsNaN(x)||math.IsInf(x,0)||math.Abs(x)>=.99{panic("invalid sample")};return int16(math.Round(x*32767))}
+func writePhaseV1(dir,name string,x []int16)(string,error){b:=make([]byte,44+2*len(x));copy(b,"RIFF");binary.LittleEndian.PutUint32(b[4:],uint32(len(b)-8));copy(b[8:],"WAVEfmt ");binary.LittleEndian.PutUint32(b[16:],16);binary.LittleEndian.PutUint16(b[20:],1);binary.LittleEndian.PutUint16(b[22:],1);binary.LittleEndian.PutUint32(b[24:],48000);binary.LittleEndian.PutUint32(b[28:],96000);binary.LittleEndian.PutUint16(b[32:],2);binary.LittleEndian.PutUint16(b[34:],16);copy(b[36:],"data");binary.LittleEndian.PutUint32(b[40:],uint32(2*len(x)));for i,v:=range x{binary.LittleEndian.PutUint16(b[44+2*i:],uint16(v))};return fmt.Sprintf("%x",sha256.Sum256(b)),os.WriteFile(filepath.Join(dir,name+".wav"),b,0644)}
+func phaseHistV1(d,f,p float64)([]int16,[]int16,error){a,e:=NewResonator(.17,343);if e!=nil{return nil,nil,e};b,e:=NewResonator(.17+d,343);if e!=nil{return nil,nil,e};x,y:=make([]int16,pn),make([]int16,pn);for i:=0;i<pn;i++{h:=2*math.Pi*f*float64(i)/48000+p;s:=.35*math.Sin(h)+.1*math.Sin(2*h);u,e:=a.Step(s);if e!=nil{return nil,nil,e};v,e:=b.Step(s);if e!=nil{return nil,nil,e};x[i],y[i]=pcmPhaseV1(u),pcmPhaseV1(v)};return x,y,nil}
+func bestPhaseV1(a,b []int16,budget int)int{k:=ps;score:=math.Abs(float64(int(b[k])-int(a[k-1])));for j:=ps+1;j<=ps+budget;j++{d:=math.Abs(float64(int(b[j])-int(a[j-1])));if d<score{score=d;k=j}};return k}
+func TestPhaseSwitchV1(t *testing.T){dir:=os.Getenv("RDTE_OUT");if dir==""{dir=t.TempDir()};if e:=os.MkdirAll(dir,0755);e!=nil{t.Fatal(e)};rows:=[]map[string]any{}
+ for di,d:=range []float64{.0001,.001,.01}{for fi,f:=range []float64{160,320,240}{for pi,p:=range []float64{0,math.Pi/2,math.Pi,3*math.Pi/2}{id:=fmt.Sprintf("d%d-f%d-p%d",di,fi,pi);a,b,e:=phaseHistV1(d,f,p);if e!=nil{t.Fatal(e)};a2,b2,e:=phaseHistV1(d,f,p);if e!=nil{t.Fatal(e)};for i:=range a{if a[i]!=a2[i]||b[i]!=b2[i]{t.Fatal("nondeterministic history")}}
+  save:=func(n string,x []int16)string{h,e:=writePhaseV1(dir,id+"-"+n,x);if e!=nil{t.Fatal(e)};return h};hashes:=map[string]string{"old":save("old",a),"target":save("target",b)};if hashes["old"]==hashes["target"]{t.Fatal("length dead zone")}
+  picks:=map[string]int{};for _,n:=range []int{0,48,240}{k:=bestPhaseV1(a,b,n);name:=fmt.Sprintf("delay%d",n);picks[name]=k;v:=append(append([]int16{},a[:k]...),b[k:]...);hashes[name]=save(name,v)}
+  v:=make([]int16,pn);for i:=range v{if i<ps{v[i]=a[i]}else if i>=ps+240{v[i]=b[i]}else{w:=.5-.5*math.Cos(math.Pi*float64(i-ps)/240);v[i]=int16(math.Round((1-w)*float64(a[i])+w*float64(b[i])))}}
+  hashes["fade5ms"]=save("fade5ms",v);rows=append(rows,map[string]any{"id":id,"length_delta_m":d,"frequency_hz":f,"phase_index":pi,"heldout":f==240,"picks":picks,"hashes":hashes})
+ }}}
+ a,b,e:=phaseHistV1(0,160,0);if e!=nil{t.Fatal(e)};for i:=range a{if a[i]!=b[i]{t.Fatal("same geometry warm state differs")}}
+ // A deliberately constructed exact tie must resolve to the earliest candidate.
+ u,v:=make([]int16,pn),make([]int16,pn);if bestPhaseV1(u,v,240)!=ps{t.Fatal("tie not earliest")}
+ r:=map[string]any{"scope":"ACTUAL_DONOR_BOUNDED_PHASE_SWITCH_PRESENTATION_ONLY","rows":rows,"switch":ps,"rate":48000,"samples":pn,"limits":[]string{"Prescribed fixed geometry on two parallel immutable resonators. Delayed switch introduces state latency; not moving-boundary acoustic physics or a perceptual preference.","Objective uses exact emitted PCM boundary difference, not total artifact audibility."}};raw,e:=json.MarshalIndent(r,"","  ");if e!=nil{t.Fatal(e)};if e=os.WriteFile(filepath.Join(dir,"receipt.json"),raw,0644);e!=nil{t.Fatal(e)}}

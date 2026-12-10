@@ -1,0 +1,51 @@
+name: Actual facial source closeup and deformation diagnostics
+on:
+  pull_request:
+    paths:
+      - 'tests/rdte_face_closeup_review.mjs'
+      - '.github/workflows/rdte-face-closeup-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  face-closeup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore admitted source motion
+        run: python3 gallery/restore_motion_release.py
+      - name: Render source geometry and measure sampled deformation
+        run: node tests/rdte_face_closeup_review.mjs face-closeup-evidence
+      - name: Verify actual SVG products against receipt
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, xml.etree.ElementTree as ET
+          root=pathlib.Path('face-closeup-evidence')
+          r=json.loads((root/'receipt.json').read_text())
+          seen=set()
+          for m in r['models']:
+            for c in m['observations']:
+              for v in c['views']:
+                p=root/v['file']; b=p.read_bytes()
+                assert p.name not in seen; seen.add(p.name)
+                assert hashlib.sha256(b).hexdigest()==v['sha256']
+                tree=ET.fromstring(b)
+                assert len(tree.findall('{http://www.w3.org/2000/svg}polygon'))==v['triangles']
+          assert len(seen)==72
+          assert (root/'index.html').is_file()
+          print('FACE_CLOSEUP_ARTIFACT_READBACK_PASS',len(seen))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: face-closeup-evidence
+          path: face-closeup-evidence/
+          if-no-files-found: warn
+          retention-days: 7

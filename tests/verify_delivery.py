@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import urllib.error
 import urllib.request
 
 MANIFEST = "release-manifest.json"
@@ -16,6 +17,20 @@ MAX_TOTAL = 768 << 20
 MAX_MANIFEST = 1 << 20
 SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
+RETIRED_REVIEW_FILES = {
+    "review/catalog.json",
+    "review/diagnostics.html",
+    "review/review.css",
+    "review/review.js",
+}
+INSPECTOR_PAGES = {"inspect/dependencies.json.html", "inspect/index.html"}
+RETIRED_PAGE_PROBES = (
+    "gallery/pavilion-day.png",
+    "gallery/bearing-assembled.blend",
+    "inspect/pavilion-night.html",
+    "review/diagnostics.html",
+    "review/data/female75.png",
+)
 
 
 def require(condition, message):
@@ -55,7 +70,7 @@ def validate(document):
     return files
 
 
-def inventory(root):
+def inventory(root, *, include=None):
     require(root.is_dir() and not root.is_symlink(), "invalid site root")
     files = []
     total = 0
@@ -67,6 +82,8 @@ def inventory(root):
             if name in dirs:
                 continue
             require(path.is_file(), "nonregular site entry")
+            if include is not None and not include(relative):
+                continue
             size = path.stat().st_size
             total += size
             require(len(files) < MAX_FILES and size <= MAX_FILE and total <= MAX_TOTAL, "site exceeds limits")
@@ -78,10 +95,10 @@ def inventory(root):
     return document
 
 
-def stage(source, destination):
+def stage(source, destination, *, include=None):
     require(not destination.exists() and not destination.is_symlink(), "stage must not exist")
     require(not destination.resolve().is_relative_to(source.resolve()), "stage inside source")
-    document = inventory(source)
+    document = inventory(source, include=include)
     destination.mkdir(parents=True)
     for entry in document["files"]:
         target = destination / entry["path"]
@@ -92,6 +109,15 @@ def stage(source, destination):
     require(len(raw) <= MAX_MANIFEST, "manifest exceeds limit")
     (destination / MANIFEST).write_bytes(raw)
     return sha(raw)
+
+
+def published_asset(name):
+    """Keep archival build evidence outside the Pages artifact."""
+    if name.startswith(("gallery/", "review/data/")) or name in RETIRED_REVIEW_FILES:
+        return False
+    if name.startswith("inspect/") and name.endswith(".html"):
+        return name in INSPECTOR_PAGES
+    return True
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -139,6 +165,19 @@ def fetch(url, limit):
         return data
 
 
+def verify_retired_pages():
+    opener = urllib.request.build_opener(NoRedirect())
+    for path in RETIRED_PAGE_PROBES:
+        request = urllib.request.Request(BASE + path, headers={"Cache-Control": "no-cache"})
+        try:
+            with opener.open(request, timeout=10):
+                raise ValueError("retired asset is still served: " + path)
+        except urllib.error.HTTPError as error:
+            error.close()
+            if error.code not in (404, 410):
+                raise
+
+
 def verify(expected, read=fetch):
     require(isinstance(expected, str) and DIGEST.fullmatch(expected), "invalid expected digest")
     raw = read(BASE + MANIFEST, MAX_MANIFEST)
@@ -163,9 +202,11 @@ def main():
     live.add_argument("expected")
     args = parser.parse_args()
     if args.command == "stage":
-        print(stage(args.source, args.destination))
+        print(stage(args.source, args.destination, include=published_asset))
     else:
-        print(f"Live manifest and {verify(args.expected)} asset(s) verified")
+        count = verify(args.expected)
+        verify_retired_pages()
+        print(f"Verified the live manifest, {count} assets and absence of retired showcase URLs")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,41 @@
+name: Craniofacial causal mechanical control oracle
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_control/**'
+      - '.github/workflows/rdte-craniofacial-causal-control.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  causal-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Run numerical oracle and perturbation tests
+        run: python3 research/craniofacial_control/causal_witness.py craniofacial-causal-evidence
+      - name: Verify timelines and source comparison
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,xml.etree.ElementTree as ET
+          p=pathlib.Path('craniofacial-causal-evidence')
+          r=json.loads((p/'receipt.json').read_text())
+          assert len(r['cases'])==9
+          for c in r['cases']:
+            t=c['timeline']; b=(p/t['file']).read_bytes()
+            assert hashlib.sha256(b).hexdigest()==t['sha256']
+            assert len(json.loads(b)['rows'])==201
+          ET.parse(p/'comparison.svg')
+          print('CAUSAL_TIMELINE_READBACK_PASS',len(r['cases']))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: craniofacial-causal-control
+          path: craniofacial-causal-evidence/
+          if-no-files-found: warn
+          retention-days: 7

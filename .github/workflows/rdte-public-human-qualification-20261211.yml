@@ -1,0 +1,66 @@
+name: Bounded public human qualification
+on:
+  push:
+    branches: [rdte/public-human-qualification-20261211]
+    paths:
+      - '.github/workflows/rdte-public-human-qualification-20261211.yml'
+      - 'experiments/public-human-qualification-20261211/**'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.repository == 'SemperSupra/oneirifact' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - lane: taxonomy
+            minutes: 8
+          - lane: coverage-browser
+            minutes: 8
+          - lane: source-morphology
+            minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact source and runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "1ab20870acf6e3fd9ea04131dce43d74631dbd0b"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object site/human/anatomy-taxonomy.json)" = "9890886ea5b445d007527ec4fce6326fd0b76392"
+          mkdir -p "$RUNNER_TEMP/human-evidence"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/human-evidence/source-head.txt"
+          node --version
+          python3 --version
+      - name: Native exact taxonomy and lifespan coverage
+        if: matrix.lane == 'taxonomy'
+        run: |
+          set -euo pipefail
+          node --test tests/test_anatomy_coverage.mjs tests/test_r272_age_organ_coverage.mjs
+          node experiments/public-human-qualification-20261211/audit.mjs "$RUNNER_TEMP/human-evidence"
+      - name: Actual Chromium coverage screenshots
+        if: matrix.lane == 'coverage-browser'
+        run: |
+          set -euo pipefail
+          node tests/smoke_anatomy_coverage.mjs "$RUNNER_TEMP/human-evidence"
+      - name: Native public source-backed exterior morphology
+        if: matrix.lane == 'source-morphology'
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_adult_design_release.py
+          python3 gallery/build_life_stage_basis.py "$RUNNER_TEMP/life-stage-source" site/human/data --download
+          node tests/test_life_stages.mjs site site/human/data "$RUNNER_TEMP/human-evidence"
+      - name: Retain bounded public qualification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: human-qualification-${{ matrix.lane }}
+          path: ${{ runner.temp }}/human-evidence/
+          if-no-files-found: warn
+          retention-days: 14

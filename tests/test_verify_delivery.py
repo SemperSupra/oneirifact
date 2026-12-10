@@ -3,7 +3,8 @@ from email.message import Message
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, Mock, patch
+from urllib.error import HTTPError
 
 import verify_delivery as delivery
 
@@ -30,6 +31,48 @@ class DeliveryTests(unittest.TestCase):
         digest, responses = self.staged()
         self.assertEqual(delivery.verify(digest, lambda u, _: responses[u]), 2)
         self.assertFalse((self.root / delivery.MANIFEST).exists())
+
+    def test_pages_stage_omits_retired_studies_and_keeps_workbench_dependencies(self):
+        retired = {
+            "gallery/pavilion-day.png", "gallery/scene.blend", "inspect/pavilion-night.html",
+            "inspect/pavilion.py.html", "review/catalog.json", "review/diagnostics.html",
+            "review/review.js", "review/review.css", "review/data/female75.png",
+        }
+        retained = {
+            "archive.html", "inspect/index.html", "inspect/dependencies.json.html",
+            "inspect/model-viewer.min.js", "inspect/model-viewer-license-0.txt",
+            "review/index.html", "review/qualified/fixture.glb", "review/craniofacial/atlas-bones.png",
+            "anatomy/index.html", "construction/index.html", "motion/index.html",
+        }
+        for name in retired | retained:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"fixture")
+        delivery.stage(self.root, self.dest, include=delivery.published_asset)
+        document = json.loads((self.dest / delivery.MANIFEST).read_bytes())
+        self.assertEqual({row["path"] for row in document["files"]},
+                         retained | {"index.html", "assets/demo.wasm"})
+        for name in retired:
+            self.assertTrue((self.root / name).is_file())
+            self.assertFalse((self.dest / name).exists())
+
+    def test_retired_urls_require_a_missing_response(self):
+        opener = Mock()
+        opener.open.side_effect = [
+            HTTPError(delivery.BASE + name, 404 if i % 2 else 410, "", None, None)
+            for i, name in enumerate(delivery.RETIRED_PAGE_PROBES)
+        ]
+        with patch.object(delivery.urllib.request, "build_opener", return_value=opener):
+            delivery.verify_retired_pages()
+            self.assertEqual([call.args[0].full_url for call in opener.open.call_args_list],
+                             [delivery.BASE + name for name in delivery.RETIRED_PAGE_PROBES])
+            opener.open.side_effect = None
+            opener.open.return_value = MagicMock()
+            with self.assertRaisesRegex(ValueError, "retired asset is still served"):
+                delivery.verify_retired_pages()
+            opener.open.side_effect = HTTPError(delivery.BASE, 503, "", None, None)
+            with self.assertRaises(HTTPError):
+                delivery.verify_retired_pages()
 
     def test_stale_manifest_rejected_before_assets(self):
         digest, responses = self.staged()
@@ -154,7 +197,6 @@ class DeliveryTests(unittest.TestCase):
         delivery.verify_response_headers(delivery.BASE + "core.wasm", headers)
 
     def test_fetch_checks_headers_before_reading_body(self):
-        from unittest.mock import MagicMock
         response = MagicMock()
         response.__enter__.return_value = response
         url = delivery.BASE + "core.wasm"

@@ -42,7 +42,6 @@ class PublicSiteTests(unittest.TestCase):
         self.assertNotIn('Current research review — human models R260',' '.join(self.home.text))
         self.assertTrue({'review/','archive.html','motion/','morph/','anatomy/','construction/','review/quality.json'}<=links(self.home))
         self.assertFalse(any(x.startswith('review/?model=') for x in links(self.home)))
-        self.assertIn('review/diagnostics.html',links(self.archive))
     def test_exact_reconstruction_review(self):
         root=SITE/'reconstruction-review'
         self.assertEqual({p.name for p in root.iterdir()},{'index.html','evidence.json','images'})
@@ -72,12 +71,13 @@ class PublicSiteTests(unittest.TestCase):
                 self.assertEqual(tag,'a');h=a['href']
                 self.assertTrue(h in {'../','../review/','../motion/','evidence.json'} or h.startswith('#group-') or h in {'images/'+n for n in expected} or h.startswith('https://github.com/SemperSupra/oneirifact/') or h.startswith('https://3d.si.edu/object/3d/'))
         self.assertFalse(any(x.startswith('review/?model=') for x in links(p)))
-    def test_explicit_renderer_source_boundary(self):
-        text=' '.join(self.archive.text)
-        for s in ('Historical archive','standalone Python/Blender procedural recipe','not native Oneirifact feature graphs','No native Oneirifact pavilion artifact','Native Oneirifact artifact gallery — not yet published'):
-            self.assertIn(s,text)
-        self.assertTrue({'./','review/'}<=links(self.archive))
-        self.assertTrue({f'gallery/{p}{ext}' for p in PROFILES for ext in ('.png','.blend','.glb','.json')}<=links(self.archive))
+    def test_historical_archive_is_text_only(self):
+        self.assertIn('Historical archive', self.archive.text)
+        self.assertFalse(set(self.archive.tags) & {'img', 'video', 'model-viewer'})
+        self.assertEqual(links(self.archive), {
+            './', 'review/',
+            'https://github.com/SemperSupra/oneirifact/tree/fe3342dc148fc536c61cecca94a9feca1c86bc25/gallery',
+        })
     def test_semantic_document(self):
         for p in (self.home,self.archive,parse(SITE/'review/index.html'),parse(SITE/'review/diagnostics.html')):
             self.assertEqual(p.tags.count('h1'),1);self.assertEqual(p.tags.count('main'),1)

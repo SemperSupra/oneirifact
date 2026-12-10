@@ -74,6 +74,13 @@ def download(name,label=None):
     return '<a href="../gallery/'+esc(name)+'" download>'+esc(label or name)+'</a>'
 def rawcode(text,lang):
     return '<pre><code class="language-'+lang+'">'+esc(text)+'</code></pre>'
+
+def write_landing(out):
+    body = ('<p>The standalone studies have moved out of the website. '
+            '<a href="../archive.html">Historical archive</a> · '
+            '<a href="../review/">Current human review</a></p>')
+    write(out, "index.html", "Artifact inspector", body)
+
 def main():
     out=SITE/"inspect";out.mkdir(exist_ok=False)
     vendor(out)
@@ -99,8 +106,7 @@ def main():
     dep=(out/"dependencies.json").read_text()
     legal=''.join('<li><a href="'+esc(p.name)+'">'+esc(p.name)+'</a></li>' for p in sorted(out.glob("*-license-*.txt")))
     write(out,"dependencies.json.html","Viewer dependencies",tree(json.loads(dep))+'<ul>'+legal+'</ul>')
-    body='<p>Inspect files directly on this device. No external viewer or account required. Source code is displayed, never executed.</p><h2>3D models, renders and receipts</h2><ul>'+''.join('<li><a href="'+p+'.html">'+p.replace("-"," ").title()+'</a></li>' for p in PROFILES)+'</ul><h2>Source files</h2><ul>'+''.join('<li><a href="'+n+'.html">'+n+'</a></li>' for n in SOURCES)+'</ul>'
-    write(out,"index.html","Artifact inspector",body)
+    write_landing(out)
 if __name__=="__main__":
     import urllib.parse
     main()

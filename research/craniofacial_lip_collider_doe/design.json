@@ -1,0 +1,92 @@
+{
+  "schema": "lip-collider-doe-v1",
+  "fixed": {
+    "max_step_s": 0.002,
+    "frame_interval_s": 0.01,
+    "release_s": 0.03,
+    "end_s": 0.04,
+    "contact_method": "authored",
+    "donor_core": "0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c",
+    "donor_models": "e37be3f1b4831f347c055cbf7124b6bd57414f98"
+  },
+  "trials": [
+    {
+      "id": "tri_active",
+      "collider": "TRI_INTERSECTION",
+      "command": 0.1,
+      "enabled": true,
+      "role": "corner",
+      "order": 0
+    },
+    {
+      "id": "contour_rest",
+      "collider": "AJL_CONTOUR",
+      "command": 0,
+      "enabled": true,
+      "role": "corner",
+      "order": 1
+    },
+    {
+      "id": "contour_disabled",
+      "collider": "AJL_CONTOUR",
+      "command": 0.1,
+      "enabled": false,
+      "role": "negative",
+      "order": 2
+    },
+    {
+      "id": "tri_rest",
+      "collider": "TRI_INTERSECTION",
+      "command": 0,
+      "enabled": true,
+      "role": "corner",
+      "order": 3
+    },
+    {
+      "id": "contour_active",
+      "collider": "AJL_CONTOUR",
+      "command": 0.1,
+      "enabled": true,
+      "role": "corner",
+      "order": 4
+    },
+    {
+      "id": "tri_disabled",
+      "collider": "TRI_INTERSECTION",
+      "command": 0.1,
+      "enabled": false,
+      "role": "negative",
+      "order": 5
+    },
+    {
+      "id": "tri_rest_repeat",
+      "collider": "TRI_INTERSECTION",
+      "command": 0,
+      "enabled": true,
+      "role": "repeat",
+      "order": 6,
+      "reference": "tri_rest"
+    },
+    {
+      "id": "contour_active_repeat",
+      "collider": "AJL_CONTOUR",
+      "command": 0.1,
+      "enabled": true,
+      "role": "repeat",
+      "order": 7,
+      "reference": "contour_active"
+    }
+  ],
+  "analysis": {
+    "unit": "independent model reload",
+    "primary": [
+      "detected_samples",
+      "peak_contact_records",
+      "peak_force_norm_native",
+      "min_detF",
+      "area_measured_samples"
+    ],
+    "contrast": "full 2^2 corner high-minus-low and interaction; repeat differences; no imputation",
+    "limits": "Native algorithm diagnostics, not independent geometry or physiological acceptance. Area/depth unavailable values are not zero."
+  }
+}

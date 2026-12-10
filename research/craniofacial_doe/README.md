@@ -1,0 +1,7 @@
+# Craniofacial full factorial DOE pilot
+
+Two complete independent 2^3 designs: material (deep and superficial constitutive coefficient scale and OOM command) and activation (ZYG, OOM, GGP_L commands). Each has 8 unique corners, low/high corner repeats, and two center trials (12 trajectories per design). The recorded shuffle seed and frozen order prevent choosing favorable trials after observation. All tests reload the exact donor and verify source reset. Numerical settings fixed; the prior finer solver qualification remains separate. No per-node or donor geometry export.
+
+Each original corner has equal weight in seven orthogonal contrasts. Replicates are separate reloads within one host, not independent biological specimens. Center-minus-corner mean is a descriptive curvature screen, not proof of specific nonlinear terms. Three times the largest paired repeat difference (absolute floor 1e-8) is an exploratory resolution flag, not a significance threshold. The primary metrics and stop rules are frozen in design.json. Failed corners or controls block interpretation; no imputation. Scalar RMS from each run's own initial state includes passive response. A follow-up should freeze confirmatory designs on independent donor/solver/host and longer time windows before engineering promotion.
+
+Mechanics and tissue scales are exploratory, not age/weight/edema/Botox parameters. No clinical claims. No production changes.

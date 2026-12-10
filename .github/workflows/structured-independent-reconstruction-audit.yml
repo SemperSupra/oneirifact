@@ -1,0 +1,57 @@
+name: Independent reconstruction evidence audit
+on:
+  push:
+    branches: [rdte/independent-reconstruction-audit-v1]
+    paths:
+      - 'experiments/independent-reconstruction-audit-v1/**'
+      - '.github/workflows/structured-independent-reconstruction-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: search
+            ids: "15694848075 15694396959 15694384644 15693618341"
+          - mode: risk
+            ids: "15689723081 15689678121"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact public evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_IDS: ${{ matrix.ids }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/audit-input"
+          for id in $ARTIFACT_IDS; do
+            curl --fail --silent --show-error --location --max-time 60 --max-filesize 3000000 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/SemperSupra/oneirifact/actions/artifacts/$id/zip" -o "$RUNNER_TEMP/audit-input/$id.zip"
+          done
+      - name: Independently verify and aggregate
+        env:
+          AUDIT_MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/audit-output"
+          python3 experiments/independent-reconstruction-audit-v1/audit.py --mode "$AUDIT_MODE" --archives "$RUNNER_TEMP/audit-input" --out "$RUNNER_TEMP/audit-output" 2>&1 | tee "$RUNNER_TEMP/audit-output/audit.log"
+      - name: Record actual execution identity
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/audit-output"
+          git rev-parse HEAD > "$RUNNER_TEMP/audit-output/source-commit.txt"
+          python3 --version > "$RUNNER_TEMP/audit-output/environment.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: independent-reconstruction-audit-${{ matrix.mode }}
+          path: ${{ runner.temp }}/audit-output/
+          retention-days: 7
+          if-no-files-found: error

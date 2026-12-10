@@ -1,0 +1,6 @@
+# Écorché semantic crosswalk RDT&E
+Independent read-only lexical candidate screen. Public source metadata and an already-published reference atlas are downloaded ephemerally, exact hashes required. No assets or per-structure crosswalk are uploaded. Neither unique names nor ontology identifiers alone establish anatomical correspondence. Multipart concepts, untagged donor rows, conflicting side/system, ambiguous and reused targets remain held. Exact normalized names versus order-insensitive token matching are comparison arms only. Original synthetic controls and deterministic aggregate receipt. No new dependencies, product mutation, geometry or physiological acceptance.
+ 
+Donor: Charleeh/ecorche commit 320805e06aee51e2e6f6b22533eb2a59d43f2d4d, model/metadata CC BY-SA 4.0, code MIT. Based on BodyParts3D and Z-Anatomy; upstream attribution and source license remain applicable. Source pack: public Oneirifact anatomy-display-r257-v4, existing attribution remains applicable.
+ 
+Run `python3 crosswalk.py --self-test` offline; `python3 crosswalk.py --out evidence` for the pinned public-input experiment. Report only scoped observations and preserve first failures. No release or merge requested.

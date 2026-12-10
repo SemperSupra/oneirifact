@@ -55,6 +55,8 @@ main,footer{max-width:none;padding-inline:clamp(.8rem,1.8vw,3rem)}
 }
 @media (min-width:1050px) and (max-width:1499px) and (min-height:640px){
  .studio{grid-template-columns:minmax(0,1fr) minmax(310px,34%);grid-template-rows:auto auto}
+ /* Row-one panels must not stick over the row-two movement picker. */
+ .studio > .stage-panel > :is(.viewer-column,.tool-column){top:auto}
  .viewer-column{grid-column:1;grid-row:1}
  .tool-column{grid-column:2;grid-row:1;border-left:1px solid var(--line)}
  .viewer-column,.tool-column{position:sticky;top:var(--workspace-header);align-self:start;max-height:calc(100dvh - var(--workspace-header) - .3rem);overflow-y:auto;overscroll-behavior-y:contain}

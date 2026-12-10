@@ -85,9 +85,15 @@ let child,ws,stderr="";try{
     const shot=await call("Page.captureScreenshot",{format:"png"});if(process.env.RUNNER_TEMP)await writeFile(join(process.env.RUNNER_TEMP,"anatomy-"+size[0]+"x"+size[1]+".png"),Buffer.from(shot.data,"base64"));
     await val("document.getElementById('image').click()");
     await until("document.getElementById('status').dataset.state==='image' && document.getElementById('preview').naturalWidth>0");
+    assert(await val("document.getElementById('image').textContent==='Whole-reference image' && document.getElementById('status').textContent.includes('Selected model: '+document.getElementById('layer').selectedOptions[0].textContent)"),'selected vs displayed scope');
+    const selectedBeforeEvidence=await val("document.getElementById('layer').value");
     await val("document.getElementById('evidence-tab').click()");
+    assert(await val("document.querySelector('[data-viewer-panels=anatomy]').getClientRects().length===0"),'explorer toolbar must not intercept evidence');
     await until("document.querySelectorAll('#evidence-content table').length===2 && document.querySelector('#evidence-content img').naturalWidth>0");
     assert(await val("document.getElementById('evidence-content').textContent.includes('119 of 143')"));
+    await val("document.getElementById('explore-tab').click()");
+    assert(await val("document.querySelector('[data-viewer-panels=anatomy]').getClientRects().length>0"),'explorer toolbar restored');
+    assert.equal(await val("document.getElementById('layer').value"),selectedBeforeEvidence,'presentation switching preserves selected source');
     console.log("ANATOMY_VIEWER_PASS",size.join("x"),sex);
   }
   // Separate donor candidate and recovered organ must also render, not just list.

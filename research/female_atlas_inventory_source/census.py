@@ -90,7 +90,18 @@ def main(out):
     require(tax["source_catalog_sha256"]==CAT_SHA and rule["inventory_sha256"]==INV_SHA,"taxonomy pin")
     with zipfile.ZipFile(io.BytesIO(pb)) as z:
         infos=z.infolist()
-        require(len(infos)==80 and len({i.filename for i in infos})==80 and sum(i.file_size for i in infos)<=72<<20,"archive census or size")
+        names=[i.filename for i in infos]
+        require(len(infos)==81 and len(set(names))==81 and "pack-manifest.json" in names and sum(i.file_size for i in infos)<=72<<20,"archive census or size")
+        require(z.getinfo("pack-manifest.json").file_size<=1<<20,"manifest size")
+        raw_manifest=z.read("pack-manifest.json"); manifest=json.loads(raw_manifest)
+        require(manifest["schema"]=="oneirifact.browser-display-pack/v1","manifest schema")
+        entries={x["name"]:{"bytes":x["bytes"],"sha256":x["sha256"]} for x in manifest["files"]}
+        canonical=json.dumps({"schema":"oneirifact.browser-display-pack/v1","files":[{"name":n,**entries[n]} for n in sorted(entries)]},sort_keys=True,separators=(",",":")).encode()+b"\n"
+        require(len(manifest["files"])==len(entries)==80 and set(entries)==set(names)-{"pack-manifest.json"} and canonical==raw_manifest,"manifest census or canonical bytes")
+        require(sum(x["bytes"] for x in entries.values())==68131788,"release lock asset byte census")
+        for n,x in entries.items():
+            b=z.read(n)
+            require(len(b)==x["bytes"] and sha(b)==x["sha256"],"manifest asset digest")
         require(z.testzip() is None,"archive CRC")
         def member(name,digest):
             m=[i for i in infos if PurePosixPath(i.filename).name==name]
@@ -105,7 +116,7 @@ def main(out):
     require(result==census(list(reversed(rows)),rule),"reversal drift")
     require((result["source_count"],result["adult_count"],result["excluded_count"])==(956,948,8),"exact adult cohort")
     # Key presence only. Do not copy upstream datasets, names, provenance text, or geometry into output.
-    result.update({"scope":"PINNED_SOURCE_CENSUS_ONLY; NO ONTOLOGY MATCH, REGISTRATION, OR PRODUCT ACCEPTANCE","pins":{"pack_sha256":PACK_SHA,"pack_bytes":len(pb),"catalog_sha256":CAT_SHA,"inventory_sha256":INV_SHA,"taxonomy_blob":TAX_BLOB,"atlas_revision":BASE},"controls":controls,"order_reversal":"PASS","archive_crc_members":len(infos),"catalog_female_keys":sorted(female[0]),"catalog_provenance_fields":sorted(k for k in female[0] if any(word in k.lower() for word in ("source","license","rights","provenance","attribution","citation"))),"rights_scope":"Existing public display source only; no new derivative or redistribution grant"})
+    result.update({"scope":"PINNED_SOURCE_CENSUS_ONLY; NO ONTOLOGY MATCH, REGISTRATION, OR PRODUCT ACCEPTANCE","pins":{"pack_sha256":PACK_SHA,"pack_bytes":len(pb),"catalog_sha256":CAT_SHA,"inventory_sha256":INV_SHA,"taxonomy_blob":TAX_BLOB,"atlas_revision":BASE},"controls":controls,"order_reversal":"PASS","archive_crc_members":len(infos),"manifest_assets_verified":len(entries),"catalog_female_keys":sorted(female[0]),"catalog_provenance_fields":sorted(k for k in female[0] if any(word in k.lower() for word in ("source","license","rights","provenance","attribution","citation"))),"rights_scope":"Existing public display source only; no new derivative or redistribution grant"})
     out.mkdir(parents=True,exist_ok=True)
     (out/"receipt.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
     print(json.dumps(result,sort_keys=True))

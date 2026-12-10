@@ -1,0 +1,42 @@
+name: Multilingual actual synthetic audio facial timing
+on:
+  pull_request:
+    paths:
+      - 'experiments/face-speech-timing/**'
+      - '.github/workflows/rdte-face-speech-timing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  speech:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install system speech engine
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends espeak-ng libespeak-ng1
+          espeak-ng --version
+          espeak-ng --voices=th
+          mkdir -p face-speech-evidence
+          dpkg-query -W espeak-ng libespeak-ng1 espeak-ng-data > face-speech-evidence/packages.txt
+      - name: Generate original multilingual audio and timed phoneme events
+        run: python3 experiments/face-speech-timing/synthesize.py face-speech-evidence
+      - name: Restore admitted source motion
+        run: python3 gallery/restore_motion_release.py
+      - name: Replay mapped mouth curves on actual source
+        run: node experiments/face-speech-timing/replay.mjs face-speech-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: face-speech-timing
+          path: face-speech-evidence/
+          if-no-files-found: warn
+          retention-days: 7

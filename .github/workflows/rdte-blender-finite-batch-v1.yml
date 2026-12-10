@@ -1,0 +1,82 @@
+name: Finite Blender replay pilot v1
+on:
+  push:
+    branches:
+      - rdte/blender-finite-batch-v1
+    paths:
+      - .github/workflows/rdte-blender-finite-batch-v1.yml
+permissions:
+  contents: read
+concurrency:
+  group: finite-blender-batch-v1
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: ${{ github.repository == 'SemperSupra/oneirifact' && github.ref == 'refs/heads/rdte/blender-finite-batch-v1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_HEAD_SHA: ${{ github.sha }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Validate finite manifest and local subprocess fixtures
+        working-directory: experiments/blender-finite-batch-v1
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/finite-blender-batch"
+          python3 -m unittest -v test_runner 2>&1 | tee "$RUNNER_TEMP/finite-blender-batch/self-test.log"
+      - name: Restore exact published inputs and Blender
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/finite-blender-batch"
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD_SHA"
+          git diff --exit-code e4692bc44eefa5e165c3526f4a73702bc6ee49d5 HEAD -- experiments/r255
+          curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error --retry 2 --max-time 120 \
+            https://github.com/SemperSupra/oneirifact/releases/download/motion-r255-source-inputs-v1/r255-source-bind-inputs-v1.zip \
+            -o "$RUNNER_TEMP/source.zip"
+          echo "e369da7f5e2f10de8b0117ea8e8cbc4b700a00dfad0a784f713afba5df496e4f  $RUNNER_TEMP/source.zip" | sha256sum -c -
+          python3 experiments/r255/source_input/prepare.py "$RUNNER_TEMP/source.zip" "$RUNNER_TEMP/inputs" "$root/restore.json"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          mkdir "$RUNNER_TEMP/wheels"
+          "$RUNNER_TEMP/venv/bin/pip" download --no-deps --only-binary=:all: imageio-ffmpeg==0.6.0 -d "$RUNNER_TEMP/wheels"
+          wheel="$RUNNER_TEMP/wheels/imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl"
+          echo "c7e46fcec401dd990405049d2e2f475e2b397779df2519b544b8aab515195282  $wheel" | sha256sum -c -
+          "$RUNNER_TEMP/venv/bin/pip" install "$wheel" Pillow==12.0.0
+          archive=blender-5.2.4-linux-x64.tar.xz
+          expected=2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86
+          mkdir "$RUNNER_TEMP/blender"
+          for origin in https://download.blender.org https://mirror.blender.org https://mirror.nju.edu.cn/blender; do
+            if timeout 110s curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error --connect-timeout 12 --max-time 95 "$origin/release/Blender5.2/$archive" -o "$RUNNER_TEMP/blender/$archive"; then
+              echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+              break
+            fi
+          done
+          echo "$expected  $RUNNER_TEMP/blender/$archive" | sha256sum -c -
+          timeout 150s tar -xf "$RUNNER_TEMP/blender/$archive" -C "$RUNNER_TEMP/blender"
+          "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" --version | tee "$root/blender-version.txt"
+          sha256sum "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" | tee "$root/blender-binary-sha256.txt"
+      - name: Execute frozen warm cold warm worklist
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/finite-blender-batch"
+          python3 experiments/blender-finite-batch-v1/runner.py \
+            --manifest experiments/blender-finite-batch-v1/manifest.json \
+            --source "$GITHUB_WORKSPACE" \
+            --blender "$RUNNER_TEMP/blender/blender-5.2.4-linux-x64/blender" \
+            --inputs "$RUNNER_TEMP/inputs" \
+            --restore "$root/restore.json" \
+            --out "$root/result" \
+            --package-python "$RUNNER_TEMP/venv/bin/python"
+      - name: Retain qualified or partial batch evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: finite-blender-batch-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/finite-blender-batch/
+          retention-days: 30
+          if-no-files-found: warn

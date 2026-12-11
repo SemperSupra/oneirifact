@@ -1,0 +1,48 @@
+name: craniofacial-source-consumer-bridge-r0
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_contract_r0/**'
+      - '.github/workflows/qualify-craniofacial-contract-r0.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frame-identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Frame identity factorial and independent negative controls
+        run: |
+          set -euo pipefail
+          python3 research/craniofacial_contract_r0/frame_contract.py > frame.json
+          python3 research/craniofacial_contract_r0/frame_contract.py > frame-repeat.json
+          cmp frame.json frame-repeat.json
+          sha256sum frame.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: craniofacial-frame-r0
+          path: frame.json
+          retention-days: 7
+  surface-binding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Surface binding DOE and falsifiers
+        run: |
+          set -euo pipefail
+          python3 research/craniofacial_contract_r0/surface_binding.py > surface.json
+          python3 research/craniofacial_contract_r0/surface_binding.py > surface-repeat.json
+          cmp surface.json surface-repeat.json
+          sha256sum surface.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: craniofacial-surface-r0
+          path: surface.json
+          retention-days: 7

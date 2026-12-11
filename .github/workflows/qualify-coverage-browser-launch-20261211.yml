@@ -17,11 +17,10 @@ jobs:
         browser: [runner-chrome, pinned-chromium]
     env:
       BASE: 1ab20870acf6e3fd9ea04131dce43d74631dbd0b
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/oneirifact-chromium
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -31,7 +30,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/coverage"
           mkdir -p "$out"
-          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse HEAD~2)" = "$BASE"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git diff --name-only "$BASE" HEAD)" = ".github/workflows/qualify-coverage-browser-launch-20261211.yml"
           {
@@ -43,6 +42,7 @@ jobs:
         if: matrix.browser == 'pinned-chromium'
         run: |
           set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/oneirifact-chromium"
           npx --yes --package=playwright@1.58.0 playwright install chromium 2>&1 | tee "$RUNNER_TEMP/coverage/install.log"
       - name: Run existing coverage witness
         env:
@@ -54,7 +54,7 @@ jobs:
             binary="$(command -v google-chrome)"
           else
             shopt -s nullglob
-            browsers=("$PLAYWRIGHT_BROWSERS_PATH"/chromium-*/chrome-linux64/chrome)
+            browsers=("$RUNNER_TEMP/oneirifact-chromium"/chromium-*/chrome-linux64/chrome)
             test "${#browsers[@]}" -eq 1
             binary="${browsers[0]}"
           fi

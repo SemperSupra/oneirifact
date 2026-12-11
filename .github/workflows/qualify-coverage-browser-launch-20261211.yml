@@ -1,0 +1,79 @@
+name: Qualify anatomy coverage Chromium launch
+on:
+  push:
+    branches: [qa/coverage-browser-runtime-20261211]
+    paths:
+      - '.github/workflows/qualify-coverage-browser-launch-20261211.yml'
+permissions:
+  contents: read
+jobs:
+  coverage:
+    if: github.repository == 'SemperSupra/oneirifact' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [runner-chrome, pinned-chromium]
+    env:
+      BASE: 1ab20870acf6e3fd9ea04131dce43d74631dbd0b
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/oneirifact-chromium
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Pin unchanged product and coverage assertions
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/coverage"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git diff --name-only "$BASE" HEAD)" = ".github/workflows/qualify-coverage-browser-launch-20261211.yml"
+          {
+            git rev-parse HEAD HEAD^
+            node --version
+            sha256sum tests/smoke_anatomy_coverage.mjs site/anatomy/coverage.html site/human/anatomy-taxonomy.json
+          } | tee "$out/source.txt"
+      - name: Provision pinned Chromium treatment
+        if: matrix.browser == 'pinned-chromium'
+        run: |
+          set -euo pipefail
+          npx --yes --package=playwright@1.58.0 playwright install chromium 2>&1 | tee "$RUNNER_TEMP/coverage/install.log"
+      - name: Run existing coverage witness
+        env:
+          BROWSER_ARM: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/coverage"
+          if [[ "$BROWSER_ARM" == 'runner-chrome' ]]; then
+            binary="$(command -v google-chrome)"
+          else
+            shopt -s nullglob
+            browsers=("$PLAYWRIGHT_BROWSERS_PATH"/chromium-*/chrome-linux64/chrome)
+            test "${#browsers[@]}" -eq 1
+            binary="${browsers[0]}"
+          fi
+          test -x "$binary"
+          printf '%s\n' "$binary" > "$out/browser.txt"
+          timeout 20s "$binary" --version | tee -a "$out/browser.txt"
+          ONEIRIFACT_CHROMIUM="$binary" node tests/smoke_anatomy_coverage.mjs "$out" 2>&1 | tee "$out/coverage.log"
+          test -s "$out/receipt.json"
+      - name: Record evidence digests
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/coverage"
+          cd "$RUNNER_TEMP/coverage"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: coverage-launch-${{ matrix.browser }}
+          path: ${{ runner.temp }}/coverage/
+          retention-days: 14
+          if-no-files-found: error

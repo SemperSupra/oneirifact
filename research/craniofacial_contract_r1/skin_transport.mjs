@@ -22,7 +22,7 @@ const head=skin.joints.map((node,i)=>({name:model.doc.nodes[node].name,i})).find
 assert(head,'Source head joint missing');
 const point=(p,i)=>[p[i*3],p[i*3+1],p[i*3+2]];
 const minus=(a,b)=>a.map((x,i)=>x-b[i]);
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]*0+a[0]*b[1]-a[1]*b[0]];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const len=p=>Math.hypot(...p);
 const area2=(p,ids)=>len(cross(minus(point(p,ids[1]),point(p,ids[0])),minus(point(p,ids[2]),point(p,ids[0]))));
 const wHead=v=>{let w=0;for(let s=0;s<mesh.weightSets;s++)for(let k=0;k<4;k++)if(mesh.joints[s][4*v+k]===head.i)w+=mesh.weights[s][4*v+k];return w};

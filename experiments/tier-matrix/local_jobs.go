@@ -447,6 +447,9 @@ func (l *LocalLedger) Claim(id string, tick, ttl int64) (LocalJob, error) {
 	if job.LeaseEpoch == ^uint64(0) {
 		return LocalJob{}, errors.New("LEASE_OVERFLOW")
 	}
+	if _, err := l.ReadObject(job.SourceSHA256); err != nil {
+		return LocalJob{}, fmt.Errorf("TRANSITION_SOURCE_OBJECT_INVALID: %w", err)
+	}
 	job.State = JobRunning
 	job.LeaseEpoch++
 	job.LeaseUntil = tick + ttl
@@ -474,6 +477,9 @@ func (l *LocalLedger) Complete(id string, epoch uint64, tick int64, output []byt
 	}
 	if job.State != JobRunning || epoch != job.LeaseEpoch || tick >= job.LeaseUntil {
 		return LocalJob{}, errors.New("STALE_OR_EXPIRED_LEASE")
+	}
+	if _, err := l.ReadObject(job.SourceSHA256); err != nil {
+		return LocalJob{}, fmt.Errorf("TRANSITION_SOURCE_OBJECT_INVALID: %w", err)
 	}
 	if _, err := l.saveObject(output); err != nil {
 		return LocalJob{}, err

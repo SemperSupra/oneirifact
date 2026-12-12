@@ -295,6 +295,21 @@ func (l *LocalLedger) saveObject(value []byte) (string, error) {
 	return hash, nil
 }
 
+// A cached idempotency record is not proof that its referenced objects still
+// exist and match their content addresses. Verify, never repair, on replay.
+// This remains a single-cooperating-process journal, not a TOCTOU defense.
+func (l *LocalLedger) verifyReplayObjects(job LocalJob) error {
+	if _, err := l.ReadObject(job.SourceSHA256); err != nil {
+		return fmt.Errorf("REPLAY_SOURCE_OBJECT_INVALID: %w", err)
+	}
+	if job.State == JobComplete {
+		if _, err := l.ReadObject(job.OutputSHA256); err != nil {
+			return fmt.Errorf("REPLAY_OUTPUT_OBJECT_INVALID: %w", err)
+		}
+	}
+	return nil
+}
+
 func copyLocalJobs(src map[string]LocalJob) map[string]LocalJob {
 	dst := make(map[string]LocalJob, len(src)+1)
 	for k, v := range src {
@@ -401,6 +416,9 @@ func (l *LocalLedger) Submit(r Request, candidates []Candidate, source []byte) (
 		if old.SourceSHA256 != record.SourceSHA256 || old.Operation != record.Operation || old.Provider != record.Provider || old.Units != record.Units {
 			return LocalJob{}, errors.New("IDEMPOTENCY_CONFLICT")
 		}
+		if err := l.verifyReplayObjects(old); err != nil {
+			return LocalJob{}, err
+		}
 		return old, nil
 	}
 	if _, err := l.saveObject(source); err != nil {
@@ -449,6 +467,9 @@ func (l *LocalLedger) Complete(id string, epoch uint64, tick int64, output []byt
 	}
 	hash := localDigest(output)
 	if job.State == JobComplete && job.LeaseEpoch == epoch && job.OutputSHA256 == hash {
+		if err := l.verifyReplayObjects(job); err != nil {
+			return LocalJob{}, err
+		}
 		return job, nil
 	}
 	if job.State != JobRunning || epoch != job.LeaseEpoch || tick >= job.LeaseUntil {

@@ -80,17 +80,68 @@ def artifact(path, out):
             (out/name).write_bytes(b)
         return json.loads(member("predictions.json"))
 
-def language(tok, eos):
+def suffix_body(tok, prefix, complete, expected, eos_ids):
+    if complete[:len(prefix)] != prefix or len(complete) <= len(prefix):
+        raise ValueError("assistant token prefix mismatch")
+    suffix = complete[len(prefix):]
+    stops = [i for i,t in enumerate(suffix) if t in eos_ids]
+    if len(stops) != 1 or stops[0] == 0:
+        raise ValueError("unique configured assistant EOS required")
+    i = stops[0]
+    body, eos, trailer = suffix[:i], suffix[i], suffix[i+1:]
+    decoded = tok.decode(body, skip_special_tokens=False, clean_up_tokenization_spaces=False)
+    if decoded.strip() != expected or parse(strict_json(decoded)) != parse(strict_json(expected)):
+        raise ValueError("contextual canonical body mismatch")
+    if tok.decode(trailer, skip_special_tokens=False, clean_up_tokenization_spaces=False).strip():
+        raise ValueError("non-whitespace assistant trailer")
+    if any(t in tok.all_special_ids for t in body + trailer):
+        raise ValueError("unexpected special token in body or trailer")
+    return body, eos, trailer
+
+def text_context(proc, r):
+    msg = [{"role":"user","content":[{"type":"image"},{"type":"text","text":r["prompt"]}]}]
+    prompt = proc.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
+    def full(s):
+        return proc.apply_chat_template(msg + [{"role":"assistant","content":[{"type":"text","text":s}]}],
+                                        tokenize=False, add_generation_prompt=False)
+    return prompt, full
+
+def contextual_language(proc, root, samples, eos_ids, device, dtype):
+    tok = proc.tokenizer
+    if not eos_ids:
+        raise ValueError("missing generation EOS")
+    prompt, full = text_context(proc, samples[0])
+    prefix = tok.encode(prompt, add_special_tokens=False)
     t = Trie()
+    reference = None
+    # Compare template-tokenized suffix to actual image-processor suffix for
+    # every original and permuted held-out context before full-domain admission.
+    contexts = samples + [dict(r, _image_bytes=samples[(i-1)%len(samples)]["_image_bytes"])
+                          for i,r in enumerate(samples)]
+    for r in contexts:
+        rp, rf = text_context(proc, r)
+        target = canonical(r["target"])
+        if rp != prompt or rf(target) != full(target):
+            raise ValueError("unexpected template context variation")
+        x = encode(proc, root, r, False, device, dtype)["input_ids"][0].tolist()
+        y = encode(proc, root, r, True, device, dtype)["input_ids"][0].tolist()
+        actual = suffix_body(tok, x, y, target, eos_ids)
+        textual = suffix_body(tok, prefix, tok.encode(full(target), add_special_tokens=False),
+                              target, eos_ids)
+        if actual != textual:
+            raise ValueError("text-template and actual processor suffix differ")
+        term = (actual[1], actual[2])
+        if reference is None: reference = term
+        if reference != term: raise ValueError("context termination variation")
     for vals in itertools.product(*DOMAIN):
-        s = canonical(program(list(vals)))
-        ids = tok.encode(s, add_special_tokens=False)
-        if eos in ids or tok.decode(ids, skip_special_tokens=False, clean_up_tokenization_spaces=False) != s:
-            raise ValueError("noncanonical tokenizer roundtrip")
-        if parse(strict_json(s)) != list(vals): raise ValueError("program roundtrip")
-        t.add(ids, list(vals))
+        target = canonical(program(list(vals)))
+        body, eos, trailer = suffix_body(tok, prefix,
+            tok.encode(full(target), add_special_tokens=False), target, eos_ids)
+        if (eos,trailer) != reference: raise ValueError("domain termination variation")
+        if parse(strict_json(target)) != list(vals): raise ValueError("program roundtrip")
+        t.add(body, list(vals))
     if len(t.final) != 16000: raise ValueError("domain cardinality")
-    return t
+    return t, reference[0], reference[1], len(contexts)
 
 @torch.no_grad()
 def constrained(model, proc, root, samples, trie, eos):
@@ -103,11 +154,13 @@ def constrained(model, proc, root, samples, trie, eos):
             return trie.allowed(ids[n:].tolist(),eos)
         output=model.generate(**x, max_new_tokens=trie.maxlen+1, do_sample=False,
                               eos_token_id=eos, prefix_allowed_tokens_fn=allowed)
+        if output[0,:n].tolist()!=x["input_ids"][0].tolist(): raise ValueError("generated prompt drift")
         ids=output[0,n:].tolist()
         if not ids or ids[-1]!=eos or eos in ids[:-1]: raise ValueError("termination")
         text=proc.tokenizer.decode(ids[:-1],skip_special_tokens=False,clean_up_tokenization_spaces=False)
         v=trie.value(ids[:-1])
-        if parse(strict_json(text))!=v: raise ValueError("independent decode mismatch")
+        if text.strip()!=canonical(program(v)) or parse(strict_json(text))!=v:
+            raise ValueError("independent canonical decode mismatch")
         result.append(v);raw.append({"id":r["id"],"raw":text,"tokens":ids})
     return result,raw
 
@@ -158,25 +211,11 @@ def main():
             tok=proc.tokenizer
             eos_ids=model.generation_config.eos_token_id
             eos_ids=[eos_ids] if isinstance(eos_ids,int) else list(eos_ids or [])
-            # Derive the actual supervised assistant terminator, not an assumed EOS.
-            terminators=set()
-            for r in samples:
-                x=encode(proc,a.data,r,False,device,torch.float32)
-                y=encode(proc,a.data,r,True,device,torch.float32)
-                n=x["input_ids"].shape[-1]
-                target=tok.encode(canonical(r["target"]),add_special_tokens=False)
-                suffix=y["input_ids"][0,n:].tolist()
-                if suffix[:len(target)]!=target or len(suffix)<=len(target):
-                    record("context_failure",{"id":r["id"],"target":target,"suffix":suffix})
-                    raise ValueError("assistant context tokenization mismatch")
-                terminators.add(suffix[len(target)])
-            if len(terminators)!=1 or not terminators.issubset(eos_ids):
-                record("terminator_failure",{"supervised":sorted(terminators),"generation":eos_ids})
-                raise ValueError("assistant terminator mismatch")
-            eos=next(iter(terminators))
-            trie=language(tok,eos)
+            trie,eos,trailer,context_count=contextual_language(proc,a.data,samples,eos_ids,device,torch.float32)
             record("language",{"programs":len(trie.final),"nodes":len(trie.edges),
-                               "max_tokens":trie.maxlen,"eos":eos,"context_cases":16})
+                               "max_tokens":trie.maxlen,"eos":eos,"trailer":trailer,
+                               "actual_processor_context_cases":context_count,
+                               "full_domain":"fixed chat template tokenizer; actual processor equivalence on held-out contexts"})
             baseline,raw_baseline=generate(model,proc,a.data,samples,device,torch.float32)
             write_json(a.out/"unconstrained.json",raw_baseline)
             record("unconstrained",baseline)

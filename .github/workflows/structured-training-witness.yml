@@ -1,0 +1,47 @@
+name: Structured program training witness
+on:
+  pull_request:
+    paths:
+      - 'research/structured_training/**'
+      - '.github/workflows/structured-training-witness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu-training:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [37, 71]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install CPU research dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/structured-training-venv"
+          "$RUNNER_TEMP/structured-training-venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1'
+          "$RUNNER_TEMP/structured-training-venv/bin/python" -m pip install --disable-pip-version-check 'numpy==2.2.6' 'Pillow==11.3.0'
+      - name: Train, score, rehydrate and export a visual witness
+        run: |
+          "$RUNNER_TEMP/structured-training-venv/bin/python" research/structured_training/train.py train --out "$RUNNER_TEMP/structured-result" --device cpu --seed ${{ matrix.seed }}
+          "$RUNNER_TEMP/structured-training-venv/bin/python" research/structured_training/train.py export --out "$RUNNER_TEMP/structured-data" --seed ${{ matrix.seed }} --train 64 --valid 16 --test 16
+          "$RUNNER_TEMP/structured-training-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/structured-result/environment.txt"
+          git rev-parse HEAD > "$RUNNER_TEMP/structured-result/source-commit.txt"
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: structured-training-seed-${{ matrix.seed }}
+          path: |
+            ${{ runner.temp }}/structured-result/
+            ${{ runner.temp }}/structured-data/
+          if-no-files-found: warn
+          retention-days: 7

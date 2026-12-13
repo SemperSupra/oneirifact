@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Offline supervised LoRA RDTE against an explicitly verified hydrated VLM."""
-import argparse, gc, hashlib, io, json, os, random, time
+import argparse, gc, hashlib, io, json, os, random, shutil, tempfile, time
+from contextlib import contextmanager
 from pathlib import Path
 os.environ["HF_HUB_OFFLINE"]="1"
 os.environ["TRANSFORMERS_OFFLINE"]="1"
 os.environ["TOKENIZERS_PARALLELISM"]="false"
 import torch
 from PIL import Image
-from transformers import AutoProcessor, AutoModelForImageTextToText
-from peft import LoraConfig, get_peft_model, PeftModel
 from train import SCHEMA, PROMPT, canonical, parse, metrics, sha, write_json, render, montage
 
 # Complete identity from the prior independently acquired public candidate.
 MODEL_MANIFEST_SHA256 = "6c0d3f852ec7055cffbdc67c10bbac80b68429427f881eb4221531d65ac23e0b"
+MODEL_WEIGHT_SHA256 = "74dea5904032e5ae99a2e0eef5179e6ac0f1dedc3ab0c7c2a5d4d387c843203e"
 
 def rows(root, expected_sha):
     result={}; seen=set(); images=set()
@@ -53,7 +53,7 @@ def verify_model(root):
     body={k:v for k,v in m.items() if k!="content_manifest_sha256"}
     if hashlib.sha256(json.dumps(body,sort_keys=True,separators=(",",":")).encode()).hexdigest()!=m["content_manifest_sha256"]: raise ValueError("receipt digest")
     if m["repository"]!="HuggingFaceTB/SmolVLM-256M-Instruct" or m["revision"]!="2eecbc5556835a7624b2a918cfee2ce19a4d871f" or m["license"]!="Apache-2.0": raise ValueError("unapproved identity")
-    if m["files"]["model.safetensors"]["sha256"]!="74dea5904032e5ae99a2e0eef5179e6ac0f1dedc3ab0c7c2a5d4d387c843203e": raise ValueError("weight identity")
+    if m["files"]["model.safetensors"]["sha256"]!=MODEL_WEIGHT_SHA256: raise ValueError("weight identity")
     model=root/"model"
     if set(m["files"])!=set(x.name for x in model.iterdir()): raise ValueError("file set")
     for name,v in m["files"].items():
@@ -65,6 +65,20 @@ def verify_model(root):
             for b in iter(lambda:f.read(1024*1024),b""): h.update(b)
         if h.hexdigest()!=v["sha256"]: raise ValueError("model hash")
     return m,model
+
+@contextmanager
+def model_snapshot(root):
+    # A private per-invocation directory, not the caller's mutable model path.
+    # Reverify copied bytes before either processor or model consumes them.
+    m,source=verify_model(root)
+    with tempfile.TemporaryDirectory(prefix="oneirifact-vlm-") as tmp:
+        snapshot=Path(tmp)
+        dest=snapshot/"model";dest.mkdir()
+        (snapshot/"manifest.json").write_text(json.dumps(m))
+        for name in m["files"]:
+            shutil.copyfile(source/name,dest/name)
+        verified,model_dir=verify_model(snapshot)
+        yield verified,model_dir
 
 def encode(proc,root,r,answer,device,dtype):
     with Image.open(io.BytesIO(r["_image_bytes"])) as im: im=im.convert("RGB")
@@ -118,11 +132,17 @@ def main():
     if not 1<=a.steps<=10000 or not 1<=a.eval_count<=128 or not 0<a.lr<=0.01: raise ValueError("budget")
     if a.device=="cuda" and not torch.cuda.is_available(): raise RuntimeError("CUDA unavailable; no fallback")
     if a.device=="mps" and not torch.backends.mps.is_available(): raise RuntimeError("MPS unavailable; no fallback")
+    data=rows(a.data,a.data_manifest_sha256)
+    with model_snapshot(a.candidate) as (m,model_dir):
+        run(a,m,model_dir,data)
+
+def run(a,m,model_dir,data):
+    from transformers import AutoProcessor, AutoModelForImageTextToText
+    from peft import LoraConfig, get_peft_model, PeftModel
     a.out.mkdir(parents=True,exist_ok=False); start=time.monotonic()
     torch.manual_seed(a.seed);torch.set_num_threads(2);rng=random.Random(a.seed)
     device=torch.device(a.device)
     dtype=torch.bfloat16 if a.device=="cuda" and torch.cuda.is_bf16_supported() else torch.float32
-    m,model_dir=verify_model(a.candidate);data=rows(a.data,a.data_manifest_sha256)
     proc=AutoProcessor.from_pretrained(model_dir,local_files_only=True,trust_remote_code=False)
     def base():
         return AutoModelForImageTextToText.from_pretrained(model_dir,local_files_only=True,trust_remote_code=False,use_safetensors=True,torch_dtype=dtype,attn_implementation="eager").to(device)

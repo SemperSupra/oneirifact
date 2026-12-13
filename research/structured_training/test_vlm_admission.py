@@ -2,8 +2,11 @@
 """Admission regressions for original synthetic dataset and pinned model identity."""
 import copy, json, tempfile, unittest
 from pathlib import Path
+from unittest.mock import patch
+import shutil
+import vlm_sft
 from train import canonical, export_dataset, sha, split_data
-from vlm_sft import rows, verify_model
+from vlm_sft import rows, verify_model, model_snapshot
 
 class Admission(unittest.TestCase):
     def setUp(self):
@@ -58,5 +61,34 @@ class Admission(unittest.TestCase):
         m["content_manifest_sha256"]=sha(canonical(m).encode())
         (root/"manifest.json").write_text(json.dumps(m))
         with self.assertRaisesRegex(ValueError,"model manifest pin"):verify_model(root)
+
+    def fake_model(self):
+        root=Path(self.tmp.name)/"candidate";root.mkdir()
+        model=root/"model";model.mkdir()
+        (model/"model.safetensors").write_bytes(b"synthetic test bytes")
+        (model/"config.json").write_bytes(b"{}")
+        records={p.name:{"size":p.stat().st_size,"sha256":sha(p.read_bytes())} for p in model.iterdir()}
+        m={"schema":"maf-vlm-candidate/v1","state":"candidate-unapproved","repository":"HuggingFaceTB/SmolVLM-256M-Instruct","revision":"2eecbc5556835a7624b2a918cfee2ce19a4d871f","license":"Apache-2.0","files":records}
+        m["content_manifest_sha256"]=sha(canonical(m).encode())
+        (root/"manifest.json").write_text(json.dumps(m))
+        return root,m
+    def test_owned_model_snapshot(self):
+        root,m=self.fake_model()
+        with patch.object(vlm_sft,"MODEL_MANIFEST_SHA256",m["content_manifest_sha256"]),patch.object(vlm_sft,"MODEL_WEIGHT_SHA256",m["files"]["model.safetensors"]["sha256"]):
+            with model_snapshot(root) as (actual,model):
+                self.assertEqual(actual,m)
+                self.assertNotEqual(model,root/"model")
+                (root/"model"/"config.json").write_bytes(b"changed")
+                self.assertEqual((model/"config.json").read_bytes(),b"{}")
+            self.assertFalse(model.exists())
+    def test_mutated_model_copy_refused(self):
+        root,m=self.fake_model()
+        original_copy=shutil.copyfile
+        def tampered_copy(source,dest):
+            original_copy(source,dest)
+            if dest.name=="config.json": dest.write_bytes(b"[]")
+        with patch.object(vlm_sft,"MODEL_MANIFEST_SHA256",m["content_manifest_sha256"]),patch.object(vlm_sft,"MODEL_WEIGHT_SHA256",m["files"]["model.safetensors"]["sha256"]),patch.object(vlm_sft.shutil,"copyfile",side_effect=tampered_copy):
+            with self.assertRaisesRegex(ValueError,"model hash"):
+                with model_snapshot(root):self.fail("mutated snapshot admitted")
 
 if __name__=="__main__":unittest.main()

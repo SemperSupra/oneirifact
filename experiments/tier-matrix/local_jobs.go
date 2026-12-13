@@ -421,6 +421,11 @@ func (l *LocalLedger) Submit(r Request, candidates []Candidate, source []byte) (
 		}
 		return old, nil
 	}
+	// Refuse a deterministic capacity violation before publishing any object.
+	// The commit check remains authoritative; this is not a stale-opener fence.
+	if l.rev >= maxLocalRevisions || len(l.jobs) >= maxLocalJobs {
+		return LocalJob{}, errors.New("JOURNAL_BUDGET_EXCEEDED")
+	}
 	if _, err := l.saveObject(source); err != nil {
 		return LocalJob{}, err
 	}
@@ -480,6 +485,11 @@ func (l *LocalLedger) Complete(id string, epoch uint64, tick int64, output []byt
 	}
 	if _, err := l.ReadObject(job.SourceSHA256); err != nil {
 		return LocalJob{}, fmt.Errorf("TRANSITION_SOURCE_OBJECT_INVALID: %w", err)
+	}
+	// Completion does not increase job count. Existing jobs may finish at capacity.
+	// Preserve idempotent replay above and refuse before publishing new output.
+	if l.rev >= maxLocalRevisions || len(l.jobs) > maxLocalJobs {
+		return LocalJob{}, errors.New("JOURNAL_BUDGET_EXCEEDED")
 	}
 	if _, err := l.saveObject(output); err != nil {
 		return LocalJob{}, err

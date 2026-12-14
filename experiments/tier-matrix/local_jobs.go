@@ -318,6 +318,19 @@ func copyLocalJobs(src map[string]LocalJob) map[string]LocalJob {
 	return dst
 }
 
+// Reject a known stale sequential opener before publishing a new object.
+// This is only an early check: the final no-clobber publication is still
+// required, and concurrent writers can race between these checks.
+func (l *LocalLedger) checkNextSnapshotAbsent() error {
+	final := filepath.Join(l.root, fmt.Sprintf("snapshot-%016d.json", l.rev+1))
+	if _, err := os.Lstat(final); err == nil {
+		return errors.New("SNAPSHOT_ALREADY_EXISTS")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 func (l *LocalLedger) commit(next map[string]LocalJob, tick int64) error {
 	if l.rev >= maxLocalRevisions || len(next) > maxLocalJobs {
 		return errors.New("JOURNAL_BUDGET_EXCEEDED")
@@ -426,6 +439,9 @@ func (l *LocalLedger) Submit(r Request, candidates []Candidate, source []byte) (
 	if l.rev >= maxLocalRevisions || len(l.jobs) >= maxLocalJobs {
 		return LocalJob{}, errors.New("JOURNAL_BUDGET_EXCEEDED")
 	}
+	if err := l.checkNextSnapshotAbsent(); err != nil {
+		return LocalJob{}, err
+	}
 	if _, err := l.saveObject(source); err != nil {
 		return LocalJob{}, err
 	}
@@ -490,6 +506,9 @@ func (l *LocalLedger) Complete(id string, epoch uint64, tick int64, output []byt
 	// Preserve idempotent replay above and refuse before publishing new output.
 	if l.rev >= maxLocalRevisions || len(l.jobs) > maxLocalJobs {
 		return LocalJob{}, errors.New("JOURNAL_BUDGET_EXCEEDED")
+	}
+	if err := l.checkNextSnapshotAbsent(); err != nil {
+		return LocalJob{}, err
 	}
 	if _, err := l.saveObject(output); err != nil {
 		return LocalJob{}, err

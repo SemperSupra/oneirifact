@@ -6,11 +6,13 @@ the deployed workspace manifest and every asset against the staged artifact.
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -115,8 +117,11 @@ def _canonical_candidates(data, path):
         combos = [combo + [option] for combo in combos
                   for option in options]
     # Deduplicate by removal-span key, never by retaining candidate
-    # byte strings: at most one full-sized candidate exists at a time
-    # alongside the raw response. Distinct span sets that happen to
+    # byte strings. This is a retained-set claim only, not peak-memory
+    # closure: slicing/joining still allocates transient full-sized
+    # copies alongside the raw response (independent synthetic probe,
+    # governance#264 R199: ~3.0x raw traced peak at 2 MiB). Distinct
+    # span sets that happen to
     # yield identical bytes are harmless duplicates for the caller's
     # existential exact-manifest digest check.
     seen_spans = set()
@@ -325,9 +330,19 @@ def _fetch(url, headers, max_bytes, verify_digest=None):
         # 30x reaches here only if a handler declines it; _NoRedirect raises
         # FetchError first. Either way it is a policy failure, not propagation.
         retryable = error.code in (404, 408, 429) or error.code >= 500
-        raise FetchError(f"HTTP {error.code} for {url}",
+        code = error.code
+        error.close()
+        raise FetchError(f"HTTP {code} for {url}",
                          retryable=retryable) from None
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
+    except urllib.error.URLError as error:
+        # A TLS certificate failure is a permanent trust-boundary
+        # failure, not propagation: fail closed without retry. Other
+        # transport failures may be transient.
+        retryable = not isinstance(error.reason,
+                                   ssl.SSLCertVerificationError)
+        raise FetchError(f"fetch failed for {url}: {error}",
+                         retryable=retryable) from None
+    except (TimeoutError, OSError) as error:
         raise FetchError(f"fetch failed for {url}: {error}",
                          retryable=True) from None
     with response:
@@ -337,7 +352,14 @@ def _fetch(url, headers, max_bytes, verify_digest=None):
                              retryable=status in (404, 408, 429) or status >= 500)
         if response.geturl() != url:
             raise FetchError("response URL differs from pinned request URL")
-        data = response.read(max_bytes + 1)
+        try:
+            data = response.read(max_bytes + 1)
+        except (TimeoutError, OSError, http.client.HTTPException) as error:
+            # Body-phase transport failures (read timeout, incomplete
+            # read) get the same bounded retryable classification as
+            # open-phase ones; policy/cap failures above do not.
+            raise FetchError(f"fetch failed for {url}: {error}",
+                             retryable=True) from None
     if len(data) > max_bytes:
         raise FetchError(f"response exceeds expected size cap for {url}")
     return data

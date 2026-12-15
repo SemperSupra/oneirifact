@@ -1,13 +1,16 @@
 import email.message
+import http.client
 import http.server
 import io
 import json
 import os
+import ssl
 from pathlib import Path
 import tempfile
 import threading
 import unittest
 from unittest.mock import patch
+import urllib.error
 import urllib.request
 
 import verify_delivery as delivery
@@ -357,6 +360,52 @@ class FetchBoundaryTests(unittest.TestCase):
             b"pinned-ok")
         self.assertEqual(len(seen), 1)
         self.assertEqual({k.lower(): v for k, v in seen[0][3].items()}.get("cf-access-client-id"), "dummy-id")
+
+    def test_error_phase_taxonomy_and_cleanup(self):
+        # R199 (governance#264): body-phase transport failures are
+        # retryable like open-phase ones, TLS certificate failure is
+        # permanent/nonretryable, and a retained HTTPError response is
+        # closed deterministically. Synthetic opener only.
+        def raising(error):
+            def respond(request):
+                raise error
+            return FakeOpener(respond)
+
+        class ReadFails(FakeResponse):
+            def __init__(self, url, error):
+                super().__init__(url)
+                self._error = error
+
+            def read(self, size=-1):
+                raise self._error
+
+        for error in (TimeoutError("synthetic read timeout"),
+                      http.client.IncompleteRead(b"x", 2)):
+            opener = FakeOpener(
+                lambda req, e=error: ReadFails(req.full_url, e))
+            with self.subTest(error=type(error).__name__):
+                with self.assertRaises(delivery.FetchError) as caught:
+                    self.fetch_with(opener)
+                self.assertTrue(caught.exception.retryable)
+
+        tls = urllib.error.URLError(
+            ssl.SSLCertVerificationError(1, "synthetic invalid cert"))
+        with self.assertRaises(delivery.FetchError) as caught:
+            self.fetch_with(raising(tls))
+        self.assertFalse(caught.exception.retryable)
+
+        transient = urllib.error.URLError(TimeoutError("synthetic"))
+        with self.assertRaises(delivery.FetchError) as caught:
+            self.fetch_with(raising(transient))
+        self.assertTrue(caught.exception.retryable)
+
+        body = io.BytesIO(b"synthetic")
+        http_error = urllib.error.HTTPError(
+            BASE + "index.html", 503, "synthetic", {}, body)
+        with self.assertRaises(delivery.FetchError) as caught:
+            self.fetch_with(raising(http_error))
+        self.assertTrue(caught.exception.retryable)
+        self.assertTrue(body.closed)
 
     def test_urls_outside_pinned_origin_or_path_never_requested(self):
         opener = FakeOpener(lambda req: FakeResponse(req.full_url))

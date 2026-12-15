@@ -1,4 +1,4 @@
-name: Qualify public showcase
+name: Qualify workspace
 
 on:
   pull_request:

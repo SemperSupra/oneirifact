@@ -1,8 +1,10 @@
+import http.server
 import io
 import json
 import os
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 import urllib.request
@@ -18,6 +20,30 @@ class EdgeInjectionTests(unittest.TestCase):
                   b"</script></body></html>")
         self.assertEqual(delivery.strip_edge_injection(served, "a/b.html"),
                          asset)
+
+    def test_strips_cloudflare_analytics_beacon_from_html(self):
+        asset = b"<html><body>hi</body></html>"
+        served = (b'<html><body>hi<script type="module" '
+                  b'src="https://static.cloudflareinsights.com/beacon.min.js" '
+                  b'data-cf-beacon="{\"token\": \"x\"}"></script>'
+                  b"</body></html>")
+        self.assertEqual(delivery.strip_edge_injection(served, "a.html"),
+                         asset)
+
+    def test_strips_challenge_and_analytics_beacon_together(self):
+        asset = b"<html><body>hi</body></html>"
+        challenge = (b"<script>(function(){var u="
+                     b"'/cdn-cgi/challenge-platform/scripts/jsd/main.js';})();"
+                     b"</script>")
+        beacon = (b'<script type="module" '
+                  b'src="https://static.cloudflareinsights.com/beacon.min.js" '
+                  b'data-cf-beacon="{\"token\": \"x\"}"></script>')
+        for served in (b"<html><body>hi" + challenge + beacon
+                       + b"</body></html>",
+                       b"<html><body>hi" + beacon + challenge
+                       + b"</body></html>"):
+            self.assertEqual(delivery.strip_edge_injection(served, "a.html"),
+                             asset)
 
     def test_leaves_other_scripts_and_non_html_untouched(self):
         page = b"<script>var x='/cdn-cgi/other';</script>"
@@ -164,6 +190,45 @@ class FetchBoundaryTests(unittest.TestCase):
                             request, io.BytesIO(b""), code, "redirect",
                             {"Location": target}, target)
                     self.assertFalse(caught.exception.retryable)
+
+    def test_configured_opener_refuses_redirect_without_second_request(self):
+        # Synthetic local witness for the configured opener itself (not
+        # just the handler): a 302 must raise FetchError and the redirect
+        # target must never be requested, so dummy credential headers are
+        # never re-sent. _fetch's pinned-URL validation is covered
+        # separately; this exercises _OPENER directly against loopback.
+        hits = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                hits.append(self.path)
+                if self.path == "/start":
+                    self.send_response(302)
+                    self.send_header("Location", "/target")
+                    self.end_headers()
+                else:
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b"target")
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = "http://127.0.0.1:%d/start" % server.server_address[1]
+            request = urllib.request.Request(
+                url, headers=dict(DUMMY_HEADERS))
+            with self.assertRaises(delivery.FetchError) as caught:
+                delivery._OPENER.open(request, timeout=10)
+            self.assertFalse(caught.exception.retryable)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=10)
+        self.assertEqual(hits, ["/start"])
 
     def test_urls_outside_pinned_origin_or_path_never_requested(self):
         opener = FakeOpener(lambda req: FakeResponse(req.full_url))

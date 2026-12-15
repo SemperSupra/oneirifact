@@ -41,15 +41,18 @@ ALLOWED_BASE_PATH = "/workspace/"
 # every other query are refused.
 VERIFY_DIGEST = re.compile(r"[0-9a-f]{16}\Z")
 
-# Cloudflare injects a challenge-platform (bot/JSD) script into HTML responses
-# at the edge; it is not part of the deployed asset. Strip exactly that script
-# before byte comparison so HTML parity checks the asset, not the injection.
+# Cloudflare injects scripts into HTML responses at the edge (challenge-
+# platform bot/JSD, Web Analytics beacon); they are not part of the deployed
+# asset. Strip exactly those scripts before byte comparison so HTML parity
+# checks the asset, not the injection.
 EDGE_INJECTED_SCRIPT = re.compile(
     rb"<script[^>]*>(?:(?!</script>).)*?/cdn-cgi/challenge-platform/"
-    rb"(?:(?!</script>).)*?</script>", re.DOTALL)
+    rb"(?:(?!</script>).)*?</script>"
+    rb"|<script[^>]*src=\"https://static\.cloudflareinsights\.com/[^\"]*\""
+    rb"[^>]*></script>", re.DOTALL)
 
 
-# Bounded read allowance so an HTML asset plus the injected script can be
+# Bounded read allowance so an HTML asset plus the injected scripts can be
 # fetched before stripping; parity is still exact after the strip.
 EDGE_INJECTION_ALLOWANCE = 64 << 10
 

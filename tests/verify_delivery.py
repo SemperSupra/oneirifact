@@ -164,14 +164,27 @@ def verify(staged, base_url):
     else:
         raise ValueError("deployed manifest does not match staged manifest")
 
+    # Cache-bust with the manifest digest so a stale edge-cached asset from a
+    # previous deploy cannot masquerade as the current one.
+    bust = "?verify=" + sha(local_manifest)[:16]
+
     def check(entry):
-        data = strip_edge_injection(_fetch(base + entry["path"], headers),
-                                    entry["path"])
-        require(len(data) == entry["bytes"] and sha(data) == entry["sha256"],
-                "deployed asset mismatch: " + entry["path"])
+        data = strip_edge_injection(
+            _fetch(base + entry["path"] + bust, headers), entry["path"])
+        if len(data) == entry["bytes"] and sha(data) == entry["sha256"]:
+            return None
+        staged_bytes = (staged / entry["path"]).read_bytes()
+        diff = next((i for i, pair in enumerate(zip(data, staged_bytes))
+                     if pair[0] != pair[1]), min(len(data), len(staged_bytes)))
+        return ("deployed asset mismatch: %s expected %d bytes, got %d, "
+                "first diff at %d: got %r want %r" % (
+                    entry["path"], entry["bytes"], len(data), diff,
+                    data[max(0, diff - 20):diff + 40],
+                    staged_bytes[max(0, diff - 20):diff + 40]))
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(check, files))
+        mismatches = [m for m in pool.map(check, files) if m]
+    require(not mismatches, "\n".join(mismatches[:20]))
     return len(files)
 
 

@@ -10,6 +10,22 @@ import urllib.request
 import verify_delivery as delivery
 
 
+class EdgeInjectionTests(unittest.TestCase):
+    def test_strips_cloudflare_challenge_script_from_html(self):
+        asset = b"<html><body>hi</body></html>"
+        served = (b"<html><body>hi<script>(function(){var u="
+                  b"'/cdn-cgi/challenge-platform/scripts/jsd/main.js';})();"
+                  b"</script></body></html>")
+        self.assertEqual(delivery.strip_edge_injection(served, "a/b.html"),
+                         asset)
+
+    def test_leaves_other_scripts_and_non_html_untouched(self):
+        page = b"<script>var x='/cdn-cgi/other';</script>"
+        self.assertEqual(delivery.strip_edge_injection(page, "a.html"), page)
+        blob = b"<script>'/cdn-cgi/challenge-platform/x'</script>"
+        self.assertEqual(delivery.strip_edge_injection(blob, "a.bin"), blob)
+
+
 class DeliveryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -229,9 +245,28 @@ class VerifyBoundaryTests(unittest.TestCase):
         self.assertEqual([c[0] for c in calls],
                          [BASE + delivery.MANIFEST, BASE + "index.html"])
         self.assertEqual(calls[0][2], delivery.MAX_MANIFEST)
-        self.assertEqual(calls[1][2], len(self.index))
+        self.assertEqual(calls[1][2],
+                         len(self.index) + delivery.EDGE_INJECTION_ALLOWANCE)
         for _, headers, _ in calls:
             self.assertEqual(headers["CF-Access-Client-Id"], "dummy-id")
+
+    def test_verify_strips_edge_injection_beyond_asset_cap(self):
+        env = {"CF_ACCESS_CLIENT_ID": "dummy-id",
+               "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
+        injected = (self.index + b"<script>window.__CF$cv$params={};"
+                    b"'/cdn-cgi/challenge-platform/scripts/jsd/main.js';"
+                    b"</script>")
+
+        def fake_fetch(url, headers, max_bytes):
+            if url.endswith(delivery.MANIFEST):
+                return self.manifest
+            self.assertGreater(max_bytes, len(self.index))
+            self.assertLessEqual(len(injected), max_bytes)
+            return injected
+
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(delivery, "_fetch", side_effect=fake_fetch):
+            self.assertEqual(delivery.verify(self.dest, BASE), 1)
 
 
 if __name__ == "__main__":

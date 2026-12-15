@@ -12,6 +12,8 @@ from pathlib import Path
 import re
 import shutil
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -29,6 +31,10 @@ RETIRED_REVIEW_FILES = {
     "review/review.js",
 }
 INSPECTOR_PAGES = {"inspect/dependencies.json.html", "inspect/index.html"}
+# The service-token credentials may only ever be sent to this exact origin
+# and path prefix. Anything else is refused before a request is made.
+ALLOWED_HOST = "oneirifact.6502632.xyz"
+ALLOWED_BASE_PATH = "/workspace/"
 
 
 def require(condition, message):
@@ -118,12 +124,96 @@ def published_asset(name):
     return True
 
 
-def _fetch(url, headers):
+class FetchError(ValueError):
+    """A live-verification fetch failure.
+
+    ``retryable`` is True only for propagation-shaped failures (the deploy
+    may not be visible yet). Redirect, policy and boundary failures are
+    never retried: retrying them cannot make them safe or true.
+    """
+
+    def __init__(self, message, *, retryable=False):
+        super().__init__(message)
+        self.retryable = retryable
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect before it is followed.
+
+    The default handler would re-send the request -- service-token headers
+    included -- to the redirect target and only afterwards could a final-URL
+    check run. Raising here keeps the credentials on the first, pinned
+    request only.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise FetchError(f"redirect refused before follow: HTTP {code}")
+
+
+# No environment proxies either: the credentialed request goes directly to
+# the pinned origin or not at all.
+_OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}), _NoRedirect())
+
+
+def _validate_url(url):
+    """Pin a credentialed request to the exact HTTPS host and path prefix."""
+    try:
+        parsed = urllib.parse.urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        raise FetchError("invalid verification URL") from None
+    remainder = parsed.path[len(ALLOWED_BASE_PATH):] \
+        if parsed.path.startswith(ALLOWED_BASE_PATH) else None
+    require_url = (
+        parsed.scheme == "https"
+        and parsed.netloc == ALLOWED_HOST
+        and parsed.hostname == ALLOWED_HOST
+        and port is None
+        and parsed.username is None and parsed.password is None
+        and not parsed.query and not parsed.fragment
+        and remainder is not None
+        and (remainder == MANIFEST or safe_path(remainder)))
+    if not require_url:
+        raise FetchError("verification URL outside pinned origin/path: " + url)
+    return url
+
+
+def _canonical_base(base_url):
+    candidate = base_url.rstrip("/") + "/"
+    if candidate != f"https://{ALLOWED_HOST}{ALLOWED_BASE_PATH}":
+        raise FetchError("verification base outside pinned origin/path: " + base_url)
+    return candidate
+
+
+def _fetch(url, headers, max_bytes):
+    """Fetch one pinned URL; never follow a redirect; cap the read."""
+    _validate_url(url)
+    require(type(max_bytes) is int and 0 <= max_bytes <= MAX_FILE,
+            "invalid fetch size cap")
     request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        require("cloudflareaccess.com" not in response.geturl(),
-                "Access login redirect; service token not accepted")
-        return response.read()
+    try:
+        response = _OPENER.open(request, timeout=60)
+    except urllib.error.HTTPError as error:
+        # 30x reaches here only if a handler declines it; _NoRedirect raises
+        # FetchError first. Either way it is a policy failure, not propagation.
+        retryable = error.code in (404, 408, 429) or error.code >= 500
+        raise FetchError(f"HTTP {error.code} for {url}",
+                         retryable=retryable) from None
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        raise FetchError(f"fetch failed for {url}: {error}",
+                         retryable=True) from None
+    with response:
+        status = getattr(response, "status", 200)
+        if status != 200:
+            raise FetchError(f"unexpected HTTP {status} for {url}",
+                             retryable=status in (404, 408, 429) or status >= 500)
+        if response.geturl() != url:
+            raise FetchError("response URL differs from pinned request URL")
+        data = response.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise FetchError(f"response exceeds expected size cap for {url}")
+    return data
 
 
 def verify(staged, base_url):
@@ -133,27 +223,32 @@ def verify(staged, base_url):
     files = validate(document)
     client_id = os.environ.get("CF_ACCESS_CLIENT_ID", "")
     client_secret = os.environ.get("CF_ACCESS_CLIENT_SECRET", "")
-    require(bool(client_id) == bool(client_secret),
-            "CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET must both be set")
-    headers = {"User-Agent": "oneirifact-ci-verify"}
-    if client_id:
-        headers["CF-Access-Client-Id"] = client_id
-        headers["CF-Access-Client-Secret"] = client_secret
-    base = base_url.rstrip("/") + "/"
+    if not client_id or not client_secret:
+        # Distinct NOT_RUN: protected delivery was not verified at all.
+        # Never fall back to an anonymous fetch with a green result.
+        raise FetchError(
+            "NOT_RUN: CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET "
+            "must both be set for deployed-workspace verification")
+    headers = {"User-Agent": "oneirifact-ci-verify",
+               "CF-Access-Client-Id": client_id,
+               "CF-Access-Client-Secret": client_secret}
+    base = _canonical_base(base_url)
     # Asset propagation after deploy can lag; retry manifest parity briefly.
+    # Redirect/policy/boundary failures are not propagation and fail at once.
     for attempt in range(18):
         try:
-            if _fetch(base + MANIFEST, headers) == local_manifest:
+            if _fetch(base + MANIFEST, headers, MAX_MANIFEST) == local_manifest:
                 break
-        except Exception:
-            if attempt == 17:
+        except FetchError as error:
+            if not error.retryable or attempt == 17:
                 raise
-        time.sleep(10)
+        if attempt < 17:
+            time.sleep(10)
     else:
         raise ValueError("deployed manifest does not match staged manifest")
 
     def check(entry):
-        data = _fetch(base + entry["path"], headers)
+        data = _fetch(base + entry["path"], headers, entry["bytes"])
         require(len(data) == entry["bytes"] and sha(data) == entry["sha256"],
                 "deployed asset mismatch: " + entry["path"])
 

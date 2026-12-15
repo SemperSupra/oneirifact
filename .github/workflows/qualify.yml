@@ -204,6 +204,9 @@ jobs:
           set -eu
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
+          mkdir -p "$RUNNER_TEMP/cf-site/workspace"
+          cp site-public/index.html "$RUNNER_TEMP/cf-site/index.html"
+          cp -a "$RUNNER_TEMP/qualified-site/." "$RUNNER_TEMP/cf-site/workspace/"
           python3 - <<'PYEOF'
           import json, os
           config = {
@@ -212,7 +215,7 @@ jobs:
               "workers_dev": False,
               "preview_urls": False,
               "assets": {
-                  "directory": os.path.join(os.environ["RUNNER_TEMP"], "qualified-site"),
+                  "directory": os.path.join(os.environ["RUNNER_TEMP"], "cf-site"),
                   "html_handling": "auto-trailing-slash",
               },
           }

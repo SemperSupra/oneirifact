@@ -189,12 +189,6 @@ jobs:
           set -eu
           digest="$(python3 tests/verify_delivery.py stage site "$RUNNER_TEMP/qualified-site")"
           echo "sha256=$digest" >> "$GITHUB_OUTPUT"
-      - name: Upload sanitized public landing
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
-        with:
-          path: site-public
-          retention-days: 1
       - name: Deploy private Cloudflare copy behind Access
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ONEIRIFACT_CF_DEPLOY_ENABLED == 'true'
         env:
@@ -223,50 +217,3 @@ jobs:
               json.dump(config, f)
           PYEOF
           npx --yes wrangler@4 deploy --config "$RUNNER_TEMP/wrangler-oneirifact-private.json"
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: qualify
-    runs-on: ubuntu-24.04
-    timeout-minutes: 6
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Checkout exact qualified public source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Reject superseded source
-        env:
-          EXPECTED: ${{ github.sha }}
-        run: |
-          set -eu
-          current="$(git ls-remote https://github.com/SemperSupra/oneirifact.git refs/heads/main | cut -f 1)"
-          test "$current" = "$EXPECTED"
-      - name: Deploy sanitized public landing
-        id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
-      - name: Verify public landing only, workspace paths absent
-        env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: |
-          set -eu
-          test "${PAGE_URL%/}/" = "https://sempersupra.github.io/oneirifact/"
-          for attempt in $(seq 1 10); do
-            if curl --fail --silent --show-error --max-time 30 "$PAGE_URL" | grep -q "private and access-controlled"; then
-              for path in review/quality.json motion/ morph/ anatomy/ construction/; do
-                code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "${PAGE_URL%/}/$path")"
-                test "$code" = "404" || { echo "::error::$path returned $code, expected 404"; exit 1; }
-              done
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::error::Public landing did not go live"
-          exit 1
-

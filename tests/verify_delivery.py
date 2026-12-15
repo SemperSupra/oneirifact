@@ -35,6 +35,11 @@ INSPECTOR_PAGES = {"inspect/dependencies.json.html", "inspect/index.html"}
 # and path prefix. Anything else is refused before a request is made.
 ALLOWED_HOST = "oneirifact.6502632.xyz"
 ALLOWED_BASE_PATH = "/workspace/"
+# The only query a credentialed asset request may carry is the deterministic
+# cache-bust derived from the staged manifest digest (see verify()): exactly
+# "?verify=" plus 16 lowercase hex chars. The manifest request itself and
+# every other query are refused.
+VERIFY_DIGEST = re.compile(r"[0-9a-f]{16}\Z")
 
 # Cloudflare injects a challenge-platform (bot/JSD) script into HTML responses
 # at the edge; it is not part of the deployed asset. Strip exactly that script
@@ -174,8 +179,13 @@ _OPENER = urllib.request.build_opener(
     urllib.request.ProxyHandler({}), _NoRedirect())
 
 
-def _validate_url(url):
-    """Pin a credentialed request to the exact HTTPS host and path prefix."""
+def _validate_url(url, verify_digest=None):
+    """Pin a credentialed request to the exact HTTPS host and path prefix.
+
+    ``verify_digest`` is the manifest-derived cache-bust for one asset
+    request; when given, the URL query must be exactly that digest and
+    nothing else. The manifest request never carries a query.
+    """
     try:
         parsed = urllib.parse.urlsplit(url)
         port = parsed.port
@@ -183,13 +193,19 @@ def _validate_url(url):
         raise FetchError("invalid verification URL") from None
     remainder = parsed.path[len(ALLOWED_BASE_PATH):] \
         if parsed.path.startswith(ALLOWED_BASE_PATH) else None
+    if remainder == MANIFEST or verify_digest is None:
+        query_ok = not parsed.query and verify_digest is None
+    else:
+        query_ok = (isinstance(verify_digest, str)
+                    and VERIFY_DIGEST.fullmatch(verify_digest) is not None
+                    and parsed.query == "verify=" + verify_digest)
     require_url = (
         parsed.scheme == "https"
         and parsed.netloc == ALLOWED_HOST
         and parsed.hostname == ALLOWED_HOST
         and port is None
         and parsed.username is None and parsed.password is None
-        and not parsed.query and not parsed.fragment
+        and query_ok and not parsed.fragment
         and remainder is not None
         and (remainder == MANIFEST or safe_path(remainder)))
     if not require_url:
@@ -204,9 +220,9 @@ def _canonical_base(base_url):
     return candidate
 
 
-def _fetch(url, headers, max_bytes):
+def _fetch(url, headers, max_bytes, verify_digest=None):
     """Fetch one pinned URL; never follow a redirect; cap the read."""
-    _validate_url(url)
+    _validate_url(url, verify_digest)
     require(type(max_bytes) is int and 0 <= max_bytes <= MAX_FILE,
             "invalid fetch size cap")
     request = urllib.request.Request(url, headers=headers)
@@ -265,18 +281,34 @@ def verify(staged, base_url):
     else:
         raise ValueError("deployed manifest does not match staged manifest")
 
+    # Cache-bust assets (never the manifest) with the manifest digest so a
+    # stale edge-cached asset from a previous deploy cannot masquerade as
+    # the current one. _validate_url allows exactly this generated query.
+    verify_digest = sha(local_manifest)[:16]
+
     def check(entry):
         allowance = EDGE_INJECTION_ALLOWANCE \
             if entry["path"].lower().endswith((".html", ".htm")) else 0
         data = strip_edge_injection(
-            _fetch(base + entry["path"], headers,
-                   min(MAX_FILE, entry["bytes"] + allowance)),
+            _fetch(base + entry["path"] + "?verify=" + verify_digest,
+                   headers, min(MAX_FILE, entry["bytes"] + allowance),
+                   verify_digest=verify_digest),
             entry["path"])
-        require(len(data) == entry["bytes"] and sha(data) == entry["sha256"],
-                "deployed asset mismatch: " + entry["path"])
+        if len(data) == entry["bytes"] and sha(data) == entry["sha256"]:
+            return None
+        staged_bytes = (staged / entry["path"]).read_bytes()
+        diff = next((i for i, pair in enumerate(zip(data, staged_bytes))
+                     if pair[0] != pair[1]), min(len(data), len(staged_bytes)))
+        # Redacted diagnostic only: sizes, hashes and first-diff offset.
+        # Raw deployed/staged bytes never enter public CI logs.
+        return ("deployed asset mismatch: %s expected %d bytes "
+                "sha256 %s, got %d bytes sha256 %s, first diff at %d" % (
+                    entry["path"], entry["bytes"], entry["sha256"],
+                    len(data), sha(data), diff))
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(check, files))
+        mismatches = [m for m in pool.map(check, files) if m]
+    require(not mismatches, "\n".join(mismatches[:20]))
     return len(files)
 
 

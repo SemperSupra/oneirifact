@@ -140,9 +140,11 @@ class FakeOpener:
 
 
 class FetchBoundaryTests(unittest.TestCase):
-    def fetch_with(self, opener, url=BASE + "index.html", max_bytes=16):
+    def fetch_with(self, opener, url=BASE + "index.html", max_bytes=16,
+                   verify_digest=None):
         with patch.object(delivery, "_OPENER", opener):
-            return delivery._fetch(url, dict(DUMMY_HEADERS), max_bytes)
+            return delivery._fetch(url, dict(DUMMY_HEADERS), max_bytes,
+                                   verify_digest=verify_digest)
 
     def test_redirect_refused_before_follow_all_codes_and_targets(self):
         # Independent dummy-header witness: the handler must raise before
@@ -178,6 +180,36 @@ class FetchBoundaryTests(unittest.TestCase):
                 with self.assertRaises(delivery.FetchError):
                     self.fetch_with(opener, url=url)
         self.assertEqual(opener.requests, [])
+
+    def test_exact_verify_digest_query_allowed_for_assets_only(self):
+        digest = "0123456789abcdef"
+        url = BASE + "index.html?verify=" + digest
+        opener = FakeOpener(lambda req: FakeResponse(req.full_url))
+        self.assertEqual(
+            self.fetch_with(opener, url=url, verify_digest=digest), b"ok")
+        self.assertEqual(opener.requests[0].full_url, url)
+
+    def test_arbitrary_or_mismatched_queries_never_requested(self):
+        digest = "0123456789abcdef"
+        cases = (
+            # (url, verify_digest) -- only the exact generated query passes
+            (BASE + "index.html?verify=" + digest, None),
+            (BASE + "index.html?verify=" + digest, "fedcba9876543210"),
+            (BASE + "index.html?verify=" + digest + "&x=1", digest),
+            (BASE + "index.html?x=1&verify=" + digest, digest),
+            (BASE + "index.html?verify=" + digest.upper(), digest.upper()),
+            (BASE + "index.html?verify=0123", "0123"),
+            (BASE + "index.html?verify=" + digest + "00", digest + "00"),
+            (BASE + "index.html?verify=", ""),
+            (BASE + delivery.MANIFEST + "?verify=" + digest, digest),
+            (BASE + "index.html?verify=" + digest + "#frag", digest),
+        )
+        for url, given in cases:
+            opener = FakeOpener(lambda req: FakeResponse(req.full_url))
+            with self.subTest(url=url, verify_digest=given):
+                with self.assertRaises(delivery.FetchError):
+                    self.fetch_with(opener, url=url, verify_digest=given)
+                self.assertEqual(opener.requests, [])
 
     def test_positive_fetch_pins_url_and_caps_read(self):
         response = FakeResponse(BASE + "index.html", b"12345")
@@ -235,19 +267,24 @@ class VerifyBoundaryTests(unittest.TestCase):
                "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
         calls = []
 
-        def fake_fetch(url, headers, max_bytes):
-            calls.append((url, dict(headers), max_bytes))
+        def fake_fetch(url, headers, max_bytes, verify_digest=None):
+            calls.append((url, dict(headers), max_bytes, verify_digest))
             return self.manifest if url.endswith(delivery.MANIFEST) else self.index
 
         with patch.dict(os.environ, env, clear=True), \
                 patch.object(delivery, "_fetch", side_effect=fake_fetch):
             self.assertEqual(delivery.verify(self.dest, BASE), 1)
+        digest = delivery.sha(self.manifest)[:16]
+        # Manifest carries no query; the asset carries exactly the
+        # manifest-derived cache-bust.
         self.assertEqual([c[0] for c in calls],
-                         [BASE + delivery.MANIFEST, BASE + "index.html"])
+                         [BASE + delivery.MANIFEST,
+                          BASE + "index.html?verify=" + digest])
+        self.assertEqual([c[3] for c in calls], [None, digest])
         self.assertEqual(calls[0][2], delivery.MAX_MANIFEST)
         self.assertEqual(calls[1][2],
                          len(self.index) + delivery.EDGE_INJECTION_ALLOWANCE)
-        for _, headers, _ in calls:
+        for _, headers, _, _ in calls:
             self.assertEqual(headers["CF-Access-Client-Id"], "dummy-id")
 
     def test_verify_strips_edge_injection_beyond_asset_cap(self):
@@ -257,7 +294,7 @@ class VerifyBoundaryTests(unittest.TestCase):
                     b"'/cdn-cgi/challenge-platform/scripts/jsd/main.js';"
                     b"</script>")
 
-        def fake_fetch(url, headers, max_bytes):
+        def fake_fetch(url, headers, max_bytes, verify_digest=None):
             if url.endswith(delivery.MANIFEST):
                 return self.manifest
             self.assertGreater(max_bytes, len(self.index))
@@ -267,6 +304,41 @@ class VerifyBoundaryTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True), \
                 patch.object(delivery, "_fetch", side_effect=fake_fetch):
             self.assertEqual(delivery.verify(self.dest, BASE), 1)
+
+    def test_all_mismatches_reported_redacted_no_raw_bytes(self):
+        env = {"CF_ACCESS_CLIENT_ID": "dummy-id",
+               "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
+        root = Path(self.tmp.name) / "site2"
+        root.mkdir()
+        (root / "index.html").write_bytes(b"<title>staged-index-sentinel</title>")
+        (root / "a.txt").write_bytes(b"staged-a-sentinel")
+        dest = root.parent / "stage2"
+        delivery.stage(root, dest)
+        manifest = (dest / delivery.MANIFEST).read_bytes()
+        wrong = {"index.html": b"<title>deployed-index-sentinel</title>",
+                 "a.txt": b"deployed-a-sentinel-longer"}
+
+        def fake_fetch(url, headers, max_bytes, verify_digest=None):
+            if url.endswith(delivery.MANIFEST):
+                self.assertIsNone(verify_digest)
+                return manifest
+            self.assertEqual(verify_digest, delivery.sha(manifest)[:16])
+            path = url[len(BASE):].split("?")[0]
+            return wrong[path]
+
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(delivery, "_fetch", side_effect=fake_fetch):
+            with self.assertRaises(ValueError) as caught:
+                delivery.verify(dest, BASE)
+        message = str(caught.exception)
+        # Every mismatch is reported, with sizes/hashes/offset only.
+        self.assertIn("a.txt", message)
+        self.assertIn("index.html", message)
+        self.assertIn("first diff at", message)
+        self.assertIn(delivery.sha(wrong["a.txt"]), message)
+        for raw in (b"staged-a-sentinel", b"deployed-a-sentinel",
+                    b"staged-index-sentinel", b"deployed-index-sentinel"):
+            self.assertNotIn(raw.decode(), message)
 
 
 if __name__ == "__main__":

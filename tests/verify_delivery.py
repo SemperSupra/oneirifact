@@ -273,6 +273,25 @@ _OPENER = urllib.request.build_opener(
     urllib.request.ProxyHandler({}), _NoRedirect())
 
 
+def _canonical_request_path(path):
+    """Map a manifest asset path to its canonical served URL path.
+
+    The Worker deploys with html_handling=auto-trailing-slash, which
+    answers the literal .html path with a 307 to the canonical form
+    (file.html -> file, folder/index.html -> folder/, index.html ->
+    the workspace root). Requesting the canonical form directly keeps
+    redirect refusal absolute: no redirect is ever followed with
+    service-token headers. Non-HTML assets are requested literally.
+    """
+    if path == "index.html":
+        return ""
+    if path.endswith("/index.html"):
+        return path[:-len("index.html")]
+    if path.endswith(".html"):
+        return path[:-len(".html")]
+    return path
+
+
 def _validate_url(url, verify_digest=None):
     """Pin a credentialed request to the exact HTTPS host and path prefix.
 
@@ -293,6 +312,12 @@ def _validate_url(url, verify_digest=None):
         query_ok = (isinstance(verify_digest, str)
                     and VERIFY_DIGEST.fullmatch(verify_digest) is not None
                     and parsed.query == "verify=" + verify_digest)
+    # Canonical HTML forms: "" (root index), "folder/" (folder index)
+    # and extensionless "file" are the only non-literal remainders.
+    remainder_ok = remainder is not None and (
+        remainder == MANIFEST or remainder == ""
+        or safe_path(remainder)
+        or (remainder.endswith("/") and safe_path(remainder[:-1])))
     require_url = (
         parsed.scheme == "https"
         and parsed.netloc == ALLOWED_HOST
@@ -300,8 +325,7 @@ def _validate_url(url, verify_digest=None):
         and port is None
         and parsed.username is None and parsed.password is None
         and query_ok and not parsed.fragment
-        and remainder is not None
-        and (remainder == MANIFEST or safe_path(remainder)))
+        and remainder_ok)
     if not require_url:
         raise FetchError("verification URL outside pinned origin/path: " + url)
     return url
@@ -334,6 +358,9 @@ def _fetch(url, headers, max_bytes, verify_digest=None):
         error.close()
         raise FetchError(f"HTTP {code} for {url}",
                          retryable=retryable) from None
+    except ssl.SSLCertVerificationError as error:
+        raise FetchError(f"fetch failed for {url}: {error}",
+                         retryable=False) from None
     except urllib.error.URLError as error:
         # A TLS certificate failure is a permanent trust-boundary
         # failure, not propagation: fail closed without retry. Other
@@ -354,12 +381,17 @@ def _fetch(url, headers, max_bytes, verify_digest=None):
             raise FetchError("response URL differs from pinned request URL")
         try:
             data = response.read(max_bytes + 1)
-        except (TimeoutError, OSError, http.client.HTTPException) as error:
-            # Body-phase transport failures (read timeout, incomplete
-            # read) get the same bounded retryable classification as
-            # open-phase ones; policy/cap failures above do not.
+        except (TimeoutError, http.client.IncompleteRead) as error:
+            # Demonstrated transient body-phase failures get the same
+            # bounded retryable classification as open-phase ones.
             raise FetchError(f"fetch failed for {url}: {error}",
                              retryable=True) from None
+        except (ssl.SSLCertVerificationError, OSError,
+                http.client.HTTPException) as error:
+            # Malformed framing and other body-phase failures are not
+            # propagation-shaped: fail closed without retry (R200).
+            raise FetchError(f"fetch failed for {url}: {error}",
+                             retryable=False) from None
     if len(data) > max_bytes:
         raise FetchError(f"response exceeds expected size cap for {url}")
     return data
@@ -440,9 +472,16 @@ def verify(staged, base_url):
                         len(staged_bytes), sha(staged_bytes)))
         allowance = EDGE_INJECTION_ALLOWANCE \
             if entry["path"].lower().endswith((".html", ".htm")) else 0
-        raw = _fetch(base + entry["path"] + "?verify=" + verify_digest,
-                     headers, entry["bytes"] + allowance,
-                     verify_digest=verify_digest)
+        try:
+            raw = _fetch(
+                base + _canonical_request_path(entry["path"])
+                + "?verify=" + verify_digest,
+                headers, entry["bytes"] + allowance,
+                verify_digest=verify_digest)
+        except FetchError as error:
+            raise FetchError(
+                f"{entry['path']}: {error}",
+                retryable=error.retryable) from None
         for candidate, _transform in _canonical_candidates(
                 raw, entry["path"]):
             if len(candidate) == entry["bytes"] \

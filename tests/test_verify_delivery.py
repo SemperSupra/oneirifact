@@ -407,6 +407,71 @@ class FetchBoundaryTests(unittest.TestCase):
         self.assertTrue(caught.exception.retryable)
         self.assertTrue(body.closed)
 
+    def test_direct_tls_and_malformed_framing_are_nonretryable(self):
+        # R200: direct (unwrapped) certificate failure and malformed
+        # body framing must not be retried as propagation.
+        def raising(error):
+            def respond(request):
+                raise error
+            return FakeOpener(respond)
+
+        direct_tls = ssl.SSLCertVerificationError(1, "synthetic cert")
+        with self.assertRaises(delivery.FetchError) as caught:
+            self.fetch_with(raising(direct_tls))
+        self.assertFalse(caught.exception.retryable)
+
+        class ReadFails(FakeResponse):
+            def __init__(self, url, error):
+                super().__init__(url)
+                self._error = error
+
+            def read(self, size=-1):
+                raise self._error
+
+        for error in (http.client.BadStatusLine("synthetic"),
+                      http.client.LineTooLong("synthetic"),
+                      ConnectionResetError("synthetic reset")):
+            opener = FakeOpener(
+                lambda req, e=error: ReadFails(req.full_url, e))
+            with self.subTest(error=type(error).__name__):
+                with self.assertRaises(delivery.FetchError) as caught:
+                    self.fetch_with(opener)
+                self.assertFalse(caught.exception.retryable)
+
+    def test_canonical_html_request_paths(self):
+        # auto-trailing-slash canonical forms, requested directly so
+        # no 307 is ever followed with credential headers.
+        cases = {"index.html": "",
+                 "anatomy/index.html": "anatomy/",
+                 "guide.html": "guide",
+                 "anatomy/coverage.html": "anatomy/coverage",
+                 "assets/demo.wasm": "assets/demo.wasm",
+                 "inspect/model-viewer.min.js":
+                     "inspect/model-viewer.min.js",
+                 "page.htm": "page.htm"}
+        for path, expected in cases.items():
+            with self.subTest(path=path):
+                self.assertEqual(
+                    delivery._canonical_request_path(path), expected)
+        # Canonical forms validate under the pinned origin; traversal
+        # and double-slash forms do not.
+        digest = "0123456789abcdef"
+        for url in (BASE + "?verify=" + digest,
+                    BASE + "anatomy/?verify=" + digest,
+                    BASE + "guide?verify=" + digest):
+            opener = FakeOpener(lambda req: FakeResponse(req.full_url))
+            self.assertEqual(
+                self.fetch_with(opener, url=url, verify_digest=digest),
+                b"ok")
+        for url in (BASE + "anatomy//?verify=" + digest,
+                    BASE + "../?verify=" + digest,
+                    BASE + "anatomy/../?verify=" + digest):
+            opener = FakeOpener(lambda req: FakeResponse(req.full_url))
+            with self.subTest(url=url):
+                with self.assertRaises(delivery.FetchError):
+                    self.fetch_with(opener, url=url, verify_digest=digest)
+                self.assertEqual(opener.requests, [])
+
     def test_urls_outside_pinned_origin_or_path_never_requested(self):
         opener = FakeOpener(lambda req: FakeResponse(req.full_url))
         bad = ("http://oneirifact.6502632.xyz/workspace/index.html",
@@ -529,7 +594,7 @@ class VerifyBoundaryTests(unittest.TestCase):
         # manifest-derived cache-bust.
         self.assertEqual([c[0] for c in calls],
                          [BASE + delivery.MANIFEST,
-                          BASE + "index.html?verify=" + digest])
+                          BASE + "?verify=" + digest])
         self.assertEqual([c[3] for c in calls], [None, digest])
         self.assertEqual(calls[0][2], delivery.MAX_MANIFEST)
         self.assertEqual(calls[1][2],
@@ -627,7 +692,8 @@ class VerifyBoundaryTests(unittest.TestCase):
                 return manifest
             self.assertEqual(verify_digest, delivery.sha(manifest)[:16])
             path = url[len(BASE):].split("?")[0]
-            return wrong[path]
+            return {delivery._canonical_request_path(k): v
+                    for k, v in wrong.items()}[path]
 
         with patch.dict(os.environ, env, clear=True), \
                 patch.object(delivery, "_fetch", side_effect=fake_fetch):
@@ -665,7 +731,9 @@ class VerifyBoundaryTests(unittest.TestCase):
         def fake_fetch(url, headers, max_bytes, verify_digest=None):
             if url.endswith(delivery.MANIFEST):
                 return manifest
-            return served[url[len(BASE):].split("?")[0]]
+            return {delivery._canonical_request_path(k): v
+                    for k, v in served.items()}[
+                        url[len(BASE):].split("?")[0]]
 
         with patch.dict(os.environ, env, clear=True), \
                 patch.object(delivery, "_fetch", side_effect=fake_fetch), \
@@ -712,7 +780,9 @@ class VerifyBoundaryTests(unittest.TestCase):
             fetched.append(url)
             if url.endswith(delivery.MANIFEST):
                 return manifest
-            return files[url[len(BASE):].split("?")[0]]
+            return {delivery._canonical_request_path(k): v
+                    for k, v in files.items()}[
+                        url[len(BASE):].split("?")[0]]
 
         with patch.dict(os.environ, env, clear=True), \
                 patch.object(delivery, "_fetch", side_effect=fake_fetch), \
@@ -758,6 +828,43 @@ class VerifyBoundaryTests(unittest.TestCase):
                   + b"</body></html>"}
         with self.assertRaisesRegex(ValueError, "beacon=2"):
             self._verify_case(files, served)
+
+
+    def test_verify_requests_canonical_html_urls(self):
+        files = {"index.html": b"<html><body>root</body></html>",
+                 "guide.html": b"<html><body>guide</body></html>",
+                 "anatomy/index.html": b"<html><body>anat</body></html>",
+                 "data.txt": b"data"}
+        served = {"": files["index.html"], "guide": files["guide.html"],
+                  "anatomy/": files["anatomy/index.html"],
+                  "data.txt": files["data.txt"]}
+        # _verify_case keys served by literal path; adapt by serving
+        # canonical keys through a dedicated fake here instead.
+        env = {"CF_ACCESS_CLIENT_ID": "dummy-id",
+               "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
+        root = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        source = root / "site"
+        for name, data in files.items():
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        dest = root / "stage"
+        delivery.stage(source, dest)
+        manifest = (dest / delivery.MANIFEST).read_bytes()
+        seen = []
+
+        def fake_fetch(url, headers, max_bytes, verify_digest=None):
+            if url.endswith(delivery.MANIFEST):
+                return manifest
+            key = url[len(BASE):].split("?")[0]
+            seen.append(key)
+            return served[key]
+
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(delivery, "_fetch", side_effect=fake_fetch):
+            self.assertEqual(delivery.verify(dest, BASE), 4)
+        self.assertEqual(sorted(seen),
+                         ["", "anatomy/", "data.txt", "guide"])
 
 
 if __name__ == "__main__":

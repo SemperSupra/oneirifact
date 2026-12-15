@@ -189,11 +189,11 @@ jobs:
           set -eu
           digest="$(python3 tests/verify_delivery.py stage site "$RUNNER_TEMP/qualified-site")"
           echo "sha256=$digest" >> "$GITHUB_OUTPUT"
-      - name: Upload qualified static site
+      - name: Upload sanitized public landing
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
         with:
-          path: ${{ runner.temp }}/qualified-site
+          path: site-public
           retention-days: 1
       - name: Deploy private Cloudflare copy behind Access
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ONEIRIFACT_CF_DEPLOY_ENABLED == 'true'
@@ -245,22 +245,25 @@ jobs:
           set -eu
           current="$(git ls-remote https://github.com/SemperSupra/oneirifact.git refs/heads/main | cut -f 1)"
           test "$current" = "$EXPECTED"
-      - name: Deploy qualified public artifact
+      - name: Deploy sanitized public landing
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
-      - name: Verify live manifest and every asset
+      - name: Verify public landing only, workspace paths absent
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-          EXPECTED: ${{ needs.qualify.outputs.manifest_sha256 }}
         run: |
           set -eu
           test "${PAGE_URL%/}/" = "https://sempersupra.github.io/oneirifact/"
           for attempt in $(seq 1 10); do
-            if python3 tests/verify_delivery.py verify "$EXPECTED"; then
+            if curl --fail --silent --show-error --max-time 30 "$PAGE_URL" | grep -q "private and access-controlled"; then
+              for path in review/quality.json motion/ morph/ anatomy/ construction/; do
+                code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "${PAGE_URL%/}/$path")"
+                test "$code" = "404" || { echo "::error::$path returned $code, expected 404"; exit 1; }
+              done
               exit 0
             fi
             sleep 5
           done
-          echo "::error::Live assets did not match the qualified artifact"
+          echo "::error::Public landing did not go live"
           exit 1
 

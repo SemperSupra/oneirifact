@@ -131,7 +131,7 @@ GLB bytes, compares every derived GPU vertex at several times, checks all
 filter draw masks, hidden seek/replay, source preservation, negative palette
 corruption, static donor frames and all three navigation surfaces.
 `.github/workflows/r258-human-systems.yml` executes this on the exact public
-PR head; the main showcase gate repeats it before deployment.
+PR head; the main qualification gate repeats it before deployment.
 
 ### Structure shape and tissue limits
 

@@ -222,7 +222,7 @@ jobs:
         run: |
           set -eu
           if [ -z "$CF_ACCESS_CLIENT_ID" ] || [ -z "$CF_ACCESS_CLIENT_SECRET" ]; then
-            echo "::warning::Access service-token secrets not set; skipping deployed-workspace verification"
-            exit 0
+            echo "::error::NOT_RUN: Access service-token secrets not set; deployed-workspace verification did not run and protected delivery is not qualified"
+            exit 1
           fi
           python3 tests/verify_delivery.py verify "$RUNNER_TEMP/qualified-site" "https://oneirifact.6502632.xyz/workspace/"

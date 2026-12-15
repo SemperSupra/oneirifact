@@ -59,7 +59,7 @@ class PublicFeedbackTemplates(unittest.TestCase):
         bug = (TEMPLATES / "bug-report.yml").read_text(encoding="utf-8")
         ux = (TEMPLATES / "usability-accessibility.yml").read_text(encoding="utf-8")
         feature = (TEMPLATES / "feature-request.yml").read_text(encoding="utf-8")
-        self.assertIn("not yet the procedural editor", bug)
+        self.assertIn("public landing page is not the procedural editor", bug)
         self.assertIn("when released", ux)
         self.assertIn("unannounced capability", feature)
 

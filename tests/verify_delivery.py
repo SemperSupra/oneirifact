@@ -1,4 +1,10 @@
-"""Stage and verify every file of a bounded static deployment, without private inputs."""
+"""Stage every file of a bounded static deployment, without private inputs.
+
+Live verification was retired 2026-12-15: the workspace is behind Cloudflare
+Access, so anonymous CI cannot fetch it, and the former public origin
+(GitHub Pages) is unpublished. Staging/manifest integrity is checked here;
+deployed-state verification is an authenticated/owner check.
+"""
 import argparse
 import hashlib
 import json
@@ -6,11 +12,8 @@ import os
 from pathlib import Path
 import re
 import shutil
-import urllib.error
-import urllib.request
 
 MANIFEST = "release-manifest.json"
-BASE = "https://sempersupra.github.io/oneirifact/"
 MAX_FILES = 1024
 MAX_FILE = 64 << 20
 MAX_TOTAL = 768 << 20
@@ -24,13 +27,6 @@ RETIRED_REVIEW_FILES = {
     "review/review.js",
 }
 INSPECTOR_PAGES = {"inspect/dependencies.json.html", "inspect/index.html"}
-RETIRED_PAGE_PROBES = (
-    "gallery/pavilion-day.png",
-    "gallery/bearing-assembled.blend",
-    "inspect/pavilion-night.html",
-    "review/diagnostics.html",
-    "review/data/female75.png",
-)
 
 
 def require(condition, message):
@@ -112,84 +108,12 @@ def stage(source, destination, *, include=None):
 
 
 def published_asset(name):
-    """Keep archival build evidence outside the Pages artifact."""
+    """Keep archival build evidence outside the deployed workspace artifact."""
     if name.startswith(("gallery/", "review/data/")) or name in RETIRED_REVIEW_FILES:
         return False
     if name.startswith("inspect/") and name.endswith(".html"):
         return name in INSPECTOR_PAGES
     return True
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise ValueError("unexpected asset redirect")
-
-
-# Browsers enforce MIME types for ES modules and streaming WebAssembly.
-# Bind those response properties to the same origin and bytes checked below.
-BROWSER_MEDIA_TYPES = {
-    ".html": {"text/html"},
-    ".js": {"text/javascript", "application/javascript"},
-    ".mjs": {"text/javascript", "application/javascript"},
-    ".wasm": {"application/wasm"},
-    ".css": {"text/css"},
-    ".json": {"application/json"},
-    ".png": {"image/png"},
-    ".svg": {"image/svg+xml"},
-    ".mp4": {"video/mp4"},
-    ".glb": {"model/gltf-binary", "application/octet-stream"},
-}
-
-
-def verify_response_headers(url, headers):
-    relative = url[len(BASE):] or "index.html"
-    expected = BROWSER_MEDIA_TYPES.get(Path(relative).suffix.lower())
-    if expected:
-        values = headers.get_all("Content-Type", [])
-        require(len(values) == 1 and values[0].split(";", 1)[0].strip().lower() in expected,
-                "unexpected browser asset media type: " + relative)
-    encodings = headers.get_all("Content-Encoding", [])
-    require(not encodings or (len(encodings) == 1 and encodings[0].strip().lower() == "identity"),
-            "unexpected content encoding: " + relative)
-
-
-def fetch(url, limit):
-    require(url.startswith(BASE), "unexpected asset origin")
-    opener = urllib.request.build_opener(NoRedirect())
-    req = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "Accept-Encoding": "identity"})
-    with opener.open(req, timeout=10) as response:
-        require(response.status == 200 and response.geturl() == url, "unexpected asset response")
-        verify_response_headers(url, response.headers)
-        data = response.read(limit + 1)
-        require(len(data) <= limit, "oversized response")
-        return data
-
-
-def verify_retired_pages():
-    opener = urllib.request.build_opener(NoRedirect())
-    for path in RETIRED_PAGE_PROBES:
-        request = urllib.request.Request(BASE + path, headers={"Cache-Control": "no-cache"})
-        try:
-            with opener.open(request, timeout=10):
-                raise ValueError("retired asset is still served: " + path)
-        except urllib.error.HTTPError as error:
-            error.close()
-            if error.code not in (404, 410):
-                raise
-
-
-def verify(expected, read=fetch):
-    require(isinstance(expected, str) and DIGEST.fullmatch(expected), "invalid expected digest")
-    raw = read(BASE + MANIFEST, MAX_MANIFEST)
-    require(len(raw) <= MAX_MANIFEST and sha(raw) == expected, "live manifest digest mismatch")
-    files = validate(json.loads(raw))
-    for entry in files:
-        names = [entry["path"]] if entry["path"] != "index.html" else ["index.html", ""]
-        for name in names:
-            data = read(BASE + name, entry["bytes"])
-            require(len(data) == entry["bytes"] and sha(data) == entry["sha256"],
-                    "live asset mismatch: " + entry["path"])
-    return len(files)
 
 
 def main():
@@ -198,15 +122,8 @@ def main():
     prepare = sub.add_parser("stage")
     prepare.add_argument("source", type=Path)
     prepare.add_argument("destination", type=Path)
-    live = sub.add_parser("verify")
-    live.add_argument("expected")
     args = parser.parse_args()
-    if args.command == "stage":
-        print(stage(args.source, args.destination, include=published_asset))
-    else:
-        count = verify(args.expected)
-        verify_retired_pages()
-        print(f"Verified the live manifest, {count} assets and absence of retired showcase URLs")
+    print(stage(args.source, args.destination, include=published_asset))
 
 
 if __name__ == "__main__":

@@ -37,44 +37,6 @@ jobs:
           path: ${{ runner.temp }}/qualified
           retention-days: 30
           if-no-files-found: error
-  live-base:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 6
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          persist-credentials: false
-      - name: Independently verify exact current released base and all manifest assets
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import hashlib,json,sys,time
-          from pathlib import Path
-          sys.path.insert(0,"tests")
-          import verify_delivery as v
-          lock=json.loads(Path("gallery/anatomy-release-lock.json").read_text())
-          for attempt in range(5):
-              try:
-                  raw=v.fetch(v.BASE+v.MANIFEST,v.MAX_MANIFEST)
-                  rows=v.validate(json.loads(raw));index={r["path"]:r for r in rows}
-                  for name in ("anatomy/index.html","anatomy/viewer.css","anatomy/viewer.js"):
-                      assert index[name]["sha256"]==hashlib.sha256((Path("site")/name).read_bytes()).hexdigest(),name
-                  cat=json.loads(v.fetch(v.BASE+"anatomy/data/catalog.json",1<<20))
-                  models=[m for d in cat["datasets"] for m in d["layers"]]
-                  assert len(cat["datasets"])==lock["datasets"] and len(models)==lock["models"]
-                  for m in models:
-                      r=index["anatomy/"+m["file"]]
-                      assert r["sha256"]==m["sha256"] and r["bytes"]==m["bytes"]
-                  count=v.verify(hashlib.sha256(raw).hexdigest())
-                  print("R233_LIVE_BASE_VERIFIED",v.BASE+"anatomy/",count,len(models),lock["tag"])
-                  break
-              except Exception as e:
-                  print("LIVE_PROBE",attempt+1,type(e).__name__,str(e),flush=True)
-                  if attempt==4:raise
-                  time.sleep(10)
-          PY
   publish:
     needs: qualify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

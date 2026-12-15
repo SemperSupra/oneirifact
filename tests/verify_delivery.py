@@ -42,7 +42,11 @@ EDGE_INJECTED_SCRIPT = re.compile(
 
 def strip_edge_injection(data, path):
     if path.lower().endswith((".html", ".htm")):
-        return EDGE_INJECTED_SCRIPT.sub(b"", data)
+        # Injection placement varies: the beacon may carry a leading or
+        # trailing newline before </body>. Collapse that one newline on
+        # both sides (see check) so parity ignores injection whitespace.
+        data = EDGE_INJECTED_SCRIPT.sub(b"", data)
+        return re.sub(rb"\n(</body>)", rb"\1", data)
     return data
 
 
@@ -174,9 +178,10 @@ def verify(staged, base_url):
     def check(entry):
         data = strip_edge_injection(
             _fetch(base + entry["path"] + bust, headers), entry["path"])
-        if len(data) == entry["bytes"] and sha(data) == entry["sha256"]:
+        staged_bytes = strip_edge_injection(
+            (staged / entry["path"]).read_bytes(), entry["path"])
+        if data == staged_bytes:
             return None
-        staged_bytes = (staged / entry["path"]).read_bytes()
         diff = next((i for i, pair in enumerate(zip(data, staged_bytes))
                      if pair[0] != pair[1]), min(len(data), len(staged_bytes)))
         return ("deployed asset mismatch: %s expected %d bytes, got %d, "

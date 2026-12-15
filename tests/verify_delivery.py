@@ -377,20 +377,36 @@ def verify(staged, base_url):
         # copies against each other.
         try:
             staged_size = (staged / entry["path"]).stat().st_size
-            staged_bytes = (staged / entry["path"]).read_bytes() \
-                if staged_size <= MAX_FILE else b""
+        except OSError:
+            return ("staged asset unreadable: %s manifest %d bytes "
+                    "sha256 %s" % (entry["path"], entry["bytes"],
+                                   entry["sha256"]))
+        # Reject oversize or size-mismatched staged files explicitly,
+        # before reading: substituting empty bytes for an oversize file
+        # would let it false-accept against a manifest-valid empty
+        # entry (R198). No asset fetch happens on this path.
+        if staged_size > MAX_FILE or staged_size != entry["bytes"]:
+            return ("staged asset drift: %s manifest %d bytes sha256 %s, "
+                    "staged raw %d bytes sha256 %s" % (
+                        entry["path"], entry["bytes"], entry["sha256"],
+                        staged_size,
+                        "oversize" if staged_size > MAX_FILE
+                        else "size-mismatch"))
+        try:
+            with open(staged / entry["path"], "rb") as staged_file:
+                # Bounded read: one byte past the manifest length is
+                # enough to prove post-stat growth.
+                staged_bytes = staged_file.read(entry["bytes"] + 1)
         except OSError:
             return ("staged asset unreadable: %s manifest %d bytes "
                     "sha256 %s" % (entry["path"], entry["bytes"],
                                    entry["sha256"]))
         if len(staged_bytes) != entry["bytes"] \
                 or sha(staged_bytes) != entry["sha256"]:
-            staged_digest = sha(staged_bytes) \
-                if staged_size <= MAX_FILE else "oversize"
             return ("staged asset drift: %s manifest %d bytes sha256 %s, "
                     "staged raw %d bytes sha256 %s" % (
                         entry["path"], entry["bytes"], entry["sha256"],
-                        staged_size, staged_digest))
+                        len(staged_bytes), sha(staged_bytes)))
         allowance = EDGE_INJECTION_ALLOWANCE \
             if entry["path"].lower().endswith((".html", ".htm")) else 0
         raw = _fetch(base + entry["path"] + "?verify=" + verify_digest,

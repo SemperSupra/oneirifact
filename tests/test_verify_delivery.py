@@ -577,6 +577,40 @@ class VerifyBoundaryTests(unittest.TestCase):
             self._verify_case(files, dict(files),
                               mutate_staged={"data.txt": b"changed!"})
 
+    def test_oversize_staged_empty_entry_rejected_without_asset_fetch(self):
+        # R198: an oversize staged file must not false-accept against a
+        # manifest-valid empty entry via an empty-bytes substitution.
+        files = {"index.html": b"<html><body>original</body></html>",
+                 "empty.txt": b""}
+        # Valid empty entry passes first.
+        self.assertEqual(self._verify_case(files, dict(files)), 2)
+        env = {"CF_ACCESS_CLIENT_ID": "dummy-id",
+               "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
+        root = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        source = root / "site"
+        source.mkdir()
+        for name, data in files.items():
+            (source / name).write_bytes(data)
+        dest = root / "stage"
+        delivery.stage(source, dest)
+        manifest = (dest / delivery.MANIFEST).read_bytes()
+        with open(dest / "empty.txt", "wb") as oversize:
+            oversize.truncate(delivery.MAX_FILE + 1)
+        fetched = []
+
+        def fake_fetch(url, headers, max_bytes, verify_digest=None):
+            fetched.append(url)
+            if url.endswith(delivery.MANIFEST):
+                return manifest
+            return files[url[len(BASE):].split("?")[0]]
+
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(delivery, "_fetch", side_effect=fake_fetch), \
+                patch.object(delivery.time, "sleep", lambda _: None):
+            with self.assertRaisesRegex(ValueError, "staged asset drift"):
+                delivery.verify(dest, BASE)
+        self.assertFalse(any("empty.txt" in url for url in fetched))
+
     def test_served_unattributed_newline_rejected(self):
         files = {"index.html": b"<html><body>original</body></html>"}
         served = {"index.html":

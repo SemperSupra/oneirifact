@@ -36,7 +36,7 @@ INSPECTOR_PAGES = {"inspect/dependencies.json.html", "inspect/index.html"}
 EDGE_INJECTED_SCRIPT = re.compile(
     rb"<script[^>]*>(?:(?!</script>).)*?/cdn-cgi/challenge-platform/"
     rb"(?:(?!</script>).)*?</script>"
-    rb"|<script[^>]*src=\"https://static\.cloudflareinsights\.com/[^\"]*\""
+    rb"|\n?<script[^>]*src=\"https://static\.cloudflareinsights\.com/[^\"]*\""
     rb"[^>]*></script>", re.DOTALL)
 
 

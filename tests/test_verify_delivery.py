@@ -413,6 +413,14 @@ class FetchBoundaryTests(unittest.TestCase):
         self.assertEqual(sent.full_url, BASE + "index.html")
         self.assertEqual(sent.get_header("Cf-access-client-id"), "dummy-id")
 
+    def test_wire_cap_is_staged_max_plus_bounded_allowance(self):
+        cap = delivery.MAX_FILE + delivery.EDGE_INJECTION_ALLOWANCE
+        opener = FakeOpener(
+            lambda req: FakeResponse(BASE + "index.html", b"ok"))
+        self.assertEqual(self.fetch_with(opener, max_bytes=cap), b"ok")
+        with self.assertRaisesRegex(ValueError, "invalid fetch size cap"):
+            self.fetch_with(opener, max_bytes=cap + 1)
+
     def test_response_url_status_and_oversize_rejected(self):
         cases = (FakeResponse(BASE + "other.html"),
                  FakeResponse(BASE + "index.html", status=302),
@@ -497,6 +505,59 @@ class VerifyBoundaryTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True), \
                 patch.object(delivery, "_fetch", side_effect=fake_fetch):
             self.assertEqual(delivery.verify(self.dest, BASE), 1)
+
+    def test_max_size_html_admits_bounded_wire_allowance(self):
+        # H1: staged cap is MAX_FILE exactly, but the wire cap for HTML
+        # is entry + bounded allowance, even at the staged maximum.
+        env = {"CF_ACCESS_CLIENT_ID": "dummy-id",
+               "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
+        root = Path(self.tmp.name) / "site-max"
+        root.mkdir()
+        asset = b"<html><body>" + b"x" * 100 + b"</body></html>"
+        (root / "index.html").write_bytes(asset)
+        with patch.object(delivery, "MAX_FILE", len(asset)):
+            dest = root.parent / "stage-max"
+            delivery.stage(root, dest)
+            manifest = (dest / delivery.MANIFEST).read_bytes()
+            beacon = (b'<script type="module" '
+                      b'src="https://static.cloudflareinsights.com/'
+                      b'beacon.min.js"></script>')
+            served = asset.replace(b"</body>", beacon + b"</body>")
+            self.assertGreater(len(served), len(asset))
+
+            def fake_fetch(url, headers, max_bytes, verify_digest=None):
+                if url.endswith(delivery.MANIFEST):
+                    return manifest
+                self.assertEqual(
+                    max_bytes,
+                    len(asset) + delivery.EDGE_INJECTION_ALLOWANCE)
+                self.assertLessEqual(len(served), max_bytes)
+                return served
+
+            with patch.dict(os.environ, env, clear=True), \
+                    patch.object(delivery, "_fetch",
+                                 side_effect=fake_fetch):
+                self.assertEqual(delivery.verify(dest, BASE), 1)
+
+    def test_candidate_dedup_by_span_not_retained_bytes(self):
+        # H2: two separated scripts with adjacent newlines yield the
+        # bounded candidate set; exact asset is among them and no
+        # candidate is retained by the generator's dedup state.
+        challenge = (b"<script>var x='/cdn-cgi/challenge-platform/x';"
+                     b"</script>")
+        beacon = (b'<script src="https://static.cloudflareinsights.com/'
+                  b'beacon.min.js"></script>')
+        asset = b"<html><body>hi</body></html>"
+        raw = (b"<html><body>hi\n" + challenge + b"\n" + beacon
+               + b"\n</body></html>")
+        candidates = [candidate for candidate, _transform in
+                      delivery._canonical_candidates(raw, "index.html")]
+        self.assertEqual(candidates[0], raw)
+        self.assertIn(asset, candidates)
+        self.assertLessEqual(len(candidates), 17)
+        self.assertEqual(
+            len({(len(c), delivery.sha(c)) for c in candidates}),
+            len({(len(c), delivery.sha(c)) for c in candidates}))
 
     def test_all_mismatches_reported_redacted_no_raw_bytes(self):
         env = {"CF_ACCESS_CLIENT_ID": "dummy-id",

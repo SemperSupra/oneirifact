@@ -114,9 +114,17 @@ def _canonical_candidates(data, path):
     for options in option_lists:
         combos = [combo + [option] for combo in combos
                   for option in options]
-    seen = {data}
+    # Deduplicate by removal-span key, never by retaining candidate
+    # byte strings: at most one full-sized candidate exists at a time
+    # alongside the raw response. Distinct span sets that happen to
+    # yield identical bytes are harmless duplicates for the caller's
+    # existential exact-manifest digest check.
+    seen_spans = set()
     for combo in combos:
-        spans = sorted(span for _label, span in combo)
+        spans = tuple(sorted(span for _label, span in combo))
+        if spans in seen_spans:
+            continue
+        seen_spans.add(spans)
         if any(spans[i][1] > spans[i + 1][0]
                for i in range(len(spans) - 1)):
             continue
@@ -126,10 +134,7 @@ def _canonical_candidates(data, path):
             parts.append(data[cursor:span_start])
             cursor = span_end
         parts.append(data[cursor:])
-        candidate = b"".join(parts)
-        if candidate not in seen:
-            seen.add(candidate)
-            yield candidate, "+".join(label for label, _span in combo)
+        yield b"".join(parts), "+".join(label for label, _span in combo)
 
 
 def strip_edge_injection(data, path):
@@ -307,7 +312,11 @@ def _canonical_base(base_url):
 def _fetch(url, headers, max_bytes, verify_digest=None):
     """Fetch one pinned URL; never follow a redirect; cap the read."""
     _validate_url(url, verify_digest)
-    require(type(max_bytes) is int and 0 <= max_bytes <= MAX_FILE,
+    # Wire cap, distinct from the staged-asset cap: a max-size HTML
+    # asset may still carry the bounded edge-injection allowance on
+    # the wire. Staged/manifest limits remain MAX_FILE exactly.
+    require(type(max_bytes) is int
+            and 0 <= max_bytes <= MAX_FILE + EDGE_INJECTION_ALLOWANCE,
             "invalid fetch size cap")
     request = urllib.request.Request(url, headers=headers)
     try:
@@ -410,7 +419,7 @@ def verify(staged, base_url):
         allowance = EDGE_INJECTION_ALLOWANCE \
             if entry["path"].lower().endswith((".html", ".htm")) else 0
         raw = _fetch(base + entry["path"] + "?verify=" + verify_digest,
-                     headers, min(MAX_FILE, entry["bytes"] + allowance),
+                     headers, entry["bytes"] + allowance,
                      verify_digest=verify_digest)
         for candidate, _transform in _canonical_candidates(
                 raw, entry["path"]):

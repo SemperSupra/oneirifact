@@ -46,7 +46,7 @@ def strip_edge_injection(data, path):
         # trailing newline before </body>. Collapse that one newline on
         # both sides (see check) so parity ignores injection whitespace.
         data = EDGE_INJECTED_SCRIPT.sub(b"", data)
-        return re.sub(rb"\n(</body>)", rb"\1", data)
+        return re.sub(rb"\n+(</body>)", rb"\1", data)
     return data
 
 

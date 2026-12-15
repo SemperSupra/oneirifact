@@ -13,7 +13,7 @@ body:
     attributes:
       label: Product surface
       options:
-        - "Public project showcase"
+        - "Public landing page"
         - "Interactive browser editor (when released)"
         - "Local editor or CLI"
         - "Other or unsure"

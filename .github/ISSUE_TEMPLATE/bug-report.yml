@@ -7,13 +7,13 @@ body:
       value: |
         Thank you for reporting a problem. Describe only the public or local build you actually tested.
         Do not upload confidential project graphs, credentials, private repositories, personal information, or protected assets.
-        The public showcase is not yet the procedural editor; select the relevant surface below.
+        The public landing page is not the procedural editor; the workspace is private and access-controlled. Select the relevant surface below.
   - type: dropdown
     id: surface
     attributes:
       label: Product surface
       options:
-        - "Public project showcase"
+        - "Public landing page"
         - "Interactive browser editor (when released)"
         - "Locally built editor or CLI"
         - "Other or unsure"

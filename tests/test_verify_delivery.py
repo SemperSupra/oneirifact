@@ -472,6 +472,24 @@ class FetchBoundaryTests(unittest.TestCase):
                     self.fetch_with(opener, url=url, verify_digest=digest)
                 self.assertEqual(opener.requests, [])
 
+    def test_canonical_collision_requests_literal_path(self):
+        # inspect/dependencies.json.html beside inspect/dependencies.json:
+        # the canonical URL serves the JSON asset, so the HTML asset
+        # must be requested literally (merge run 49492284582).
+        manifest = {"inspect/dependencies.json",
+                    "inspect/dependencies.json.html", "index.html"}
+        self.assertEqual(
+            delivery._canonical_request_path(
+                "inspect/dependencies.json.html", manifest),
+            "inspect/dependencies.json.html")
+        self.assertEqual(
+            delivery._canonical_request_path(
+                "inspect/dependencies.json", manifest),
+            "inspect/dependencies.json")
+        self.assertEqual(
+            delivery._canonical_request_path("guide.html", manifest),
+            "guide")
+
     def test_urls_outside_pinned_origin_or_path_never_requested(self):
         opener = FakeOpener(lambda req: FakeResponse(req.full_url))
         bad = ("http://oneirifact.6502632.xyz/workspace/index.html",

@@ -273,7 +273,7 @@ _OPENER = urllib.request.build_opener(
     urllib.request.ProxyHandler({}), _NoRedirect())
 
 
-def _canonical_request_path(path):
+def _canonical_request_path(path, manifest_paths=()):
     """Map a manifest asset path to its canonical served URL path.
 
     The Worker deploys with html_handling=auto-trailing-slash, which
@@ -284,12 +284,21 @@ def _canonical_request_path(path):
     service-token headers. Non-HTML assets are requested literally.
     """
     if path == "index.html":
-        return ""
-    if path.endswith("/index.html"):
-        return path[:-len("index.html")]
-    if path.endswith(".html"):
-        return path[:-len(".html")]
-    return path
+        canonical = ""
+    elif path.endswith("/index.html"):
+        canonical = path[:-len("index.html")]
+    elif path.endswith(".html"):
+        canonical = path[:-len(".html")]
+    else:
+        return path
+    # Collision: if the canonical form is itself a different manifest
+    # asset (e.g. inspect/dependencies.json beside
+    # inspect/dependencies.json.html), the canonical URL serves that
+    # asset, not this one. Request the literal path instead; the
+    # redirect refusal still applies if it is not served directly.
+    if canonical in manifest_paths:
+        return path
+    return canonical
 
 
 def _validate_url(url, verify_digest=None):
@@ -474,7 +483,8 @@ def verify(staged, base_url):
             if entry["path"].lower().endswith((".html", ".htm")) else 0
         try:
             raw = _fetch(
-                base + _canonical_request_path(entry["path"])
+                base + _canonical_request_path(
+                    entry["path"], {e["path"] for e in files})
                 + "?verify=" + verify_digest,
                 headers, entry["bytes"] + allowance,
                 verify_digest=verify_digest)

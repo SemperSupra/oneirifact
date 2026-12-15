@@ -18,7 +18,7 @@ class EdgeInjectionTests(unittest.TestCase):
 
     def test_strips_cloudflare_analytics_beacon_from_html(self):
         asset = b"<html><body>hi</body></html>"
-        served = (b'<html><body>hi<script type="module" '
+        served = (b'<html><body>hi\n<script type="module" '
                   b'src="https://static.cloudflareinsights.com/beacon.min.js" '
                   b'data-cf-beacon="{\"token\": \"x\"}"></script>'
                   b"</body></html>")

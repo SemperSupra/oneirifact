@@ -1,8 +1,11 @@
+import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import urllib.request
 
 import verify_delivery as delivery
 
@@ -88,6 +91,147 @@ class DeliveryTests(unittest.TestCase):
                 bad["files"][0][field] = value
                 with self.assertRaises(ValueError):
                     delivery.validate(bad)
+
+
+BASE = "https://oneirifact.6502632.xyz/workspace/"
+DUMMY_HEADERS = {"CF-Access-Client-Id": "dummy-id",
+                 "CF-Access-Client-Secret": "dummy-secret"}
+
+
+class FakeResponse(io.BytesIO):
+    def __init__(self, url, data=b"ok", status=200):
+        super().__init__(data)
+        self._url = url
+        self.status = status
+        self.read_sizes = []
+
+    def geturl(self):
+        return self._url
+
+    def read(self, size=-1):
+        self.read_sizes.append(size)
+        return super().read(size)
+
+
+class FakeOpener:
+    def __init__(self, responder):
+        self.responder = responder
+        self.requests = []
+
+    def open(self, request, timeout=None):
+        self.requests.append(request)
+        return self.responder(request)
+
+
+class FetchBoundaryTests(unittest.TestCase):
+    def fetch_with(self, opener, url=BASE + "index.html", max_bytes=16):
+        with patch.object(delivery, "_OPENER", opener):
+            return delivery._fetch(url, dict(DUMMY_HEADERS), max_bytes)
+
+    def test_redirect_refused_before_follow_all_codes_and_targets(self):
+        # Independent dummy-header witness: the handler must raise before
+        # any second request exists, for same-origin, foreign-HTTPS and
+        # downgrade targets alike.
+        handler = delivery._NoRedirect()
+        targets = (BASE + "elsewhere.html",
+                   "https://foreign.invalid/workspace/index.html",
+                   "http://oneirifact.6502632.xyz/workspace/index.html")
+        for code in (301, 302, 303, 307, 308):
+            for target in targets:
+                with self.subTest(code=code, target=target):
+                    request = urllib.request.Request(
+                        BASE + "index.html", headers=dict(DUMMY_HEADERS))
+                    with self.assertRaises(delivery.FetchError) as caught:
+                        handler.redirect_request(
+                            request, io.BytesIO(b""), code, "redirect",
+                            {"Location": target}, target)
+                    self.assertFalse(caught.exception.retryable)
+
+    def test_urls_outside_pinned_origin_or_path_never_requested(self):
+        opener = FakeOpener(lambda req: FakeResponse(req.full_url))
+        bad = ("http://oneirifact.6502632.xyz/workspace/index.html",
+               "https://foreign.invalid/workspace/index.html",
+               "https://oneirifact.6502632.xyz/index.html",
+               "https://oneirifact.6502632.xyz/workspace/../index.html",
+               "https://oneirifact.6502632.xyz/workspace/index.html?x=1",
+               "https://user@oneirifact.6502632.xyz/workspace/index.html",
+               "https://oneirifact.6502632.xyz:8443/workspace/index.html",
+               "https://oneirifact.6502632.xyz/workspace/%2e%2e/secret")
+        for url in bad:
+            with self.subTest(url=url):
+                with self.assertRaises(delivery.FetchError):
+                    self.fetch_with(opener, url=url)
+        self.assertEqual(opener.requests, [])
+
+    def test_positive_fetch_pins_url_and_caps_read(self):
+        response = FakeResponse(BASE + "index.html", b"12345")
+        opener = FakeOpener(lambda req: response)
+        self.assertEqual(self.fetch_with(opener, max_bytes=5), b"12345")
+        self.assertEqual(response.read_sizes, [6])
+        sent = opener.requests[0]
+        self.assertEqual(sent.full_url, BASE + "index.html")
+        self.assertEqual(sent.get_header("Cf-access-client-id"), "dummy-id")
+
+    def test_response_url_status_and_oversize_rejected(self):
+        cases = (FakeResponse(BASE + "other.html"),
+                 FakeResponse(BASE + "index.html", status=302),
+                 FakeResponse(BASE + "index.html", b"123456"))
+        for response in cases:
+            with self.subTest(url=response.geturl(), status=response.status):
+                with self.assertRaises(delivery.FetchError):
+                    self.fetch_with(FakeOpener(lambda req: response),
+                                    max_bytes=5)
+
+
+class VerifyBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name) / "site"
+        root.mkdir()
+        (root / "index.html").write_text("<!doctype html><title>Sample</title>")
+        self.dest = root.parent / "stage"
+        delivery.stage(root, self.dest)
+        self.manifest = (self.dest / delivery.MANIFEST).read_bytes()
+        self.index = (root / "index.html").read_bytes()
+
+    def test_missing_credentials_is_distinct_not_run(self):
+        with patch.dict(os.environ, {}, clear=True), \
+                patch.object(delivery, "_fetch") as fetch:
+            with self.assertRaisesRegex(delivery.FetchError, "NOT_RUN"):
+                delivery.verify(self.dest, BASE)
+        fetch.assert_not_called()
+
+    def test_redirect_failure_is_not_retried_as_propagation(self):
+        env = {"CF_ACCESS_CLIENT_ID": "dummy-id",
+               "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
+        failure = delivery.FetchError("redirect refused before follow: HTTP 302")
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(delivery, "_fetch", side_effect=failure) as fetch, \
+                patch.object(delivery.time, "sleep") as sleep:
+            with self.assertRaises(delivery.FetchError):
+                delivery.verify(self.dest, BASE)
+        self.assertEqual(fetch.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_verify_positive_uses_pinned_urls_and_size_caps(self):
+        env = {"CF_ACCESS_CLIENT_ID": "dummy-id",
+               "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
+        calls = []
+
+        def fake_fetch(url, headers, max_bytes):
+            calls.append((url, dict(headers), max_bytes))
+            return self.manifest if url.endswith(delivery.MANIFEST) else self.index
+
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(delivery, "_fetch", side_effect=fake_fetch):
+            self.assertEqual(delivery.verify(self.dest, BASE), 1)
+        self.assertEqual([c[0] for c in calls],
+                         [BASE + delivery.MANIFEST, BASE + "index.html"])
+        self.assertEqual(calls[0][2], delivery.MAX_MANIFEST)
+        self.assertEqual(calls[1][2], len(self.index))
+        for _, headers, _ in calls:
+            self.assertEqual(headers["CF-Access-Client-Id"], "dummy-id")
 
 
 if __name__ == "__main__":

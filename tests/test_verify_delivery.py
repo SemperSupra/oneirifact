@@ -7,6 +7,22 @@ from unittest.mock import patch
 import verify_delivery as delivery
 
 
+class EdgeInjectionTests(unittest.TestCase):
+    def test_strips_cloudflare_challenge_script_from_html(self):
+        asset = b"<html><body>hi</body></html>"
+        served = (b"<html><body>hi<script>(function(){var u="
+                  b"'/cdn-cgi/challenge-platform/scripts/jsd/main.js';})();"
+                  b"</script></body></html>")
+        self.assertEqual(delivery.strip_edge_injection(served, "a/b.html"),
+                         asset)
+
+    def test_leaves_other_scripts_and_non_html_untouched(self):
+        page = b"<script>var x='/cdn-cgi/other';</script>"
+        self.assertEqual(delivery.strip_edge_injection(page, "a.html"), page)
+        blob = b"<script>'/cdn-cgi/challenge-platform/x'</script>"
+        self.assertEqual(delivery.strip_edge_injection(blob, "a.bin"), blob)
+
+
 class DeliveryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

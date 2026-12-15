@@ -43,13 +43,24 @@ VERIFY_DIGEST = re.compile(r"[0-9a-f]{16}\Z")
 
 # Cloudflare injects scripts into HTML responses at the edge (challenge-
 # platform bot/JSD, Web Analytics beacon); they are not part of the deployed
-# asset. Strip exactly those scripts before byte comparison so HTML parity
-# checks the asset, not the injection.
-EDGE_INJECTED_SCRIPT = re.compile(
+# asset. Canonicalization of the *served* bytes is bounded: at most one
+# challenge script and at most one beacon, and a newline may be removed
+# only as part of that script insertion (immediately before or after
+# it). The staged bytes are never
+# transformed, and a candidate is accepted only when its length and
+# SHA256 exactly match the immutable manifest entry. An unrelated
+# newline, a second script of either class, or any other change therefore
+# remains a mismatch. Exact provider placement/content characterization
+# is still incomplete, so this bounded transform alone does not qualify
+# protected delivery; only a passing authenticated verify does.
+CHALLENGE_SCRIPT = re.compile(
     rb"<script[^>]*>(?:(?!</script>).)*?/cdn-cgi/challenge-platform/"
-    rb"(?:(?!</script>).)*?</script>"
-    rb"|<script[^>]*src=\"https://static\.cloudflareinsights\.com/[^\"]*\""
+    rb"(?:(?!</script>).)*?</script>", re.DOTALL)
+BEACON_SCRIPT = re.compile(
+    rb"<script[^>]*src=\"https://static\.cloudflareinsights\.com/[^\"]*\""
     rb"[^>]*></script>", re.DOTALL)
+EDGE_INJECTED_SCRIPT = re.compile(
+    CHALLENGE_SCRIPT.pattern + rb"|" + BEACON_SCRIPT.pattern, re.DOTALL)
 
 
 # Bounded read allowance so an HTML asset plus the injected scripts can be
@@ -57,9 +68,79 @@ EDGE_INJECTED_SCRIPT = re.compile(
 EDGE_INJECTION_ALLOWANCE = 64 << 10
 
 
+def _canonical_candidates(data, path):
+    """Yield (candidate, transform) for served bytes, raw first.
+
+    Only the bounded edge insertions above are removed, each optionally
+    with one adjacent newline that is part of the insertion. More than
+    one script of either class yields no transformed candidate at all,
+    so a double injection can never strip down to the asset. Every
+    variant is yielded; verify() accepts only an exact manifest
+    length/digest match, which resolves newline-ownership ambiguity
+    (e.g. an asset that itself ends "\n</body>").
+    """
+    yield data, "raw"
+    if not path.lower().endswith((".html", ".htm")):
+        return
+    scripts = []
+    for label, pattern in (("challenge", CHALLENGE_SCRIPT),
+                           ("beacon", BEACON_SCRIPT)):
+        matches = list(pattern.finditer(data))
+        if len(matches) > 1:
+            return
+        if matches:
+            scripts.append((label, matches[0]))
+    if not scripts:
+        return
+
+    def variants(label, match):
+        start, end = match.start(), match.end()
+        leading = start > 0 and data[start - 1:start] == b"\n"
+        trailing = data[end:end + 1] == b"\n"
+        # Most-specific first so strip_edge_injection() is deterministic.
+        options = []
+        if leading and trailing:
+            options.append((label + "+leading+trailing-newline",
+                            (start - 1, end + 1)))
+        if leading:
+            options.append((label + "+leading-newline", (start - 1, end)))
+        if trailing:
+            options.append((label + "+trailing-newline", (start, end + 1)))
+        options.append((label, (start, end)))
+        return options
+
+    option_lists = [variants(label, match) for label, match in scripts]
+    combos = [[]]
+    for options in option_lists:
+        combos = [combo + [option] for combo in combos
+                  for option in options]
+    seen = {data}
+    for combo in combos:
+        spans = sorted(span for _label, span in combo)
+        if any(spans[i][1] > spans[i + 1][0]
+               for i in range(len(spans) - 1)):
+            continue
+        parts = []
+        cursor = 0
+        for span_start, span_end in spans:
+            parts.append(data[cursor:span_start])
+            cursor = span_end
+        parts.append(data[cursor:])
+        candidate = b"".join(parts)
+        if candidate not in seen:
+            seen.add(candidate)
+            yield candidate, "+".join(label for label, _span in combo)
+
+
 def strip_edge_injection(data, path):
-    if path.lower().endswith((".html", ".htm")):
-        return EDGE_INJECTED_SCRIPT.sub(b"", data)
+    """Most-specific bounded canonicalization; not an acceptance test.
+
+    Acceptance is verify()'s manifest length/digest match over
+    _canonical_candidates(); this helper only exposes the transform.
+    """
+    for candidate, transform in _canonical_candidates(data, path):
+        if transform != "raw":
+            return candidate
     return data
 
 
@@ -290,24 +371,54 @@ def verify(staged, base_url):
     verify_digest = sha(local_manifest)[:16]
 
     def check(entry):
+        # Bind the raw staged file to the immutable manifest entry before
+        # any fetch or transform: staged+served drift under a stale
+        # manifest must not be accepted by comparing the two mutable
+        # copies against each other.
+        try:
+            staged_size = (staged / entry["path"]).stat().st_size
+            staged_bytes = (staged / entry["path"]).read_bytes() \
+                if staged_size <= MAX_FILE else b""
+        except OSError:
+            return ("staged asset unreadable: %s manifest %d bytes "
+                    "sha256 %s" % (entry["path"], entry["bytes"],
+                                   entry["sha256"]))
+        if len(staged_bytes) != entry["bytes"] \
+                or sha(staged_bytes) != entry["sha256"]:
+            staged_digest = sha(staged_bytes) \
+                if staged_size <= MAX_FILE else "oversize"
+            return ("staged asset drift: %s manifest %d bytes sha256 %s, "
+                    "staged raw %d bytes sha256 %s" % (
+                        entry["path"], entry["bytes"], entry["sha256"],
+                        staged_size, staged_digest))
         allowance = EDGE_INJECTION_ALLOWANCE \
             if entry["path"].lower().endswith((".html", ".htm")) else 0
-        data = strip_edge_injection(
-            _fetch(base + entry["path"] + "?verify=" + verify_digest,
-                   headers, min(MAX_FILE, entry["bytes"] + allowance),
-                   verify_digest=verify_digest),
-            entry["path"])
-        if len(data) == entry["bytes"] and sha(data) == entry["sha256"]:
-            return None
-        staged_bytes = (staged / entry["path"]).read_bytes()
-        diff = next((i for i, pair in enumerate(zip(data, staged_bytes))
-                     if pair[0] != pair[1]), min(len(data), len(staged_bytes)))
-        # Redacted diagnostic only: sizes, hashes and first-diff offset.
-        # Raw deployed/staged bytes never enter public CI logs.
-        return ("deployed asset mismatch: %s expected %d bytes "
-                "sha256 %s, got %d bytes sha256 %s, first diff at %d" % (
+        raw = _fetch(base + entry["path"] + "?verify=" + verify_digest,
+                     headers, min(MAX_FILE, entry["bytes"] + allowance),
+                     verify_digest=verify_digest)
+        for candidate, _transform in _canonical_candidates(
+                raw, entry["path"]):
+            if len(candidate) == entry["bytes"] \
+                    and sha(candidate) == entry["sha256"]:
+                return None
+        canonical = strip_edge_injection(raw, entry["path"])
+        diff = next((i for i, pair in enumerate(zip(canonical, staged_bytes))
+                     if pair[0] != pair[1]),
+                    min(len(canonical), len(staged_bytes)))
+        is_html = entry["path"].lower().endswith((".html", ".htm"))
+        challenge_count = len(CHALLENGE_SCRIPT.findall(raw)) if is_html else 0
+        beacon_count = len(BEACON_SCRIPT.findall(raw)) if is_html else 0
+        # Redacted diagnostic only: raw staged/served and canonical sizes
+        # and hashes, script counts and first-diff offset. Raw deployed
+        # or staged bytes never enter public CI logs.
+        return ("deployed asset mismatch: %s manifest %d bytes sha256 %s, "
+                "staged raw %d bytes sha256 %s, served raw %d bytes "
+                "sha256 %s, canonical %d bytes sha256 %s, edge scripts "
+                "challenge=%d beacon=%d, first diff at %d" % (
                     entry["path"], entry["bytes"], entry["sha256"],
-                    len(data), sha(data), diff))
+                    len(staged_bytes), sha(staged_bytes),
+                    len(raw), sha(raw), len(canonical), sha(canonical),
+                    challenge_count, beacon_count, diff))
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         mismatches = [m for m in pool.map(check, files) if m]

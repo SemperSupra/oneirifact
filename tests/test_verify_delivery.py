@@ -1,3 +1,4 @@
+import email.message
 import http.server
 import io
 import json
@@ -44,6 +45,53 @@ class EdgeInjectionTests(unittest.TestCase):
                        + b"</body></html>"):
             self.assertEqual(delivery.strip_edge_injection(served, "a.html"),
                              asset)
+
+    def test_beacon_leading_newline_is_part_of_insertion(self):
+        asset = b"<html><body>hi</body></html>"
+        served = (b'<html><body>hi\n<script type="module" '
+                  b'src="https://static.cloudflareinsights.com/beacon.min.js" '
+                  b'data-cf-beacon="{\"token\": \"x\"}"></script>'
+                  b"</body></html>")
+        self.assertEqual(delivery.strip_edge_injection(served, "a.html"),
+                         asset)
+
+    def test_beacon_trailing_newline_before_body_is_part_of_insertion(self):
+        asset = b"<html><body>hi</body></html>"
+        served = (b'<html><body>hi<script type="module" '
+                  b'src="https://static.cloudflareinsights.com/beacon.min.js">'
+                  b"</script>\n</body></html>")
+        self.assertEqual(delivery.strip_edge_injection(served, "a.html"),
+                         asset)
+
+    def test_unrelated_newline_is_never_collapsed(self):
+        # No injection present: a newline before </body> is asset content,
+        # on either side. It must survive canonicalization so the
+        # manifest digest rejects a served-only newline change.
+        page = b"<html><body>hi\n</body></html>"
+        self.assertEqual(delivery.strip_edge_injection(page, "a.html"), page)
+        self.assertEqual(
+            [c for c, _ in delivery._canonical_candidates(page, "a.html")],
+            [page])
+
+    def test_double_injection_is_not_canonicalized(self):
+        asset = b"<html><body>hi</body></html>"
+        beacon = (b'<script type="module" '
+                  b'src="https://static.cloudflareinsights.com/beacon.min.js">'
+                  b"</script>")
+        challenge = (b"<script>(function(){var u="
+                     b"'/cdn-cgi/challenge-platform/scripts/jsd/main.js';})();"
+                     b"</script>")
+        for served in (b"<html><body>hi" + beacon + beacon
+                       + b"</body></html>",
+                       b"<html><body>hi" + challenge + challenge
+                       + b"</body></html>"):
+            with self.subTest(served=served[:60]):
+                self.assertEqual(
+                    delivery.strip_edge_injection(served, "a.html"), served)
+                self.assertNotIn(
+                    asset,
+                    [c for c, _ in
+                     delivery._canonical_candidates(served, "a.html")])
 
     def test_leaves_other_scripts_and_non_html_untouched(self):
         page = b"<script>var x='/cdn-cgi/other';</script>"
@@ -230,6 +278,86 @@ class FetchBoundaryTests(unittest.TestCase):
             thread.join(timeout=10)
         self.assertEqual(hits, ["/start"])
 
+    def test_fetch_through_configured_opener_transport_matrix(self):
+        # Actual _fetch + an opener configured exactly like _OPENER
+        # (no proxies, _NoRedirect) over a controlled HTTPS transport:
+        # every redirect code x same-origin/foreign/downgrade target is
+        # refused before a second request, the dummy credential header
+        # is asserted on the first request, and a pinned 200 succeeds
+        # through the same path.
+        beacon_url = BASE + "index.html"
+        targets = (BASE + "elsewhere.html",
+                   "https://foreign.invalid/workspace/index.html",
+                   "http://oneirifact.6502632.xyz/workspace/index.html")
+
+        def make_opener(status, location=None, body=b"ok"):
+            seen = []
+
+            class FakeResponse(io.BytesIO):
+                def __init__(self):
+                    super().__init__(body)
+                    self.status = self.code = status
+                    self.reason = "synthetic"
+                    self.headers = email.message.Message()
+                    if location:
+                        self.headers["Location"] = location
+
+                def info(self):
+                    return self.headers
+
+                def geturl(self):
+                    return self.url
+
+            class FakeConnection:
+                def __init__(self, host, timeout=None, **kwargs):
+                    self.host = host
+                    self.sock = None
+
+                def set_debuglevel(self, level):
+                    pass
+
+                def request(self, method, selector, body=None,
+                            headers=None, encode_chunked=False):
+                    seen.append((method, self.host, selector,
+                                 dict(headers or {})))
+
+                def getresponse(self):
+                    return FakeResponse()
+
+                def close(self):
+                    pass
+
+            class FakeHTTPSHandler(urllib.request.HTTPSHandler):
+                def https_open(self, request):
+                    return self.do_open(FakeConnection, request)
+
+            opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler({}), delivery._NoRedirect(),
+                FakeHTTPSHandler())
+            return opener, seen
+
+        for code in (301, 302, 303, 307, 308):
+            for target in targets:
+                opener, seen = make_opener(code, location=target)
+                with self.subTest(code=code, target=target):
+                    with self.assertRaises(delivery.FetchError) as caught:
+                        self.fetch_with(opener, url=beacon_url)
+                    self.assertFalse(caught.exception.retryable)
+                    self.assertEqual(len(seen), 1)
+                    self.assertEqual(seen[0][1],
+                                     "oneirifact.6502632.xyz")
+                    self.assertEqual(
+                        {k.lower(): v for k, v in seen[0][3].items()}.get("cf-access-client-id"), "dummy-id")
+                    self.assertEqual(
+                        {k.lower(): v for k, v in seen[0][3].items()}.get("cf-access-client-secret"),
+                        "dummy-secret")
+        opener, seen = make_opener(200, body=b"pinned-ok")
+        self.assertEqual(
+            self.fetch_with(opener, url=beacon_url, max_bytes=16),
+            b"pinned-ok")
+        self.assertEqual(len(seen), 1)
+        self.assertEqual({k.lower(): v for k, v in seen[0][3].items()}.get("cf-access-client-id"), "dummy-id")
+
     def test_urls_outside_pinned_origin_or_path_never_requested(self):
         opener = FakeOpener(lambda req: FakeResponse(req.full_url))
         bad = ("http://oneirifact.6502632.xyz/workspace/index.html",
@@ -404,6 +532,88 @@ class VerifyBoundaryTests(unittest.TestCase):
         for raw in (b"staged-a-sentinel", b"deployed-a-sentinel",
                     b"staged-index-sentinel", b"deployed-index-sentinel"):
             self.assertNotIn(raw.decode(), message)
+
+
+    def _verify_case(self, files, served, mutate_staged=None):
+        """Stage files, optionally drift the staged copy, serve served."""
+        env = {"CF_ACCESS_CLIENT_ID": "dummy-id",
+               "CF_ACCESS_CLIENT_SECRET": "dummy-secret"}
+        root = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        source = root / "site"
+        source.mkdir()
+        for name, data in files.items():
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        dest = root / "stage"
+        delivery.stage(source, dest)
+        manifest = (dest / delivery.MANIFEST).read_bytes()
+        if mutate_staged:
+            for name, data in mutate_staged.items():
+                (dest / name).write_bytes(data)
+
+        def fake_fetch(url, headers, max_bytes, verify_digest=None):
+            if url.endswith(delivery.MANIFEST):
+                return manifest
+            return served[url[len(BASE):].split("?")[0]]
+
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(delivery, "_fetch", side_effect=fake_fetch), \
+                patch.object(delivery.time, "sleep", lambda _: None):
+            return delivery.verify(dest, BASE)
+
+    def test_both_staged_and_served_drift_under_stale_manifest_rejected(self):
+        files = {"index.html": b"<html><body>original</body></html>",
+                 "data.txt": b"original"}
+        served = dict(files, **{"data.txt": b"changed"})
+        with self.assertRaisesRegex(ValueError, "staged asset drift"):
+            self._verify_case(files, served,
+                              mutate_staged={"data.txt": b"changed"})
+
+    def test_staged_drift_alone_rejected_even_if_served_matches_manifest(self):
+        files = {"index.html": b"<html><body>original</body></html>",
+                 "data.txt": b"original"}
+        with self.assertRaisesRegex(ValueError, "staged asset drift"):
+            self._verify_case(files, dict(files),
+                              mutate_staged={"data.txt": b"changed!"})
+
+    def test_served_unattributed_newline_rejected(self):
+        files = {"index.html": b"<html><body>original</body></html>"}
+        served = {"index.html":
+                  b"<html><body>original\n</body></html>"}
+        with self.assertRaisesRegex(ValueError, "deployed asset mismatch"):
+            self._verify_case(files, served)
+
+    def test_beacon_newline_variants_accepted_only_via_manifest(self):
+        beacon = (b'<script type="module" '
+                  b'src="https://static.cloudflareinsights.com/beacon.min.js">'
+                  b"</script>")
+        cases = (
+            # (asset, served): leading-newline insertion, trailing-
+            # newline insertion, and an asset whose own trailing
+            # newline must be preserved (beacon-only candidate wins).
+            (b"<html><body>hi</body></html>",
+             b"<html><body>hi\n" + beacon + b"</body></html>"),
+            (b"<html><body>hi</body></html>",
+             b"<html><body>hi" + beacon + b"\n</body></html>"),
+            (b"<html><body>hi\n</body></html>",
+             b"<html><body>hi\n" + beacon + b"</body></html>"),
+        )
+        for asset, served in cases:
+            with self.subTest(served=served):
+                self.assertEqual(
+                    self._verify_case({"index.html": asset},
+                                      {"index.html": served}), 1)
+
+    def test_double_beacon_rejected_by_verify(self):
+        beacon = (b'<script type="module" '
+                  b'src="https://static.cloudflareinsights.com/beacon.min.js">'
+                  b"</script>")
+        files = {"index.html": b"<html><body>hi</body></html>"}
+        served = {"index.html": b"<html><body>hi" + beacon + beacon
+                  + b"</body></html>"}
+        with self.assertRaisesRegex(ValueError, "beacon=2"):
+            self._verify_case(files, served)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,8 @@
 """Stage every file of a bounded static deployment, without private inputs.
 
-Live verification was retired 2026-12-15: the workspace is behind Cloudflare
-Access, so anonymous CI cannot fetch it, and the former public origin
-(GitHub Pages) is unpublished. Staging/manifest integrity is checked here;
-deployed-state verification is an authenticated/owner check.
+Live verification authenticates to Cloudflare Access with a service token
+(CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET in the environment) and checks
+the deployed workspace manifest and every asset against the staged artifact.
 """
 import argparse
 import hashlib
@@ -12,6 +11,9 @@ import os
 from pathlib import Path
 import re
 import shutil
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 MANIFEST = "release-manifest.json"
 MAX_FILES = 1024
@@ -116,14 +118,64 @@ def published_asset(name):
     return True
 
 
+def _fetch(url, headers):
+    request = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        require("cloudflareaccess.com" not in response.geturl(),
+                "Access login redirect; service token not accepted")
+        return response.read()
+
+
+def verify(staged, base_url):
+    """Check deployed manifest + every asset against the staged artifact."""
+    local_manifest = (staged / MANIFEST).read_bytes()
+    document = json.loads(local_manifest)
+    files = validate(document)
+    client_id = os.environ.get("CF_ACCESS_CLIENT_ID", "")
+    client_secret = os.environ.get("CF_ACCESS_CLIENT_SECRET", "")
+    require(bool(client_id) == bool(client_secret),
+            "CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET must both be set")
+    headers = {"User-Agent": "oneirifact-ci-verify"}
+    if client_id:
+        headers["CF-Access-Client-Id"] = client_id
+        headers["CF-Access-Client-Secret"] = client_secret
+    base = base_url.rstrip("/") + "/"
+    # Asset propagation after deploy can lag; retry manifest parity briefly.
+    for attempt in range(18):
+        try:
+            if _fetch(base + MANIFEST, headers) == local_manifest:
+                break
+        except Exception:
+            if attempt == 17:
+                raise
+        time.sleep(10)
+    else:
+        raise ValueError("deployed manifest does not match staged manifest")
+
+    def check(entry):
+        data = _fetch(base + entry["path"], headers)
+        require(len(data) == entry["bytes"] and sha(data) == entry["sha256"],
+                "deployed asset mismatch: " + entry["path"])
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(check, files))
+    return len(files)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     prepare = sub.add_parser("stage")
     prepare.add_argument("source", type=Path)
     prepare.add_argument("destination", type=Path)
+    check = sub.add_parser("verify")
+    check.add_argument("staged", type=Path)
+    check.add_argument("base_url")
     args = parser.parse_args()
-    print(stage(args.source, args.destination, include=published_asset))
+    if args.command == "verify":
+        print(verify(args.staged, args.base_url))
+    else:
+        print(stage(args.source, args.destination, include=published_asset))
 
 
 if __name__ == "__main__":

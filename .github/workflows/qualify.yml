@@ -213,3 +213,16 @@ jobs:
               json.dump(config, f)
           PYEOF
           npx --yes wrangler@4 deploy --config "$RUNNER_TEMP/wrangler-oneirifact-private.json"
+
+      - name: Verify deployed workspace behind Access (service token)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ONEIRIFACT_CF_DEPLOY_ENABLED == 'true'
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -eu
+          if [ -z "$CF_ACCESS_CLIENT_ID" ] || [ -z "$CF_ACCESS_CLIENT_SECRET" ]; then
+            echo "::warning::Access service-token secrets not set; skipping deployed-workspace verification"
+            exit 0
+          fi
+          python3 tests/verify_delivery.py verify "$RUNNER_TEMP/qualified-site" "https://oneirifact.6502632.xyz/workspace/"

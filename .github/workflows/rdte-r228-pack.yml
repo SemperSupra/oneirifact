@@ -13,7 +13,7 @@ jobs:
   pack:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 25
     outputs:
       sha: ${{ steps.actual.outputs.sha }}
     steps:
@@ -22,14 +22,53 @@ jobs:
           persist-credentials: false
       - name: Execute deterministic archive and hostile-input controls
         run: python3 tests/test_anatomy_pack.py -v
-      - name: Repackage and restore actual qualified browser corpus
-        id: actual
+      - name: Resolve same-source Qualify run and anatomy asset artifact
+        id: source
         env:
           GH_TOKEN: ${{ github.token }}
+          QUALIFY_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          QUALIFY_EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          gh api repos/SemperSupra/oneirifact/actions/artifacts/15252399892/zip > "$RUNNER_TEMP/qualified.zip"
-          python3 gallery/qualify_anatomy_pack.py "$RUNNER_TEMP/qualified.zip" "$RUNNER_TEMP/corpus"
+          for attempt in $(seq 1 40); do
+            runs="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/qualify.yml/runs?head_sha=${QUALIFY_SHA}&event=${QUALIFY_EVENT}&per_page=100")"
+            match="$(jq -c --arg sha "$QUALIFY_SHA" --arg ev "$QUALIFY_EVENT" '[.workflow_runs[] | select(.head_sha==$sha and .event==$ev and .name=="Qualify workspace")] | sort_by(.created_at) | last // {}' <<< "$runs")"
+            run_id="$(jq -r '.id // empty' <<< "$match")"
+            if [ -n "$run_id" ]; then
+              status="$(jq -r '.status' <<< "$match")"
+              if [ "$status" = "completed" ]; then
+                conclusion="$(jq -r '.conclusion' <<< "$match")"
+                if [ "$conclusion" != "success" ]; then
+                  echo "Matching Qualify workspace run $run_id ended with $conclusion" >&2
+                  exit 1
+                fi
+                artifacts="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$run_id/artifacts?per_page=100")"
+                artifact_id="$(jq -r '[.artifacts[] | select(.name=="anatomy-display-assets" and .expired==false)] | if length==1 then .[0].id else empty end' <<< "$artifacts")"
+                if [ -n "$artifact_id" ]; then
+                  gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$artifact_id/zip" > "$RUNNER_TEMP/qualified.zip"
+                  echo "id=$artifact_id" >> "$GITHUB_OUTPUT"
+                  echo "source_run_id=$run_id" >> "$GITHUB_OUTPUT"
+                  echo "source_head_sha=$QUALIFY_SHA" >> "$GITHUB_OUTPUT"
+                  break
+                fi
+                echo "Qualify run $run_id succeeded but has no unique unexpired anatomy-display-assets artifact yet" >&2
+              else
+                echo "Waiting for same-source Qualify run $run_id to complete ($status)" >&2
+              fi
+            else
+              echo "Waiting for same-source Qualify workspace run for $QUALIFY_SHA ($QUALIFY_EVENT)" >&2
+            fi
+            if [ "$attempt" -eq 40 ]; then
+              echo "Timed out waiting for the same-source qualified anatomy artifact" >&2
+              exit 1
+            fi
+            sleep 30
+          done
+      - name: Repackage and restore actual qualified browser corpus
+        id: actual
+        run: |
+          set -euo pipefail
+          python3 gallery/qualify_anatomy_pack.py "$RUNNER_TEMP/qualified.zip" "$RUNNER_TEMP/corpus" --source-artifact-id "${{ steps.source.outputs.id }}" --source-run-id "${{ steps.source.outputs.source_run_id }}" --source-head-sha "${{ steps.source.outputs.source_head_sha }}"
           sha="$(sha256sum "$RUNNER_TEMP/corpus/anatomy-display-r229-v1.zip" | cut -d ' ' -f 1)"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

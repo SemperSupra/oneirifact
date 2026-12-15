@@ -35,3 +35,56 @@ test("unreviewed source drift fails closed",()=>{
   const forged=structuredClone(taxonomy);forged.datasets.male.inventory_sha256="not pinned";
   assert.throws(()=>summarizeCoverage(forged),/identity/);
 });
+
+test("every system remains open independently of notes and display counts",()=>{
+  const rows=filterCoverage(audit.rows,{view:"open"});
+  assert.equal(rows.length,15);
+  assert(rows.every(row=>row.completeness==="UNVERIFIED"));
+  const flagged=filterCoverage(rows,{view:"flagged"});
+  const unflagged=filterCoverage(rows,{view:"unflagged"});
+  assert.deepEqual(flagged,filterCoverage(rows,{gapsOnly:true}));
+  assert.equal(flagged.length,8);
+  assert.deepEqual(unflagged.map(r=>r.system).sort(),[
+    "cardiac","neural","respiratory","sensory","skin","urinary","vascular"
+  ]);
+  assert.equal(new Set([...flagged,...unflagged]).size,rows.length);
+  assert.equal(filterCoverage(rows,{view:"unflagged",query:" NEURAL "}).length,1);
+  assert.equal(filterCoverage(rows,{view:"flagged",query:" NEURAL "}).length,0);
+  assert.throws(()=>filterCoverage(rows,{view:"complete"}),/Invalid review/);
+  const copy=structuredClone(taxonomy);
+  copy.datasets.female.coverage_notes.push({area:"neural",status:"REVIEW",detail:"Additional review note"});
+  copy.systems.reverse();
+  const changed=summarizeCoverage(copy).rows;
+  assert.equal(filterCoverage(changed,{view:"flagged"}).length,9);
+  assert.equal(filterCoverage(changed,{view:"unflagged"}).length,6);
+  assert.deepEqual(filterCoverage(changed,{view:"open"}).map(r=>r.system),copy.systems);
+  assert(changed.every(row=>row.completeness==="UNVERIFIED"));
+});
+
+test("reject inventory drift even when the arithmetic total is preserved",()=>{
+  const mutations=[
+    [t=>{t.systems[1]="unrecognized"},/display systems/],
+    [t=>{t.systems[1]=t.systems[0]},/display systems/],
+    [t=>{const c=t.datasets.male.primary_category_counts;c.skeletal--;c.unrecognized=1},/unknown source category/],
+    [t=>{const c=t.datasets.female.primary_category_counts;c.pregnancy_reference--;c.skeletal++},/census mismatch/],
+    [t=>{const ids=t.datasets.female.excluded_from_adult_motion;ids[1]=ids[0]},/exclusion identity/],
+    [t=>{t.datasets.female.excluded_from_adult_motion[0]="  "},/exclusion identity/],
+    [t=>{t.datasets.female.excluded_from_adult_motion[0]=42},/exclusion identity/],
+    [t=>{
+      const d=t.datasets.male;
+      d.primary_category_counts.vascular=Number.MAX_SAFE_INTEGER;
+      d.source_nodes=d.adult_motion_source_nodes=Object.values(d.primary_category_counts).reduce((a,b)=>a+b,0);
+    },/invalid source count/],
+    [t=>{
+      const d=t.datasets.female;
+      for(const k of Object.keys(d.primary_category_counts)) d.primary_category_counts[k]=0;
+      d.source_nodes=0;
+      d.adult_motion_source_nodes=-d.excluded_from_adult_motion.length;
+    },/invalid source count/]
+  ];
+  for (const [mutate,reason] of mutations){
+    const t=structuredClone(taxonomy);
+    mutate(t);
+    assert.throws(()=>summarizeCoverage(t),reason);
+  }
+});

@@ -6,11 +6,12 @@ function text(id,value){$(id).textContent=String(value)}
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=String(txt);if(cls)e.className=cls;return e}
 function renderRows(){
   const body=$("coverage-rows");body.replaceChildren();
-  const rows=filterCoverage(audit.rows,{query:$("search").value,gapsOnly:$("gaps-only").checked});
+  const view=document.querySelector('input[name="review"]:checked').value;
+  const rows=filterCoverage(audit.rows,{query:$("search").value,view});
   for(const row of rows){
     const tr=el("tr");tr.append(el("th",row.system));tr.firstChild.scope="row";
     tr.append(el("td",row.male.toLocaleString()),el("td",row.female.toLocaleString()));
-    const note=el("td",row.notes.length?row.notes.map(n=>n.reference+": "+n.status.replaceAll("_"," ").toLowerCase()).join(" · "):"No named system-specific review note; completeness unknown");
+    const note=el("td",row.notes.length?row.notes.map(n=>n.reference+": "+n.status.replaceAll("_"," ").toLowerCase()).join(" · "):"No review note. Completeness unverified.");
     tr.append(note);body.append(tr);
   }
   text("row-count",rows.length+" of "+audit.rows.length+" systems shown");
@@ -43,9 +44,13 @@ async function main(){
   text("revision",audit.revision);
   text("source-male",audit.references.male.sha256);
   text("source-female",audit.references.female.sha256);
-  for(const id of ["search","gaps-only"])$(id).addEventListener("input",renderRows);
+  $("search").addEventListener("input",renderRows);
+  for(const input of document.querySelectorAll('input[name="review"]')){
+    text(input.value+"-count",filterCoverage(audit.rows,{view:input.value}).length);
+    input.addEventListener("change",renderRows);
+  }
   renderRows();renderNotes();renderStageRows();
-  text("status","Inventory loaded; 15 display systems. Coverage remains incomplete.");
+  text("status",audit.rows.length+" systems await independent review. Inventory counts and notes cannot establish completeness.");
   $("status").dataset.loaded="true";
 }
 main().catch(e=>{text("status","Unable to verify the anatomy inventory: "+e.message);$("status").dataset.loaded="error"});

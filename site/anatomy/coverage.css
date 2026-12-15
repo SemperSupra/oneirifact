@@ -5,3 +5,35 @@
 
 /* R272 actual mobile review: progressive disclosure before age-stage inspection. */
 @media(max-width:650px){header{padding:.45rem .7rem;gap:.2rem}header strong{font-size:.87rem}header nav{gap:.5rem;font-size:.73rem;flex-wrap:nowrap;overflow-x:auto;max-width:100%;white-space:nowrap}main{padding:.5rem .7rem}h1{font-size:1.65rem;line-height:1.08;margin:.3rem 0}.summary{gap:.4rem;margin:.55rem 0}.metric{padding:.55rem}.metric strong{font-size:1.35rem}.metric span{font-size:.7rem}p#status{font-size:.77rem;min-height:0;margin:.3rem 0}.coverage-about{font-size:.75rem}.coverage-about summary{padding:.2rem 0}.panel{padding:.65rem}#stage-details{margin:.45rem 0}#stage-details summary{font-size:.86rem}.tools{margin:.5rem 0}}
+
+[role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+[role="radiogroup"] label {
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .6rem .75rem;
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+[role="radiogroup"] input {
+  accent-color: var(--accent);
+  margin: 0 .35rem 0 0;
+  vertical-align: middle;
+}
+[role="radiogroup"] label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[role="radiogroup"] label:has(input:checked) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 650px) {
+  [role="radiogroup"] label { width: 100%; font-size: .88rem; }
+}

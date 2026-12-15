@@ -16,6 +16,15 @@ class EdgeInjectionTests(unittest.TestCase):
         self.assertEqual(delivery.strip_edge_injection(served, "a/b.html"),
                          asset)
 
+    def test_strips_cloudflare_analytics_beacon_from_html(self):
+        asset = b"<html><body>hi</body></html>"
+        served = (b'<html><body>hi<script type="module" '
+                  b'src="https://static.cloudflareinsights.com/beacon.min.js" '
+                  b'data-cf-beacon="{\"token\": \"x\"}"></script>'
+                  b"</body></html>")
+        self.assertEqual(delivery.strip_edge_injection(served, "a.html"),
+                         asset)
+
     def test_leaves_other_scripts_and_non_html_untouched(self):
         page = b"<script>var x='/cdn-cgi/other';</script>"
         self.assertEqual(delivery.strip_edge_injection(page, "a.html"), page)

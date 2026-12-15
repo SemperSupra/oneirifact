@@ -29,12 +29,15 @@ RETIRED_REVIEW_FILES = {
     "review/review.js",
 }
 INSPECTOR_PAGES = {"inspect/dependencies.json.html", "inspect/index.html"}
-# Cloudflare injects a challenge-platform (bot/JSD) script into HTML responses
-# at the edge; it is not part of the deployed asset. Strip exactly that script
-# before byte comparison so HTML parity checks the asset, not the injection.
+# Cloudflare injects scripts into HTML responses at the edge (challenge-
+# platform bot/JSD, Web Analytics beacon); they are not part of the deployed
+# asset. Strip exactly those scripts before byte comparison so HTML parity
+# checks the asset, not the injection.
 EDGE_INJECTED_SCRIPT = re.compile(
     rb"<script[^>]*>(?:(?!</script>).)*?/cdn-cgi/challenge-platform/"
-    rb"(?:(?!</script>).)*?</script>", re.DOTALL)
+    rb"(?:(?!</script>).)*?</script>"
+    rb"|<script[^>]*src=\"https://static\.cloudflareinsights\.com/[^\"]*\""
+    rb"[^>]*></script>", re.DOTALL)
 
 
 def strip_edge_injection(data, path):

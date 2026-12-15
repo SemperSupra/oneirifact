@@ -22,14 +22,16 @@ jobs:
           persist-credentials: false
       - name: Execute deterministic archive and hostile-input controls
         run: python3 tests/test_anatomy_pack.py -v
-      - name: Repackage and restore actual qualified browser corpus
+      - name: Restore and re-verify exact released R229 pack
         id: actual
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/SemperSupra/oneirifact/actions/artifacts/15252399892/zip > "$RUNNER_TEMP/qualified.zip"
-          python3 gallery/qualify_anatomy_pack.py "$RUNNER_TEMP/qualified.zip" "$RUNNER_TEMP/corpus"
+          # Source artifact 15252399892 expired (404, 2026-12-15). The pack it
+          # qualified was published once as this release asset; that asset is
+          # now the durable custody copy, pinned by digest in
+          # gallery/qualify_anatomy_pack.py. No regeneration, no replacement.
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 --max-filesize 67108864 https://github.com/SemperSupra/oneirifact/releases/download/anatomy-display-r229-v1/anatomy-display-r229-v1.zip -o "$RUNNER_TEMP/released-pack.zip"
+          python3 gallery/qualify_anatomy_pack.py "$RUNNER_TEMP/released-pack.zip" "$RUNNER_TEMP/corpus"
           sha="$(sha256sum "$RUNNER_TEMP/corpus/anatomy-display-r229-v1.zip" | cut -d ' ' -f 1)"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

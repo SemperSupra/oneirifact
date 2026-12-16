@@ -1,0 +1,114 @@
+/* Actual source head-surface closeup and finite-sample deformation diagnostics.
+ * Original renderer: orthographic triangle projection, painter order, neutral
+ * geometry shading. No physically based rendering or anatomy/realism approval.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {FACIAL_UNITS} from '../site/human/facial-controls.js';
+import {compileDetailControls} from '../site/human/detail-controls.js';
+import {MotionModel} from '../site/motion/motion-runtime.js';
+import {readMotionFixture} from './motion_fixture.mjs';
+const out=process.argv[2]||'face-closeup-evidence';await fs.mkdir(out,{recursive:true});
+const hash=x=>createHash('sha256').update(x instanceof ArrayBuffer?new Uint8Array(x):x).digest('hex');
+const both=(l,r,v)=>({[l]:v,[r]:v});
+const smile=v=>both('MouthLeftPullUp','MouthRightPullUp',v);
+const cheek=v=>both('LeftCheekUp','RightCheekUp',v);
+const brow=v=>both('LeftInnerBrowUp','RightInnerBrowUp',v);
+const knit=v=>both('LeftBrowDown','RightBrowDown',v);
+const close=v=>both('LeftUpperLidClosed','RightUpperLidClosed',v);
+const squint=v=>both('LeftLowerLidUp','RightLowerLidUp',v);
+const down=v=>both('MouthLeftPullDown','MouthRightPullDown',v);
+const spread=v=>both('MouthLeftPullSide','MouthRightPullSide',v);
+const cases=[
+ ['neutral',{}],['happiness',{...smile(.7),...cheek(.4),...squint(.15)}],
+ ['sadness',{...down(.55),...brow(.55),...knit(.15)}],
+ ['anger',{...knit(.65),...squint(.35),UpperLipUp:.25}],
+ ['fear',{...brow(.6),...both('LeftUpperLidOpen','RightUpperLidOpen',.55),...spread(.3),JawDrop:.25}],
+ ['disgust',{NoseWrinkler:.65,UpperLipUp:.45,...knit(.25)}],
+ ['surprise',{...both('LeftOuterBrowUp','RightOuterBrowUp',.65),...brow(.5),...both('LeftUpperLidOpen','RightUpperLidOpen',.6),JawDrop:.55}],
+ ['skepticism',{LeftOuterBrowUp:.6,MouthRightPullUp:.18}],
+ ['lifting-grimace',{...knit(.55),...squint(.55),...spread(.35),JawDrop:.2}],
+ ['speech-wide',{...spread(.6),JawDrop:.12}],
+ ['speech-rounded',{LipsKiss:.55,JawDrop:.2}],
+ ['bite',{JawDrop:.55,UpperLipUp:.18}],
+ ['chew-left',{ChinLeft:.3,LeftCheekUp:.15,JawDrop:.2}],
+ ['kiss-pucker',{LipsKiss:.65,...close(.35)}],
+ ['portrait',{...smile(.22),...cheek(.13)}],
+ ['blink',{...close(1)}],['wink',{LeftUpperLidClosed:1}],
+ ['smiling-speech',{...smile(.3),JawDrop:.4}]
+];
+const set=new Set(FACIAL_UNITS);for(const [,u] of cases)for(const [k,v] of Object.entries(u)){assert(set.has(k));assert(v>=0&&v<=1)}
+const pt=(p,i)=>Array.from(p.subarray(i*3,i*3+3));
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);const norm=a=>Math.hypot(...a);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const ratioStats=v=>{const a=[...v].sort((x,y)=>x-y);assert(a.length>0&&a.every(Number.isFinite));const q=p=>a[Math.floor((a.length-1)*p)];return {count:a.length,min:a[0],p01:q(.01),p05:q(.05),median:q(.5),p95:q(.95),p99:q(.99),max:a.at(-1)}};
+const triangleArea=(p,t)=>norm(cross(sub(pt(p,t[1]),pt(p,t[0])),sub(pt(p,t[2]),pt(p,t[0]))))*.5;
+const nfmt=x=>x.toFixed(2);
+const receipts=[];
+const manifest=[];
+for(const [sex,id] of [['male','r245-male185flat'],['female','r245-female155flat']]){
+ const m=new MotionModel(await readMotionFixture('site/motion/data',id));const source=hash(m.buffer);
+ const i=m.meshes.findIndex(x=>x.skin===0);assert(i>=0);const mesh=m.meshes[i];
+ m.setPoseOverrides(new Map());m.pose('standing',0);const base=m.vertices(i).slice(),baseHash=hash(base);
+ const ys=Array.from(base).filter((_,k)=>k%3===1),ylo=Math.min(...ys),yhi=Math.max(...ys),height=yhi-ylo;
+ assert(height>.9&&height<2.6,'Expected standing adult source height');
+ const cutoff=yhi-height*.175,region=new Set();
+ for(let v=0;v<mesh.count;v++)if(base[v*3+1]>=cutoff)region.add(v);
+ assert(region.size>100&&region.size<mesh.count*.5,'Expected bounded head crop');
+ const tris=[];const ix=mesh.displayIndices||mesh.indices;
+ for(let j=0;j<ix.length;j+=3){const t=[ix[j],ix[j+1],ix[j+2]];if(t.every(v=>region.has(v)))tris.push(t)}
+ assert(tris.length>100,'Expected actual head triangles');
+ const edgeKeys=new Set();for(const t of tris)for(const [a,b] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]])edgeKeys.add([Math.min(a,b),Math.max(a,b)].join(':'));
+ const edges=[...edgeKeys].map(k=>k.split(':').map(Number)).map(([a,b])=>({a,b,length:norm(sub(pt(base,a),pt(base,b)))})).filter(e=>e.length>1e-8);
+ const areaBase=tris.map(t=>triangleArea(base,t));
+ const bounds=[0,1,2].map(axis=>{const v=[...region].map(q=>base[q*3+axis]);return [Math.min(...v),Math.max(...v)]});
+ const center=bounds.map(([a,b])=>(a+b)/2);
+ const span=Math.max(...bounds.map(([a,b])=>b-a));const scale=250/span;
+ const head=m.skins[0].joints.find(j=>m.doc.nodes[j].name==='head');
+ const lip=m.skins[0].joints.find(j=>m.doc.nodes[j].name==='oris06');
+ assert(head!==undefined&&lip!==undefined,'Required source head and lip helpers');
+ const facing=m.worlds[lip][14]-m.worlds[head][14];
+ assert(Math.abs(facing)>1e-5,'Cannot infer frontal direction from source helper locations');
+ const front=Math.sign(facing);
+ const render=(p,view)=>{
+   const projection=q=>view==='front'?[front*(q[0]-center[0]),q[1]-center[1],front*q[2]]:[-front*(q[2]-center[2]),q[1]-center[1],q[0]];
+   const eye=view==='front'?[0,0,front]:[1,0,0];
+   const draw=tris.map(t=>{
+     const v=t.map(k=>pt(p,k)),r=v.map(projection);
+     const n=cross(sub(v[1],v[0]),sub(v[2],v[0])),nn=norm(n);
+     const light=nn?Math.abs(dot(n,eye))/nn:0;
+     const shade=Math.round(104+120*light),depth=r.reduce((a,q)=>a+q[2],0)/3;
+     const d=r.map(q=>nfmt(150+q[0]*scale)+','+nfmt(150-q[1]*scale)).join(' ');
+     return {depth,d,shade};
+   }).sort((a,b)=>a.depth-b.depth);
+   return '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#222831"/>'+draw.map(t=>'<polygon points="'+t.d+'" fill="rgb('+t.shade+','+t.shade+','+t.shade+')" stroke="rgb('+t.shade+','+t.shade+','+t.shade+')" stroke-width=".25"/>').join('')+'</svg>\n';
+ };
+ const observations=[];
+ for(const [name,faceUnits] of cases){
+   m.setPoseOverrides(new Map());m.pose('standing',0);
+   const ctl=compileDetailControls(m,{faceUnits});m.setPoseOverrides(ctl.overrides,ctl.receipt);m.pose('standing',0);const p=m.vertices(i).slice(),h=hash(p);
+   let moved=0,headMoved=0,maxMove=0,maxOutside=0;
+   for(let v=0;v<mesh.count;v++){const d=norm(sub(pt(base,v),pt(p,v)));assert(Number.isFinite(d));if(d>1e-7){moved++;if(region.has(v))headMoved++}maxMove=Math.max(maxMove,d);if(!region.has(v))maxOutside=Math.max(maxOutside,d)}
+   if(name!=='neutral')assert(headMoved>0,'Expected head mesh response: '+name);
+   const er=edges.map(e=>norm(sub(pt(p,e.a),pt(p,e.b)))/e.length);
+   const ar=tris.map((t,j)=>areaBase[j]>1e-12?triangleArea(p,t)/areaBase[j]:null).filter(x=>x!==null);
+   const flagged={edge_ratio_outside_half_to_one_and_half:er.filter(v=>v<.5||v>1.5).length,area_ratio_outside_quarter_to_four:ar.filter(v=>v<.25||v>4).length};
+   const prefix=sex+'-'+name;
+   const views=[];
+   for(const view of ['front','profile']){const file=prefix+'-'+view+'.svg',svg=render(p,view);await fs.writeFile(path.join(out,file),svg);views.push({view,file,sha256:hash(svg),triangles:tris.length})}
+   m.pose('standing',0);assert.equal(hash(m.vertices(i)),h);m.setPoseOverrides(new Map());m.pose('standing',0);assert.equal(hash(m.vertices(i)),baseHash);assert.equal(hash(m.buffer),source);
+   observations.push({case:name,source_sha256:source,pose_sha256:h,units:faceUnits,moved_vertices:moved,head_moved_vertices:headMoved,max_move_m:maxMove,max_outside_crop_m:maxOutside,edge_length_ratio:ratioStats(er),triangle_area_ratio:ratioStats(ar),screening_flags:flagged,views,source_reset_exact:true,realism:'UNQUALIFIED'});
+   manifest.push({sex,name,views,flagged});
+ }
+ receipts.push({sex,fixture:id,source_sha256:source,baseline_pose_sha256:baseHash,head_region_vertices:region.size,triangles:tris.length,region_selection:'standing source exterior above 82.5% observed height; not anatomically segmented',source_lip_minus_head_z_m:facing,front_sign:front,screening_thresholds:'Exploratory edge [0.5,1.5] and area [0.25,4] ratios; not physiological limits',observations});
+}
+const report={schema:'oneirifact.rdte.face-closeup/v1',scope:'ACTUAL_SOURCE_SAMPLED_SURFACE_DIAGNOSTIC',limits:['Orthographic source mesh only; no texture, hair, lighting realism, physical contacts or eye globe registration.','Standing pose only. Kissing is pucker, no second actor; bite/chew do not include food.','Painter sorting is a display witness, not a robust renderer or occlusion oracle.','Crop uses observed height, not anatomical segmentation. Ratios compare the same indexed edges/triangles; no strain tensor, continuous collision, or biomechanical claim.'],models:receipts};
+await fs.writeFile(path.join(out,'receipt.json'),JSON.stringify(report,null,2)+'\n');
+const esc=s=>s.replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+let html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Oneirifact source facial closeups</title><style>body{font-family:system-ui;background:#1a2028;color:#eee;margin:24px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}article{border:1px solid #667;padding:12px}img{width:50%;height:auto}h2{font-size:1.1rem}a{color:#bbd6ff}</style><h1>Actual source facial closeups — diagnostic only</h1><p>Unqualified kinematic pose hypotheses; no contact or realism acceptance. Geometry-only front/profile projections.</p><p><a href="receipt.json">Source and numerical receipts</a></p><main>';
+for(const row of manifest)html+='<article><h2>'+esc(row.sex+' / '+row.name)+'</h2>'+row.views.map(v=>'<img alt="'+esc(row.name+' '+v.view)+'" src="'+esc(v.file)+'">').join('')+'<p>Screening edge / area flags: '+row.flagged.edge_ratio_outside_half_to_one_and_half+' / '+row.flagged.area_ratio_outside_quarter_to_four+'</p></article>';
+html+='</main></html>\n';await fs.writeFile(path.join(out,'index.html'),html);
+console.log(JSON.stringify({status:report.scope,models:receipts.map(r=>({sex:r.sex,source_sha256:r.source_sha256,region_vertices:r.head_region_vertices,triangles:r.triangles,cases:r.observations.length,views:r.observations.length*2,max_move_m:Math.max(...r.observations.map(x=>x.max_move_m)),flagged_cases:r.observations.filter(x=>Object.values(x.screening_flags).some(Boolean)).map(x=>({case:x.case,flags:x.screening_flags}))})),limits:report.limits}));

@@ -19,3 +19,11 @@ html[data-palette] :focus-visible{outline:3px solid var(--surface-brand);outline
 html[data-palette=contrast] :is(button,input,select,textarea,summary){background:black;color:white;border:1px solid white}
 html[data-palette=contrast] :is(button[aria-pressed=true],button[aria-selected=true],button.primary){background:#ffeb65;color:black}
 html[data-palette=contrast] a{color:#ffeb65;text-decoration:underline}
+@media(max-width:650px){
+ html[data-palette] header:has(> nav):has(> .appearance){
+   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.15rem .5rem;
+ }
+ html[data-palette] header:has(> .appearance)>nav{grid-column:1/-1;grid-row:2;min-width:0}
+ html[data-palette] header>.appearance{margin:0;padding:0;font-size:.8rem}
+ html[data-palette] header>.appearance select{padding:.2rem;max-width:8.25rem}
+}

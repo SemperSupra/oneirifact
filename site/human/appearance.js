@@ -24,7 +24,7 @@
       select=document.createElement('select');
       select.id='theme';
       label.append('Theme ',select);
-      const host=document.querySelector('header,main>nav');
+      const host=document.querySelector('header .bar')||document.querySelector('header,main>nav');
       if(host)host.append(label);else document.body.prepend(label);
     }
     select.replaceChildren(...Object.entries(labels).map(([v,name])=>new Option(name,v)));

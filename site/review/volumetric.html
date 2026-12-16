@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Volumetric humans · Oneirifact review</title>
+<link rel="stylesheet" href="volumetric.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to review</a>
+<header><div class="wrap bar">
+<a class="brand" href="../"><svg width="26" height="27" viewBox="0 0 28 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2 26 9v12l-12 7-12-7V9Z M2 9l12 7 12-7M14 16v12M8 5.5l12 7v7"/></svg> Oneirifact</a>
+<nav aria-label="On this page"><a href="#anatomy">3D atlas</a><a href="#jaw">Jaw</a><a href="#pairs">Contact</a><a href="#reopen">Reopen</a><a href="#evidence">Status</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<div class="intro">
+<div><p class="label">Research review &nbsp; / &nbsp; <time datetime="2026-12-16">16 Dec 2026</time></p>
+<h1>Volumetric humans</h1>
+<p class="lede">Inspect the anatomy, compare jaw positions and see which checks still block a full human model.</p></div>
+<aside id="admission" role="status"><span>Model qualification</span><strong>Checking record…</strong><a href="./">See all requirements →</a></aside>
+</div>
+<noscript>Interactive views require JavaScript. The linked workbenches and source notices remain available below.</noscript>
+<section id="anatomy" class="first">
+<p class="label">01 &nbsp; / &nbsp; Adult reference</p>
+<h2>Inside the chest</h2>
+<p>Rotate the view, then switch off the skeleton to see the airway branches around the heart. Choose the full body to check their position in context.</p>
+<div id="atlas"><p>Loading skeletal, cardiac and respiratory layers…</p></div>
+<div class="note"><span><strong>Scope</strong> &nbsp; One adult male reference. The three layers of reduced display meshes show relative position. They cannot establish tissue volume, breathing mechanics or fit to another body.</span><a href="../anatomy/">Anatomy Explorer →</a></div>
+</section>
+<section id="jaw">
+<p class="label">02 &nbsp; / &nbsp; Prescribed motion</p>
+<h2>What moves when the jaw opens?</h2>
+<div class="split">
+<div>
+<div class="choices" id="jaw-controls" role="group" aria-label="Jaw comparison">
+<button type="button" data-frame="jaw-0.png" aria-pressed="false" disabled>Neutral · 0°</button>
+<button type="button" data-frame="jaw-20.png" aria-pressed="false" disabled>Open · 20°</button>
+<button type="button" data-frame="jaw-motion.mp4" aria-pressed="false" disabled>Video</button>
+</div>
+<div class="media" id="jaw-media"><span>Checking media…</span></div>
+<div id="jaw-caption" class="caption" role="status"></div>
+</div>
+<div class="explain">
+<h3>Watch the upper teeth</h3>
+<p>They stay fixed while the lower teeth and mandible rotate together. The 49-frame clip opens to 25° and returns to 0° in slow motion.</p>
+<p>The axis comes from surface geometry. A moving joint axis, bite forces and natural timing still need independent measurements.</p>
+<a href="craniofacial.html#jaw">Jaw, expression and muscle studies →</a>
+</div></div>
+</section>
+<section id="pairs">
+<p class="label">03 &nbsp; / &nbsp; Synthetic test</p>
+<h2>Can one contact hide a change?</h2>
+<p>Choose Shift contact, Reverse IDs or Separate to compare probe P with triangles A and B. The check compares unordered pairs, so a change of order alone has no effect.</p>
+<div id="contact"></div>
+<p class="caption">This example checks two static 2D triangles against a probe. A shared point counts as contact. Continuous 3D clearance requires a separate test.</p>
+</section>
+<section id="reopen">
+<p class="label">04 &nbsp; / &nbsp; Synthetic save and reopen test</p>
+<h2>Did the saved edit land on the right point?</h2>
+<p>The edit lifts C by 4 mm. Try raising B in both states or sending the edit to D. Each case still moves one point. Compare what the three checks catch.</p>
+<div class="choices" id="scenarios" role="group" aria-label="Reopening scenario"></div>
+<div class="split">
+<table id="points"><caption>Height in millimetres · highlighted cells differ from the reference</caption>
+<thead><tr><th scope="col">State</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">E</th></tr></thead>
+<tbody></tbody></table>
+<div id="checks" role="status" aria-atomic="true"></div>
+</div>
+<p class="caption">Five synthetic points travel through an in-memory JSON round trip. The comparison uses all three coordinates in both states. The table shows height. A saved human still needs a separate test in its native format.</p>
+</section>
+<section id="evidence">
+<p class="label">05 &nbsp; / &nbsp; Current status</p>
+<h2>Where qualification stands</h2>
+<p>The next milestone is to reopen a saved body and compare its scale, landmarks, surface shape and neutral views with the original. Full admission requires all eight checks on the same candidate.</p>
+<div id="census" role="status">Checking reference inventory…</div>
+<div class="lines">
+<article><h3>Body shape</h3><div><p>In 22 geometry checks, four default presets fell below the fifth percentile for their broad age band.</p><p><strong>Next</strong> &nbsp; Check age-specific proportions and variation against independent measurements.</p></div><a href="../morph/">Body Shape Studio →</a></article>
+<article><h3>Internal anatomy</h3><div><p>The adult sources divide the body differently. Row counts cannot measure coverage by themselves.</p><p><strong>Next</strong> &nbsp; Register individual structures to the target body and check the flagged source gaps.</p></div><a href="../anatomy/coverage.html">Coverage audit →</a></article>
+<article><h3>Deformation and motion</h3><div><p>Local comparisons improved in three of four skinning tests and one of six wrist tests.</p><p><strong>Next</strong> &nbsp; Compare measured motion and joint limits, then check contact throughout the movement.</p></div><a href="../motion/">Motion Studio →</a></article>
+<article><h3>Model admission</h3><div><p id="decision">Checking the qualification record…</p><p><strong>Next</strong> &nbsp; Verify the output identity, independent review and delivery rights alongside the geometry evidence.</p></div><a href="quality.json">Qualification data →</a></article>
+</div>
+<details><summary>Sources, accuracy and reuse</summary>
+<p id="records"><a href="volumetric.json">Demo record</a> · <a href="human-status.html">Human demos and status</a></p>
+<p>Media source <a href="https://github.com/SemperSupra/oneirifact/tree/1dae54312f81b23c8da15e627713964f2c81b878/site">1dae543</a> · <a href="https://github.com/SemperSupra/oneirifact/actions/runs/49805154019">Build and media</a> · <a href="craniofacial/receipt.json">Jaw render record</a> · <a href="../human/anatomy-taxonomy.json">Reference inventory</a> · <a href="./">R335 review and test evidence</a>. The viewer builds on <a href="https://github.com/SemperSupra/oneirifact/tree/196cabcc4700469c7a87778531fa3ff7375e1b65/site/review">review revision 196cabc</a>.</p>
+<p>BodyParts3D, © The Database Center for Life Science. <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html">Original source</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Oneirifact reduced the meshes for display, grouped them by system, applied presentation colors and rendered a prescribed jaw rotation. <a href="../anatomy/data/male-attribution.txt">Male reference notice</a>.</p>
+<p>Female inventory reference from Kristen Browne and Heidi Schlehlein, 2026. <a href="https://doi.org/10.48539/HBM637.DWBM.744">3D Reference Organ Set for Female, v1.10</a>. HuBMAP Human Reference Atlas, CC BY 4.0. The inventory excludes eight pregnancy reference rows from the adult motion count. <a href="../anatomy/data/female-attribution.txt">Female reference notice</a>.</p>
+<p>These diagnostics support engineering review only. The view does not establish biological completeness or clinical accuracy. Links to the other workbenches require workspace access.</p>
+</details>
+</section>
+</main><footer><div class="wrap bar"><a href="human-status.html#demos">Human demos and status</a><a href="#main">Back to top ↑</a></div></footer>
+<script src="volumetric.js"></script>
+</body></html>

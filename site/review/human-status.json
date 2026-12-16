@@ -16,7 +16,9 @@
     "verified_complete": 0,
     "male_source_rows": 2234,
     "female_source_rows": 956,
-    "taxonomy_sha256": "a9e0ee6eea54bc9db1990b045ec957aebd7a9585185659c56709d8eb1aff59ba"
+    "taxonomy_sha256": "a9e0ee6eea54bc9db1990b045ec957aebd7a9585185659c56709d8eb1aff59ba",
+    "female_adult_motion_rows": 948,
+    "female_pregnancy_reference_rows": 8
   },
   "media": {
     "still_images": 12,
@@ -101,11 +103,16 @@
   },
   "links": {
     "qualified": "./",
+    "volumetric": "volumetric.html",
     "craniofacial": "craniofacial.html",
     "anatomy": "../anatomy/coverage.html",
     "motion": "../motion/",
     "shape": "../morph/",
     "evidence": "quality.json",
-    "media": "craniofacial/receipt.json"
-  }
+    "media": "craniofacial/receipt.json",
+    "reopen": "volumetric.html#reopen",
+    "contact": "volumetric.html#pairs"
+  },
+  "review_base": "196cabcc4700469c7a87778531fa3ff7375e1b65",
+  "source_role": "media_reference"
 }

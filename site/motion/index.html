@@ -13,7 +13,7 @@
   <script defer src="../human/human.js"></script>
   <script type="module" src="motion.js"></script>
   <script type="module" src="motion-language-ui.js"></script>
-</head>
+<link rel="stylesheet" href="../human/appearance.css"><script src="../human/appearance.js"></script></head>
 <body>
   <a class="skip" href="#studio">Skip to motion player</a>
   <header class="topbar" id="human-header">
@@ -22,34 +22,7 @@
     <span class="research">Research preview</span>
   </header>
   <main>
-    <section class="intro" aria-labelledby="title">
-      <div><p class="eyebrow">MOVEMENT, MADE EXPLORABLE</p><h1 id="title">Motion Studio</h1><p class="lede">Explore the movement. Inspect the source.<br>Carry an editable scene into your own work.</p></div>
-      <div class="intro-note"><div class="counts" id="counts" aria-label="Available products">Loading the motion catalog…</div><details class="help-explain" data-help-key="recorded-catalog" data-help-for="watch"><summary>About the recorded collection</summary><p>R260 activities use the current reference rig; native swimming, support and partner studies, older source evidence and original media remain available. Clothing is removable without changing geometry or the animation clock.</p></details></div>
-    </section>
-    <section class="current-review" id="current-review" aria-labelledby="review-title">
-      <p class="eyebrow">EDITABLE SOURCE STUDIES • R260</p>
-      <h2 id="review-title">Edit the versioned source rig or review the newest results</h2>
-      <details class="review-explainer help-explain" data-help-key="current-models" data-help-for="watch"><summary>Current and recorded models</summary><p>These links build authored body-motion studies on the preserved R260 source rig. The current source-verified correction candidates are in the separate latest-results review. Versioned recordings and earlier source packages are available in the collapsed collection below. Clothing and footwear can be hidden without affecting the body, animation clock or camera.</p></details>
-      <nav class="review-actions" aria-label="Current study shortcuts">
-        <a href="../review/">Review latest R293/R294 models and evidence</a>
-        <a href="?activity=pushup-palms#studio">Inspect corrected push-up</a>
-        <a href="?activity=swim-front-crawl#studio">Inspect swimming</a>
-        <a href="?activity=partner-handshake#studio">Inspect two actors</a>
-        <a href="../morph/">Edit current body morphology</a>
-        <a href="../anatomy/">Inspect reference anatomy</a>
-        <a href="#source-archive">Browse recorded motion studies</a>
-        <a href="contact-stress.html">Review measured contact defects</a>
-      </nav>
-      <div class="help-toolbar" role="group" aria-label="Explanations">
-        <span class="help-toolbar-label">Explanations</span>
-        <button type="button" id="help-show-all" aria-pressed="false">All</button>
-        <button type="button" id="help-suggested" aria-pressed="false">Suggested</button>
-        <button type="button" id="help-hide-all" aria-pressed="true">None</button>
-        <span id="help-state-count" class="help-state-count" role="status" aria-live="polite">None shown</span>
-        <a href="help.html#workspace">How to use this workspace</a>
-      </div>
-      <p class="quiet small">Research preview: contact and tissue physics remain unqualified; measured elbow/finger and shoe-floor crossings persist. <a href="https://github.com/SemperSupra/oneirifact/issues/new?template=bug-report.yml">Report a specific pose</a>.</p>
-    </section>
+    <h1 class="sr-only">Motion Studio</h1>
     <nav class="journey-strip" id="workspace-journeys" aria-label="Choose a Motion Studio task">
       <button type="button" data-journey="watch" aria-pressed="false">Watch</button>
       <button type="button" data-journey="create" aria-pressed="false">Create</button>
@@ -70,6 +43,7 @@
           </div>
         </div>
         <div class="stage-heading"><div><p class="eyebrow" id="package-group">MOTION LIBRARY</p><h2 id="package-title">Loading source products…</h2></div><span class="badge" id="kind-label">Research</span></div>
+        <div id="current-review"><p class="study-limit quiet small">Research preview · Contact and tissue physics unverified. <a href="contact-stress.html">Known crossings</a></p></div>
         <div class="stage" id="stage" data-mode="poster">
           <img id="poster" alt="Selected actual motion render" fetchpriority="high">
           <video id="video" controls playsinline preload="none" hidden aria-label="Actual rendered motion preview"></video>
@@ -174,6 +148,36 @@
       </div>
       <aside class="clip-panel" id="clip-panel" aria-labelledby="clip-heading"><div class="panel-title"><h2 id="clip-heading">Choose a movement</h2><span id="clip-count" class="quiet"></span></div><div id="clip-list" class="clip-list" role="group" aria-label="Named animation clips"></div><div class="clip-info"><h3 id="clip-title">Source animation</h3><p id="clip-description"></p><p id="preview-note" class="quiet"></p></div></aside>
     </section>
+    <details class="study-guide"><summary>Study shortcuts and help settings</summary>
+    <section class="intro" aria-labelledby="title">
+      <div><p class="eyebrow">MOVEMENT, MADE EXPLORABLE</p><h2 id="title">Recorded collection</h2><p class="lede">Explore the movement. Inspect the source.<br>Carry an editable scene into your own work.</p></div>
+      <div class="intro-note"><div class="counts" id="counts" aria-label="Available products">Loading the motion catalog…</div><details class="help-explain" data-help-key="recorded-catalog" data-help-for="watch"><summary>About the recorded collection</summary><p>R260 activities use the current reference rig; native swimming, support and partner studies, older source evidence and original media remain available. Clothing is removable without changing geometry or the animation clock.</p></details></div>
+    </section>
+    <section class="current-review" aria-labelledby="review-title">
+      <p class="eyebrow">EDITABLE SOURCE STUDIES • R260</p>
+      <h2 id="review-title">Studies and tools</h2>
+      <details class="review-explainer help-explain" data-help-key="current-models" data-help-for="watch"><summary>Current and recorded models</summary><p>These links build authored body-motion studies on the preserved R260 source rig. The current source-verified correction candidates are in the separate latest-results review. Versioned recordings and earlier source packages are available in the collapsed collection below. Clothing and footwear can be hidden without affecting the body, animation clock or camera.</p></details>
+      <nav class="review-actions" aria-label="Current study shortcuts">
+        <a href="../review/">Review current qualification</a>
+        <a href="?activity=pushup-palms#studio">Inspect corrected push-up</a>
+        <a href="?activity=swim-front-crawl#studio">Inspect swimming</a>
+        <a href="?activity=partner-handshake#studio">Inspect two actors</a>
+        <a href="../morph/">Edit current body morphology</a>
+        <a href="../anatomy/">Inspect reference anatomy</a>
+        <a href="#source-archive">Browse recorded motion studies</a>
+        <a href="contact-stress.html">Review measured contact defects</a>
+      </nav>
+      <div class="help-toolbar" role="group" aria-label="Explanations">
+        <span class="help-toolbar-label">Explanations</span>
+        <button type="button" id="help-show-all" aria-pressed="false">All</button>
+        <button type="button" id="help-suggested" aria-pressed="false">Suggested</button>
+        <button type="button" id="help-hide-all" aria-pressed="true">None</button>
+        <span id="help-state-count" class="help-state-count" role="status" aria-live="polite">None shown</span>
+        <a href="help.html#workspace">How to use this workspace</a>
+      </div>
+      <p class="quiet small"><a href="https://github.com/SemperSupra/oneirifact/issues/new?template=bug-report.yml">Report a specific pose</a>.</p>
+    </section>
+    </details>
     <section id="surface-review" class="surface-review" hidden aria-labelledby="surface-title"><h2 id="surface-title">Recorded source contact review</h2><p id="surface-summary" class="quiet"></p><p id="surface-current-scope" class="quiet"></p><div class="surface-table-wrap"><table><thead><tr><th scope="col">Inspect time</th><th scope="col">Self crossings</th><th scope="col">Self pairs absent at rest</th><th scope="col">Between actors</th><th scope="col">Body / object</th></tr></thead><tbody id="surface-times"></tbody></table></div><p class="quiet small">Select a recorded time to inspect it. Use the Activity Lab above to check the current revised body or generated activity. Zero sampled crossings does not establish safe contact, grip or continuous separation. Original source-rest crossings remain included in the self column.</p></section>
     <details class="evidence-drawer" id="evidence-files"><summary>Evidence and original files</summary>
     <section class="detail-grid" aria-label="Selected product details">

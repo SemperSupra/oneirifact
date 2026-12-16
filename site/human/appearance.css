@@ -1,0 +1,21 @@
+/* Each application keeps its existing control layout and renderer. */
+:root[data-palette=light]{color-scheme:light;--surface-base:#f4f7f6;--surface-panel:#fff;--surface-ink:#172e31;--surface-secondary:#435d61;--surface-edge:#99aeaa;--surface-brand:#09664f;--surface-tint:#d7eee6;--surface-warning:#844111}
+:root[data-palette=dark]{color-scheme:dark;--surface-base:#101b22;--surface-panel:#192831;--surface-ink:#e7f2f0;--surface-secondary:#b6cac7;--surface-edge:#657d80;--surface-brand:#89e6c6;--surface-tint:#183935;--surface-warning:#ffca91}
+:root[data-palette=contrast]{color-scheme:dark;--surface-base:black;--surface-panel:black;--surface-ink:white;--surface-secondary:white;--surface-edge:white;--surface-brand:#ffeb65;--surface-tint:#383838;--surface-warning:#ffcd85}
+html:root[data-palette]{
+ --human-bg:var(--surface-base);--human-panel:var(--surface-panel);--human-text:var(--surface-ink);
+ --human-muted:var(--surface-secondary);--human-line:var(--surface-edge);--human-accent:var(--surface-brand);
+ --human-active:var(--surface-tint);--human-subtle:var(--surface-tint);--human-warning:var(--surface-warning);
+ --bg:var(--surface-base);--paper:var(--surface-base);--surface:var(--surface-panel);--panel:var(--surface-panel);
+ --ink:var(--surface-ink);--text:var(--surface-ink);--fg:var(--surface-ink);--muted:var(--surface-secondary);
+ --line:var(--surface-edge);--border:var(--surface-edge);--edge:var(--surface-edge);
+ --accent:var(--surface-brand);--link:var(--surface-brand);--tint:var(--surface-tint);
+ --accent-soft:var(--surface-tint);--caution:var(--surface-warning);--warn:var(--surface-warning);--hold:var(--surface-tint)
+}
+.appearance{display:inline-flex;align-items:center;gap:.45rem;margin:.5rem;font:inherit}
+.appearance select,#human-theme,#theme{min-height:44px;max-width:100%;font:inherit;background:var(--surface-panel);color:var(--surface-ink);border:1px solid var(--surface-edge);border-radius:.5rem;padding:.35rem}
+html[data-palette] header:has(.appearance){flex-wrap:wrap}
+html[data-palette] :focus-visible{outline:3px solid var(--surface-brand);outline-offset:3px}
+html[data-palette=contrast] :is(button,input,select,textarea,summary){background:black;color:white;border:1px solid white}
+html[data-palette=contrast] :is(button[aria-pressed=true],button[aria-selected=true],button.primary){background:#ffeb65;color:black}
+html[data-palette=contrast] a{color:#ffeb65;text-decoration:underline}

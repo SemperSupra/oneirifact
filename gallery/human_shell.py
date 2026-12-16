@@ -10,7 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 
-HOOK = '<link rel="stylesheet" href="../human/human.css"><script defer src="../human/human.js"></script><script type="module" src="../human/morph-motion.js"></script>'
+HOOK = '<link rel="stylesheet" href="../human/appearance.css"><script src="../human/appearance.js"></script><link rel="stylesheet" href="../human/human.css"><script defer src="../human/human.js"></script><script type="module" src="../human/morph-motion.js"></script>'
 
 
 def apply_morph_shell(dest):

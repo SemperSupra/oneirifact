@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {summarizeCoverage,filterCoverage} from "../site/anatomy/coverage-model.mjs";
-const taxonomy=JSON.parse(await readFile(new URL("../site/human/anatomy-taxonomy.json",import.meta.url),"utf8"));
+import {summarizeCoverage,filterCoverage,parsePinnedTaxonomy} from "../site/anatomy/coverage-model.mjs";
+import {clearCoverageUi} from "../site/anatomy/coverage-ui.mjs";
+const taxonomyBytes=await readFile(new URL("../site/human/anatomy-taxonomy.json",import.meta.url));
+const taxonomy=JSON.parse(taxonomyBytes.toString("utf8"));
 const audit=summarizeCoverage(taxonomy);
 test("exact source census and no completeness inflation",()=>{
   assert.equal(audit.references.male.source_nodes,2234);
@@ -87,4 +89,54 @@ test("reject inventory drift even when the arithmetic total is preserved",()=>{
     mutate(t);
     assert.throws(()=>summarizeCoverage(t),reason);
   }
+});
+
+test("consumer admits only the exact pinned taxonomy bytes",async()=>{
+  const exact=summarizeCoverage(await parsePinnedTaxonomy(taxonomyBytes));
+  assert.equal(filterCoverage(exact.rows,{view:"open"}).length,15);
+  assert.equal(filterCoverage(exact.rows,{view:"flagged"}).length,8);
+  assert.equal(filterCoverage(exact.rows,{view:"unflagged"}).length,7);
+
+  const encode=value=>new TextEncoder().encode(JSON.stringify(value));
+  const balanced=structuredClone(taxonomy);
+  balanced.datasets.male.primary_category_counts.skeletal--;
+  balanced.datasets.male.primary_category_counts.muscular++;
+  // The arithmetic census still balances; only exact-byte identity catches it.
+  assert.equal(summarizeCoverage(balanced).references.male.source_nodes,2234);
+  await assert.rejects(()=>parsePinnedTaxonomy(encode(balanced)),/identity mismatch/);
+
+  const whitespace=new Uint8Array(taxonomyBytes.length+1);
+  whitespace.set(taxonomyBytes);whitespace[taxonomyBytes.length]=0x20;
+  await assert.rejects(()=>parsePinnedTaxonomy(whitespace),/identity mismatch/);
+
+  const malformed=structuredClone(taxonomy);
+  malformed.datasets.female.adult_motion_source_nodes++;
+  await assert.rejects(()=>parsePinnedTaxonomy(encode(malformed)),/identity mismatch/);
+  assert.throws(()=>summarizeCoverage(malformed),/census mismatch/);
+});
+
+test("failure state clears stale coverage UI and locks controls",()=>{
+  const ids=["coverage-rows","coverage-notes","stage-rows","male-rows","female-rows",
+    "open-count","flagged-count","unflagged-count","row-count","excluded","revision",
+    "source-male","source-female","stage-status"];
+  const elements=Object.fromEntries(ids.map(id=>[id,{
+    children:["stale"],textContent:"stale",
+    replaceChildren(){this.children=[]}
+  }]));
+  const controls=[{disabled:false},{disabled:false},{disabled:false},{disabled:false}];
+  clearCoverageUi({
+    getElementById:id=>elements[id],
+    querySelectorAll:selector=>{
+      assert.equal(selector,'#search, input[name="review"]');
+      return controls;
+    }
+  });
+  for(const id of ["coverage-rows","coverage-notes","stage-rows"])
+    assert.deepEqual(elements[id].children,[]);
+  for(const id of ["male-rows","female-rows","open-count","flagged-count","unflagged-count"])
+    assert.equal(elements[id].textContent,"—");
+  for(const id of ["row-count","excluded","revision","source-male","source-female"])
+    assert.equal(elements[id].textContent,"");
+  assert.equal(elements["stage-status"].textContent,"Age-source coverage unavailable.");
+  assert(controls.every(control=>control.disabled));
 });

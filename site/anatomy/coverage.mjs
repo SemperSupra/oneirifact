@@ -1,5 +1,6 @@
 import {buildStageCoverage} from "./life-stage-gap.mjs";
-import {summarizeCoverage,filterCoverage} from "./coverage-model.mjs";
+import {summarizeCoverage,filterCoverage,parsePinnedTaxonomy} from "./coverage-model.mjs";
+import {clearCoverageUi,setCoverageControlsEnabled} from "./coverage-ui.mjs";
 const $=id=>document.getElementById(id);
 let audit;
 function text(id,value){$(id).textContent=String(value)}
@@ -23,9 +24,8 @@ function renderNotes(){
     list.append(item);
   }
 }
-function renderStageRows(){
+function renderStageRows(stages){
   const list=$("stage-rows");list.replaceChildren();
-  const stages=buildStageCoverage();
   for(const stage of stages){
     const tr=el("tr");const name=el("th",stage.label);name.scope="row";tr.append(name);
     tr.append(el("td",stage.exterior_state==="PARAMETRIC_AUTHORING_ONLY"?stage.exterior_overlap[0]+"–"+stage.exterior_overlap[1]+" years (authoring only)":"Not source-supported"),
@@ -35,9 +35,13 @@ function renderStageRows(){
   text("stage-status",stages.length+" source-defined life stages; 0 qualified age-specific internal atlases.");
 }
 async function main(){
+  clearCoverageUi();
+  // Preflight the stage source before fetching or rendering taxonomy data, so
+  // a late stage failure cannot leave a partially populated inventory.
+  const stages=buildStageCoverage();
   const response=await fetch("../human/anatomy-taxonomy.json",{cache:"no-store"});
   if(!response.ok)throw Error("Taxonomy download failed: "+response.status);
-  audit=summarizeCoverage(await response.json());
+  audit=summarizeCoverage(await parsePinnedTaxonomy(await response.arrayBuffer()));
   text("male-rows",audit.references.male.adult_nodes.toLocaleString());
   text("female-rows",audit.references.female.adult_nodes.toLocaleString());
   text("excluded",audit.references.female.excluded+" pregnancy-reference rows excluded from adult motion");
@@ -49,8 +53,9 @@ async function main(){
     text(input.value+"-count",filterCoverage(audit.rows,{view:input.value}).length);
     input.addEventListener("change",renderRows);
   }
-  renderRows();renderNotes();renderStageRows();
+  renderRows();renderNotes();renderStageRows(stages);
+  setCoverageControlsEnabled(true);
   text("status",audit.rows.length+" systems await independent review. Inventory counts and notes cannot establish completeness.");
   $("status").dataset.loaded="true";
 }
-main().catch(e=>{text("status","Unable to verify the anatomy inventory: "+e.message);$("status").dataset.loaded="error"});
+main().catch(e=>{clearCoverageUi();text("status","Unable to verify the anatomy inventory: "+e.message);$("status").dataset.loaded="error"});

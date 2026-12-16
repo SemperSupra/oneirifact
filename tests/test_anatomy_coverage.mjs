@@ -97,22 +97,25 @@ test("consumer admits only the exact pinned taxonomy bytes",async()=>{
   assert.equal(filterCoverage(exact.rows,{view:"flagged"}).length,8);
   assert.equal(filterCoverage(exact.rows,{view:"unflagged"}).length,7);
 
-  const encode=value=>new TextEncoder().encode(JSON.stringify(value));
-  const balanced=structuredClone(taxonomy);
-  balanced.datasets.male.primary_category_counts.skeletal--;
-  balanced.datasets.male.primary_category_counts.muscular++;
-  // The arithmetic census still balances; only exact-byte identity catches it.
-  assert.equal(summarizeCoverage(balanced).references.male.source_nodes,2234);
-  await assert.rejects(()=>parsePinnedTaxonomy(encode(balanced)),/identity mismatch/);
+  // Byte-preserving edits: same length and formatting, so identity is the
+  // only thing that can catch the balanced substitution.
+  const text=taxonomyBytes.toString("utf8");
+  const balancedText=text.replace('"skeletal": 206','"skeletal": 205')
+    .replace('"muscular": 431','"muscular": 432');
+  assert.notEqual(balancedText,text);
+  assert.equal(balancedText.length,text.length);
+  assert.equal(summarizeCoverage(JSON.parse(balancedText)).references.male.source_nodes,2234);
+  await assert.rejects(()=>parsePinnedTaxonomy(new TextEncoder().encode(balancedText)),/identity mismatch/);
 
   const whitespace=new Uint8Array(taxonomyBytes.length+1);
   whitespace.set(taxonomyBytes);whitespace[taxonomyBytes.length]=0x20;
   await assert.rejects(()=>parsePinnedTaxonomy(whitespace),/identity mismatch/);
 
-  const malformed=structuredClone(taxonomy);
-  malformed.datasets.female.adult_motion_source_nodes++;
-  await assert.rejects(()=>parsePinnedTaxonomy(encode(malformed)),/identity mismatch/);
-  assert.throws(()=>summarizeCoverage(malformed),/census mismatch/);
+  const malformedText=text.replace('"adult_motion_source_nodes": 948','"adult_motion_source_nodes": 949');
+  assert.notEqual(malformedText,text);
+  assert.equal(malformedText.length,text.length);
+  await assert.rejects(()=>parsePinnedTaxonomy(new TextEncoder().encode(malformedText)),/identity mismatch/);
+  assert.throws(()=>summarizeCoverage(JSON.parse(malformedText)),/census mismatch/);
 });
 
 test("failure state clears stale coverage UI and locks controls",()=>{

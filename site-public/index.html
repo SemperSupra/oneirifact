@@ -17,9 +17,17 @@ p{max-width:60ch}
 a{color:LinkText;text-underline-offset:.15em}
 footer{margin-top:3rem;font-size:.9rem;opacity:.75}
 </style>
-</head>
+<style>
+.appearance{display:inline-flex;align-items:center;gap:.45rem;margin:.5rem;font-size:.95rem}
+.appearance select{font:inherit;min-height:44px;padding:.35rem;border:1px solid currentColor;border-radius:.5rem;background:Canvas;color:CanvasText}
+html:has(.appearance option[value=light]:checked){color-scheme:light}
+html:has(.appearance option[value=dark]:checked){color-scheme:dark}
+html:has(.appearance option[value=contrast]:checked){color-scheme:dark;--edge:white;--line:white;--muted:white}
+html:has(.appearance option[value=contrast]:checked) :is(body,main,header,section,article,footer,summary,p,h1,h2,h3){background:black;color:white;border-color:white}
+html:has(.appearance option[value=contrast]:checked) a{color:#ffeb65;text-decoration:underline}
+</style></head>
 <body>
-<main>
+<main><label class="appearance">Theme <select aria-label="Theme for this page"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
 <p class="eyebrow">Dreams Made Digital</p>
 <h1>Oneirifact</h1>
 <p>Procedural 3D research — human modeling, motion, anatomy, and construction, built and qualified from source.</p>

@@ -39,8 +39,6 @@ $('start').addEventListener('click',load);$('image').addEventListener('click',im
 async function orbit(theta){desiredCamera=fitted(currentFrame,theta*Math.PI/180);cameraStates.set(currentFrame.id,desiredCamera);applyCamera(desiredCamera);await viewer.updateComplete;viewer.jumpCameraToGoal();}
 $('front').onclick=()=>orbit(0);$('side').onclick=()=>orbit(90);$('reset').onclick=()=>orbit(0);
 $('dataset').onchange=chooseDataset;$('layer').onchange=chooseLayer;$('search').oninput=()=>{shown=40;list();};$('more').onclick=()=>{shown+=40;list();};
-$('theme').onchange=()=>{document.documentElement.dataset.theme=$('theme').value;try{localStorage.setItem('oneirifact-theme',$('theme').value);}catch{}};
-try{const t=localStorage.getItem('oneirifact-theme');if(['light','dark','system'].includes(t)){$('theme').value=t;document.documentElement.dataset.theme=t;}}catch{}
 let evidenceLoaded=false;
 function text(tag,t){const e=document.createElement(tag);e.textContent=t;return e;}
 function table(parent,headers,rows){const t=document.createElement('table'),h=document.createElement('thead'),tr=document.createElement('tr');for(const x of headers)tr.append(text('th',x));h.append(tr);t.append(h);const b=document.createElement('tbody');for(const row of rows){const q=document.createElement('tr');for(const x of row)q.append(text('td',String(x)));b.append(q);}t.append(b);parent.append(t);}

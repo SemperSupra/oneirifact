@@ -1,3 +1,4 @@
+import '../human/appearance.js';
 import {MotionModel} from '../motion/motion-runtime.js';
 import {MotionRenderer} from '../motion/motion-renderer.js';
 const $=id=>document.getElementById(id), ids=['female75','female25','male25','male75'];

@@ -239,3 +239,7 @@ html[data-human-route=motion] details.help-explain>summary:focus-visible{outline
  .evidence-drawer>.detail-grid{padding:.6rem}
 }
 @media(prefers-reduced-motion:reduce){.journey-strip{scroll-behavior:auto}}
+
+.study-limit{margin:.25rem 1rem .5rem;font-size:.85rem;color:var(--human-muted)}
+.study-guide{margin:1rem 0;border-block:1px solid var(--human-line)}
+.study-guide>summary{padding:.8rem 0;cursor:pointer;font-weight:600}

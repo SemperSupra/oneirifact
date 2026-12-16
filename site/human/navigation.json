@@ -7,6 +7,6 @@
     {"id": "motion", "path": "../motion/", "label": "Motion", "purpose": "Activity playback, per-actor body refits, detail poses and anatomical system visibility"}
   ],
   "theme_storage_key": "oneirifact-theme",
-  "themes": ["system", "light", "dark"],
+  "themes": ["system", "light", "dark", "contrast"],
   "geometry_rule": "Navigation and visibility do not alter anatomical coordinates, source geometry, or study identity."
 }

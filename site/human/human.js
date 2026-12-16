@@ -57,18 +57,5 @@
       document.body.prepend(skip);
     }
   }
-  function apply(value) {
-    if (!['system', 'light', 'dark'].includes(value)) value = 'system';
-    theme.value = value;
-    document.documentElement.dataset.theme = value;
-    try { localStorage.setItem('oneirifact-theme', value); } catch {}
-  }
-  let saved = 'system';
-  try { saved = localStorage.getItem('oneirifact-theme') || saved; } catch {}
-  apply(saved);
-  theme.addEventListener('change', () => apply(theme.value));
-  window.addEventListener('storage', event => {
-    if (event.key === 'oneirifact-theme') apply(event.newValue || 'system');
-  });
   document.documentElement.dataset.humanShell = 'ready';
 })();

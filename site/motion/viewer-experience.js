@@ -112,16 +112,16 @@ export function createViewerExperience({doc,win,storage,studio,activePane,setFoc
  function activateJourney(name){
   if(!VIEWER_JOURNEYS.includes(name))throw Error('Unsupported user journey');
   journey=name;
-  if(isFocused())setFocus(false);
+  if(name!=='export'&&isFocused())setFocus(false);
   if(name==='watch')setPanels('library');
   else if(name==='create'){setPanels('inspector');activatePane('activity');}
   else if(name==='shape'){setPanels('inspector');activatePane('body');}
   else if(name==='inspect'){setPanels('inspector');activatePane('anatomy');}
   else if(name==='export'){
-   setPanels('all');
    const evidence=doc.getElementById('evidence-files');
    if(!evidence)throw Error('Evidence drawer missing');
    evidence.open=true;
+   evidence.querySelector('summary')?.focus({preventScroll:true});
    evidence.scrollIntoView({block:'start',behavior:'instant'});
   }
   for(const button of journeys)button.setAttribute('aria-pressed',String(button.dataset.journey===name));

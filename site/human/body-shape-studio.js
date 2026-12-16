@@ -121,6 +121,30 @@ export function studioFrameCamera(model,width,height,fov=30){
 function readVisibility(storage){try{return storage.getItem(CLOTHING_VISIBILITY_KEY)!=='false';}catch{return true;}}
 function writeVisibility(storage,visible){try{storage.setItem(CLOTHING_VISIBILITY_KEY,String(visible));}catch{}}
 
+// Only the latest successful build of the current draft may be exported.
+export function createExportState(){
+  let draft=0,applied=null,generation=0,building=false,failed=false;
+  function snapshot(){
+    const code=building?'BUILD_PENDING':failed?'BUILD_FAILED':applied!==draft?'UNAPPLIED_CHANGES':'READY';
+    return {draft,applied,code,canExport:code==='READY'};
+  }
+  return Object.freeze({
+    snapshot,
+    edit(){draft++;failed=false;},
+    begin(){building=true;failed=false;return {draft,generation:++generation};},
+    finish(ticket,ok){
+      if(ticket.generation!==generation)return false;
+      building=false;failed=!ok;
+      if(ok)applied=ticket.draft;
+      return true;
+    },
+    requireApplied(){
+      const state=snapshot();
+      if(!state.canExport)throw Object.assign(Error('Apply the current design before exporting GLB.'),state);
+    }
+  });
+}
+
 export function initializeBodyShapeStudio({document:doc=globalThis.document,storage=globalThis.localStorage}={}){
   const $=id=>doc.getElementById(id),view=$('view');
   if(!view||!$('fields'))throw Error('Body Shape Studio controls are unavailable.');
@@ -135,7 +159,20 @@ export function initializeBodyShapeStudio({document:doc=globalThis.document,stor
   const element=(name,properties={})=>Object.assign(doc.createElement(name),properties);
   const option=(label,value,disabled=false)=>element('option',{textContent:label,value,disabled});
   const status=(text,state='dirty')=>{$('status').dataset.state=state;$('status').textContent=text;};
-  const dirty=()=>status('Parameters changed; apply to update exterior geometry.');
+  const exportsState=createExportState();
+  function refreshExport(){
+    const {canExport}=exportsState.snapshot();
+    saveGLB.disabled=!canExport;
+    $('save').textContent=canExport?'Save design JSON':'Save draft JSON';
+  }
+  function dirty(){
+    exportsState.edit();refreshExport();
+    status('Unapplied changes. Apply to update the preview and enable GLB export.');
+  }
+  function exportModel(){
+    exportsState.requireApplied();
+    return serializeMotionGLB(withWardrobeForExport(currentModel,currentBinding,{visible:clothingVisible}));
+  }
   function labeled(parent,label,control){const item=element('label',{htmlFor:control.id,textContent:label});parent.append(item,control);return control;}
   function options(control,values,selected){control.replaceChildren(...values.map(value=>option(value,value)));control.value=selected;}
   function download(bytes,type,name){const url=URL.createObjectURL(new Blob([bytes],{type})),link=element('a',{href:url,download:name});link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -228,11 +265,11 @@ export function initializeBodyShapeStudio({document:doc=globalThis.document,stor
     clothingVisible=visible;visibility.checked=visible;setBodyClothingVisible(view,visible);if(remember)writeVisibility(storage,visible);updateClothingNote();return visible;
   }
   visibility.addEventListener('change',()=>setClothingVisible(visibility.checked));
-  style.addEventListener('change',()=>{wardrobeStyle=style.value;if(basis)update();});
+  style.addEventListener('change',()=>{const clean=exportsState.snapshot().canExport;wardrobeStyle=style.value;dirty();if(clean)update();});
   frame.addEventListener('click',async()=>{try{if(!currentPreview)return;pendingCamera=null;await restoreBodyCamera(view,studioFrameCamera(currentPreview.model,view.clientWidth,view.clientHeight,view.getFieldOfView()));}catch(error){status(error.message,'held');}});
 
   async function update(){
-    const generation=++loadGeneration;
+    const generation=++loadGeneration,ticket=exportsState.begin();refreshExport();
     try{
       if(!basis||!sourceModel)throw Error('Body source is still loading.');
       const evaluatedDesign=parseHumanDesign(design),requestedStyle=wardrobeStyle,camera=captureBodyCamera(view)||pendingCamera;
@@ -246,19 +283,20 @@ export function initializeBodyShapeStudio({document:doc=globalThis.document,stor
       const preview=createStudioViewerModel(model,binding),bytes=serializeMotionGLB(preview.model),url=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
       currentModel=model;currentBinding=binding;displayedDesign=evaluatedDesign;pendingCamera=camera;currentPreview={...preview,generation,url};
       view.src=url;if(previousURL)URL.revokeObjectURL(previousURL);previousURL=url;
-      $('save').disabled=false;saveGLB.disabled=false;frame.disabled=false;updateClothingNote();return true;
-    }catch(error){if(generation===loadGeneration){saveGLB.disabled=!currentModel;status(error.message,'error');}return false;}
+      exportsState.finish(ticket,true);
+      $('save').disabled=false;refreshExport();frame.disabled=false;updateClothingNote();return true;
+    }catch(error){if(generation===loadGeneration){exportsState.finish(ticket,false);refreshExport();status(error.message+' Apply again before exporting GLB.','error');}return false;}
   }
   view.addEventListener('load',async()=>{
     const preview=currentPreview;if(!preview||view.src!==preview.url)return;
     previewMaterialRoles.set(view,preview.roles);setBodyClothingVisible(view,clothingVisible);await restoreBodyCamera(view,pendingCamera);if(preview.generation!==loadGeneration)return;
     pendingCamera=null;view.alt='Human exterior body design with optional clothing layer';
-    if(JSON.stringify(design)===JSON.stringify(displayedDesign))status('Generated exterior geometry with the refitted source rig; internal anatomy not generated. Clothing can be hidden for morphology inspection.','loaded');else dirty();
+    if(exportsState.snapshot().canExport)status('Exterior applied. Internal anatomy is not generated.','loaded');else status('Apply pending changes before exporting GLB.');
   });
   view.addEventListener('error',()=>status('3D display unavailable.','error'));
   $('apply').addEventListener('click',update);
   $('save').addEventListener('click',()=>{try{download(JSON.stringify(parseHumanDesign(design),null,2)+'\n','application/json','shared-human-design.json');}catch(error){status(error.message,'held');}});
-  saveGLB.addEventListener('click',()=>{try{if(!currentModel)throw Error('Apply a body design before exporting.');download(serializeMotionGLB(withWardrobeForExport(currentModel,currentBinding,{visible:clothingVisible})),'model/gltf-binary','human-body-design.glb');}catch(error){status(error.message,'held');}});
+  saveGLB.addEventListener('click',()=>{try{download(exportModel(),'model/gltf-binary','human-body-design.glb');}catch(error){status(error.message,'held');}});
   $('load').addEventListener('change',async()=>{try{const file=$('load').files[0];if(!file||file.size>65536)throw Error('Design file must be at most 64 KiB.');design=parseHumanDesign(await file.text());sync();dirty();}catch(error){status(error.message,'held');}});
 
   sync();updateClothingNote();
@@ -273,7 +311,7 @@ export function initializeBodyShapeStudio({document:doc=globalThis.document,stor
   const api=Object.freeze({ready,getDesign:()=>parseHumanDesign(design),getDisplayedDesign:()=>displayedDesign&&clone(displayedDesign),
     setDesign(input,{apply=false}={}){design=parseHumanDesign(input);sync();dirty();return apply?update():true;},
     apply:update,setClothingVisible,getClothingVisible:()=>clothingVisible,
-    exportModel(){if(!currentModel)throw Error('Apply a body design before exporting.');return serializeMotionGLB(withWardrobeForExport(currentModel,currentBinding,{visible:clothingVisible}));},
+    exportModel,getExportState:exportsState.snapshot,
     getWardrobeReceipt:()=>currentBinding&&clone(currentBinding.receipt),getPreviewReceipt:()=>currentPreview&&clone(currentPreview.receipt),
     getSourceStatus:()=>({adult:!!basis,sourceBody:!!sourceModel,lifeStages:!!lifeBasis,lifeStageError:lifeFailure||null})});
   return api;

@@ -5,7 +5,6 @@ on:
     paths: ['gallery/build_inspector.py','gallery/viewer-dependencies.json','tests/smoke_inspector.mjs','.github/workflows/rdte-inspector.yml']
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: inspector-${{ github.ref }}
   cancel-in-progress: true
@@ -13,28 +12,30 @@ jobs:
   inspector:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Reuse exact previously qualified gallery geometry
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Obtain pinned Blender and build matching visual gallery
         run: |
           set -euo pipefail
-          gh api repos/SemperSupra/oneirifact/actions/artifacts/15232716827/zip > "$RUNNER_TEMP/gallery.zip"
-          echo "5809b0846a815a8b36fea94106b038935bb4ae3e54bb39c3b412a96b59fd972f  $RUNNER_TEMP/gallery.zip" | sha256sum -c -
-          python3 - <<'PY'
-          import os,zipfile
-          from pathlib import Path
-          root=Path("site/gallery");root.mkdir()
-          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"gallery.zip") as z:
-              assert len(z.infolist())==28
-              for x in z.infolist():
-                  assert Path(x.filename).name==x.filename and 0<x.file_size<64<<20
-                  (root/x.filename).write_bytes(z.read(x))
-          PY
+          artifact=blender-5.2.4-linux-x64.tar.xz
+          expected=2fd14c50987426897ba60237ee996edf2b4151f4b1a72a460ca20be58c1d2d86
+          root="$RUNNER_TEMP/native-blender"
+          install -d -m 700 "$root"
+          verified=0
+          for origin in https://download.blender.org https://mirror.blender.org https://mirror.nju.edu.cn/blender; do
+            rm -f "$root/$artifact"
+            if timeout 110s curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error --connect-timeout 12 --speed-limit 32768 --speed-time 12 --max-time 95 "$origin/release/Blender5.2/$artifact" -o "$root/$artifact"; then
+              echo "$expected  $root/$artifact" | sha256sum -c -
+              verified=1
+              break
+            fi
+          done
+          test "$verified" -eq 1
+          timeout 150s tar -xf "$root/$artifact" -C "$root"
+          python3 gallery/build_gallery.py "$root/blender-5.2.4-linux-x64/blender"
       - name: Generate actual inspection pages
         run: python3 gallery/build_inspector.py
       - name: Exercise browser controls and source pages

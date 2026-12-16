@@ -56,7 +56,24 @@
       "agent": "NO_MCP",
       "js_object": "window.bodyShapeStudio",
       "machine_contract": null,
-      "revision": "NO_SHARED_REVISION"
+      "revision": "NO_SHARED_REVISION",
+      "export_state": {
+        "read": "getExportState",
+        "fields": [
+          "draft",
+          "applied",
+          "code",
+          "canExport"
+        ],
+        "ready": "READY",
+        "blocked": [
+          "UNAPPLIED_CHANGES",
+          "BUILD_PENDING",
+          "BUILD_FAILED"
+        ],
+        "scope": "PAGE_LOCAL",
+        "recovery": "Apply the intended draft and await completion before exporting."
+      }
     },
     {
       "id": "motion",
@@ -109,5 +126,15 @@
     "motion_technique": "NOT_ACCEPTED"
   },
   "capability_detection": "Feature and viewport probes are client-side; public research browser support must not be confused with native platform availability.",
-  "source": "SemperSupra/oneirifact public source and pinned released data"
+  "source": "SemperSupra/oneirifact public source and pinned released data",
+  "appearance": {
+    "choices": [
+      "system",
+      "light",
+      "dark",
+      "contrast"
+    ],
+    "storage_key": "oneirifact-theme",
+    "static_pages": "PAGE_ONLY"
+  }
 }

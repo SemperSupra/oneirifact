@@ -1,0 +1,111 @@
+{
+  "schema": "oneirifact.human-demo-status/v1",
+  "as_of": "2026-12-16",
+  "source": "1dae54312f81b23c8da15e627713964f2c81b878",
+  "scope": "RESEARCH_DIAGNOSTICS",
+  "qualification": {
+    "revision": "R335",
+    "candidates": 4,
+    "admitted": 0,
+    "required_gates": 8,
+    "sha256": "8973e49e3cd47a2768d9303467d9aa7d8548f8a77d80cd37dee656843bb87576"
+  },
+  "next": "Rebuild the same stationary body from its saved specification and independently check scale, landmarks, surface and neutral views after reopening.",
+  "inventory": {
+    "systems": 15,
+    "verified_complete": 0,
+    "male_source_rows": 2234,
+    "female_source_rows": 956,
+    "taxonomy_sha256": "a9e0ee6eea54bc9db1990b045ec957aebd7a9585185659c56709d8eb1aff59ba"
+  },
+  "media": {
+    "still_images": 12,
+    "jaw_frames": 49,
+    "jaw_max_degrees": 25,
+    "source_models": {
+      "r245-male185flat": "00d167fb3403d3e346088523082269eadd0b6286772f2687759d48cde1a8b430",
+      "r245-female155flat": "fdb5b25c56d9f9d332194bfa8954ac7c3b27dcc2433878c2100b406430af94f5"
+    }
+  },
+  "blink": {
+    "gaze": "neutral",
+    "pose": "standing",
+    "blink_commands": [
+      0,
+      0.5,
+      1
+    ],
+    "comparison_band_nm": 1,
+    "quantity": "Unsigned distance from a moving skin vertex to the nearest point of the same-side corneal mesh.",
+    "scope": "Three sampled states. No closure, penetration or continuous clearance determination.",
+    "observations": 2076,
+    "exact_evaluations": 107308,
+    "exhaustive_evaluations": 2976984,
+    "minimizing_sets_matched": 2076,
+    "tied_observations": 1969,
+    "ties_at_one_point": 1969,
+    "rows": [
+      {
+        "reference": "female",
+        "side": "L",
+        "vertices": 173,
+        "minimum_mm": [
+          2.403,
+          2.437,
+          2.458
+        ],
+        "closer": 2,
+        "farther": 171,
+        "unresolved": 0
+      },
+      {
+        "reference": "female",
+        "side": "R",
+        "vertices": 173,
+        "minimum_mm": [
+          2.714,
+          2.747,
+          2.767
+        ],
+        "closer": 2,
+        "farther": 171,
+        "unresolved": 0
+      },
+      {
+        "reference": "male",
+        "side": "L",
+        "vertices": 173,
+        "minimum_mm": [
+          28.842,
+          28.86,
+          28.881
+        ],
+        "closer": 171,
+        "farther": 2,
+        "unresolved": 0
+      },
+      {
+        "reference": "male",
+        "side": "R",
+        "vertices": 173,
+        "minimum_mm": [
+          28.838,
+          28.856,
+          28.877
+        ],
+        "closer": 171,
+        "farther": 2,
+        "unresolved": 0
+      }
+    ]
+  },
+  "links": {
+    "qualified": "./",
+    "craniofacial": "craniofacial.html",
+    "anatomy": "../anatomy/coverage.html",
+    "motion": "../motion/",
+    "shape": "../morph/",
+    "evidence": "quality.json",
+    "media": "craniofacial/receipt.json"
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "schema": "oneirifact.volumetric-review/v1",
+  "as_of": "2026-12-16",
+  "scope": "RESEARCH_DIAGNOSTICS",
+  "source": "1dae54312f81b23c8da15e627713964f2c81b878",
+  "build_run": 49805154019,
+  "qualification": {
+    "revision": "R335",
+    "admitted": 0,
+    "candidates": 4,
+    "required_gates": 8
+  },
+  "next": "Rebuild the same stationary body from its saved specification and independently check scale, landmarks, surface and neutral views after reopening.",
+  "views": [
+    {
+      "anchor": "anatomy",
+      "input": "BodyParts3D male reference",
+      "change": "Rotate three reduced layers in the shared frame. Toggle skeleton, airways and heart.",
+      "mesh_nodes": 313,
+      "triangles": 225994,
+      "limit": "Static partial surfaces only. No tissue volume, breathing or target-body fit."
+    },
+    {
+      "anchor": "jaw",
+      "input": "Existing gallery",
+      "change": "Switch between neutral and 20 degrees, then play the motion study.",
+      "frames": 49,
+      "max_degrees": 25,
+      "limit": "Prescribed rotation only. No joint translation, measured timing or bite forces."
+    },
+    {
+      "anchor": "pairs",
+      "input": "Synthetic planar triangles",
+      "change": "Show why pair identity matters for a constant contact count.",
+      "outcomes": {
+        "reverse": "same",
+        "move": "replaced",
+        "detach": "lost"
+      },
+      "limit": "Static undirected pairs only."
+    },
+    {
+      "anchor": "evidence",
+      "systems": 15,
+      "flagged": [
+        "skeletal",
+        "muscular",
+        "connective",
+        "lymphatic",
+        "reproductive",
+        "digestive",
+        "endocrine",
+        "other"
+      ],
+      "verified_complete": 0,
+      "change": "Separate notes and empty references from model acceptance."
+    },
+    {
+      "anchor": "reopen",
+      "input": "Five synthetic points, rest and edit, XYZ in integer millimetres",
+      "checks": [
+        "changed_count",
+        "changed_ids",
+        "absolute_coordinates"
+      ],
+      "detected": {
+        "clean": [],
+        "reorder": [],
+        "offset": [
+          "absolute_coordinates"
+        ],
+        "redirect": [
+          "changed_ids",
+          "absolute_coordinates"
+        ]
+      },
+      "limit": "In-memory JSON only. No native file or independent body reconstruction."
+    }
+  ],
+  "assets": {
+    "quality.json": {
+      "path": "quality.json",
+      "sha256": "8973e49e3cd47a2768d9303467d9aa7d8548f8a77d80cd37dee656843bb87576",
+      "bytes": 8643
+    },
+    "anatomy-taxonomy.json": {
+      "path": "../human/anatomy-taxonomy.json",
+      "sha256": "a9e0ee6eea54bc9db1990b045ec957aebd7a9585185659c56709d8eb1aff59ba",
+      "bytes": 182525
+    },
+    "male-skeletal.glb": {
+      "path": "../anatomy/data/male-skeletal.glb",
+      "sha256": "0c0f551ff3a77ef002f9a148460c5fd8241d3641ee00cfba7d6591df06f32de4",
+      "bytes": 1732812
+    },
+    "male-cardiac.glb": {
+      "path": "../anatomy/data/male-cardiac.glb",
+      "sha256": "6e4cc72171e890dbffd004d19a64cc6c263beab770ec86c05157dc1b4c8018d4",
+      "bytes": 1307184
+    },
+    "male-respiratory.glb": {
+      "path": "../anatomy/data/male-respiratory.glb",
+      "sha256": "8e33124feab2de83c1424ebc4c67605f8afb1fc79e4c554f27d77ad01d21ed09",
+      "bytes": 1330736
+    },
+    "jaw-0.png": {
+      "path": "craniofacial/jaw-0.png",
+      "sha256": "2582479901a1179f3a12d7f83425b8c3466118daeef515dd903db55dba0d3c12",
+      "bytes": 73946
+    },
+    "jaw-20.png": {
+      "path": "craniofacial/jaw-20.png",
+      "sha256": "f2044158b059e564fd8cb05a159cad11cf7ebb1218d01d733da4d3638d6d66d8",
+      "bytes": 81750
+    },
+    "jaw-motion.mp4": {
+      "path": "craniofacial/jaw-motion.mp4",
+      "sha256": "f22c9d602dee15d884fe9b2f61029c0857ee474e8607517e7f4dfe0a3e771874",
+      "bytes": 222636
+    }
+  },
+  "review_base": "196cabcc4700469c7a87778531fa3ff7375e1b65",
+  "source_role": "media_reference"
+}

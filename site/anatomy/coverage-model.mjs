@@ -1,5 +1,16 @@
 // Public exact-inventory audit only. Counts represent source rows, not individual anatomical completeness.
 export const SCHEMA = "oneirifact.anatomy-taxonomy/v1";
+// Exact release taxonomy bytes. A taxonomy change must update this pin in the
+// same reviewed change; declared donor hashes inside the JSON are not a
+// substitute for verifying the bytes the consumer actually received.
+export const TAXONOMY_SHA256 = "a9e0ee6eea54bc9db1990b045ec957aebd7a9585185659c56709d8eb1aff59ba";
+export async function parsePinnedTaxonomy(bytes) {
+  if (!globalThis.crypto?.subtle) throw new Error("Taxonomy identity verification unavailable");
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (hex !== TAXONOMY_SHA256) throw new Error("Anatomy taxonomy identity mismatch");
+  return JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
+}
 // The v1 display vocabulary matches tests/verify_anatomy_taxonomy.py. Order is presentational.
 const systems = new Set(["skin","skeletal","muscular","connective","vascular","neural","lymphatic",
   "reproductive","respiratory","digestive","urinary","endocrine","sensory","cardiac","other"]);

@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {summarizeCoverage,filterCoverage} from "../site/anatomy/coverage-model.mjs";
-const taxonomy=JSON.parse(await readFile(new URL("../site/human/anatomy-taxonomy.json",import.meta.url),"utf8"));
+import {summarizeCoverage,filterCoverage,parsePinnedTaxonomy} from "../site/anatomy/coverage-model.mjs";
+import {clearCoverageUi} from "../site/anatomy/coverage-ui.mjs";
+const taxonomyBytes=await readFile(new URL("../site/human/anatomy-taxonomy.json",import.meta.url));
+const taxonomy=JSON.parse(taxonomyBytes.toString("utf8"));
 const audit=summarizeCoverage(taxonomy);
 test("exact source census and no completeness inflation",()=>{
   assert.equal(audit.references.male.source_nodes,2234);
@@ -87,4 +89,57 @@ test("reject inventory drift even when the arithmetic total is preserved",()=>{
     mutate(t);
     assert.throws(()=>summarizeCoverage(t),reason);
   }
+});
+
+test("consumer admits only the exact pinned taxonomy bytes",async()=>{
+  const exact=summarizeCoverage(await parsePinnedTaxonomy(taxonomyBytes));
+  assert.equal(filterCoverage(exact.rows,{view:"open"}).length,15);
+  assert.equal(filterCoverage(exact.rows,{view:"flagged"}).length,8);
+  assert.equal(filterCoverage(exact.rows,{view:"unflagged"}).length,7);
+
+  // Byte-preserving edits: same length and formatting, so identity is the
+  // only thing that can catch the balanced substitution.
+  const text=taxonomyBytes.toString("utf8");
+  const balancedText=text.replace('"skeletal": 206','"skeletal": 205')
+    .replace('"muscular": 431','"muscular": 432');
+  assert.notEqual(balancedText,text);
+  assert.equal(balancedText.length,text.length);
+  assert.equal(summarizeCoverage(JSON.parse(balancedText)).references.male.source_nodes,2234);
+  await assert.rejects(()=>parsePinnedTaxonomy(new TextEncoder().encode(balancedText)),/identity mismatch/);
+
+  const whitespace=new Uint8Array(taxonomyBytes.length+1);
+  whitespace.set(taxonomyBytes);whitespace[taxonomyBytes.length]=0x20;
+  await assert.rejects(()=>parsePinnedTaxonomy(whitespace),/identity mismatch/);
+
+  const malformedText=text.replace('"adult_motion_source_nodes": 948','"adult_motion_source_nodes": 949');
+  assert.notEqual(malformedText,text);
+  assert.equal(malformedText.length,text.length);
+  await assert.rejects(()=>parsePinnedTaxonomy(new TextEncoder().encode(malformedText)),/identity mismatch/);
+  assert.throws(()=>summarizeCoverage(JSON.parse(malformedText)),/census mismatch/);
+});
+
+test("failure state clears stale coverage UI and locks controls",()=>{
+  const ids=["coverage-rows","coverage-notes","stage-rows","male-rows","female-rows",
+    "open-count","flagged-count","unflagged-count","row-count","excluded","revision",
+    "source-male","source-female","stage-status"];
+  const elements=Object.fromEntries(ids.map(id=>[id,{
+    children:["stale"],textContent:"stale",
+    replaceChildren(){this.children=[]}
+  }]));
+  const controls=[{disabled:false},{disabled:false},{disabled:false},{disabled:false}];
+  clearCoverageUi({
+    getElementById:id=>elements[id],
+    querySelectorAll:selector=>{
+      assert.equal(selector,'#search, input[name="review"]');
+      return controls;
+    }
+  });
+  for(const id of ["coverage-rows","coverage-notes","stage-rows"])
+    assert.deepEqual(elements[id].children,[]);
+  for(const id of ["male-rows","female-rows","open-count","flagged-count","unflagged-count"])
+    assert.equal(elements[id].textContent,"—");
+  for(const id of ["row-count","excluded","revision","source-male","source-female"])
+    assert.equal(elements[id].textContent,"");
+  assert.equal(elements["stage-status"].textContent,"Age-source coverage unavailable.");
+  assert(controls.every(control=>control.disabled));
 });

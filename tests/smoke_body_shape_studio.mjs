@@ -39,6 +39,79 @@ try{
   await call('Emulation.setDeviceMetricsOverride',{width:1280,height:980,deviceScaleFactor:1,mobile:false});
   await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/oneirifact/morph/'});
   await until(loaded);await until("window.bodyShapeStudio?.getSourceStatus().lifeStages===true");assert.equal(await value("document.getElementById('view').interactionPromptStyle"),'basic');
+  // Exercise the real controller before the camera and garment scenarios.
+  await value("document.getElementById('female').click()");
+  await until(loaded);
+  assert(await value(`(()=>{
+    const api=bodyShapeStudio, mode=document.getElementById('mode');
+    if(api.getDisplayedDesign().presentation!=='feminine'||!api.getExportState().canExport)return false;
+    const glb=api.exportModel();
+    if(new Uint8Array(glb).slice(0,4).join()!=='103,108,84,70')return false;
+    Object.defineProperty(mode,'value',{configurable:true,set(){throw Error('forced sync failure');}});
+    try{document.getElementById('male').click();}finally{delete mode.value;}
+    try{api.exportModel();return false;}catch(e){
+      return e.code==='UNAPPLIED_CHANGES' && document.getElementById('body-save-glb').disabled &&
+        api.getDesign().presentation==='masculine' && api.getDisplayedDesign().presentation==='feminine';
+    }
+  })()`));
+  report.checks.push('preset GLB succeeds and sync failure blocks stale export');
+  await value(`(async()=>{
+    const api=bodyShapeStudio, el=id=>document.getElementById(id);
+    const draft=()=>api.getExportState().draft;
+    const check=(ok,name)=>{if(!ok)throw Error(name);};
+    const base=api.getDesign(), json=JSON.stringify(base);
+    function select(){
+      let resolve,reject;
+      const wait=new Promise((yes,no)=>{resolve=yes;reject=no;});
+      const input=el('load');
+      Object.defineProperty(input,'files',{configurable:true,value:[{size:json.length,text:()=>wait}]});
+      try{input.dispatchEvent(new Event('change'));}finally{delete input.files;}
+      return {resolve,reject};
+    }
+    const tick=()=>new Promise(done=>setTimeout(done,0));
+    const a=select(),b=select(),start=draft();
+    b.resolve(json);await tick();a.resolve(json);await tick();
+    check(draft()===start+1 && el('status').dataset.state==='dirty','older read after success');
+    const old=select(),bad=select();
+    bad.resolve('invalid');await tick();old.resolve(json);await tick();
+    check(draft()===start+1 && el('status').dataset.state==='held','older read after rejection');
+    const stale=select(),good=select();
+    good.resolve(json);await tick();stale.reject(Error('obsolete'));await tick();
+    check(draft()===start+2 && el('status').dataset.state==='dirty','stale rejection');
+    const mode=el('mode'),fault=select();
+    Object.defineProperty(mode,'value',{configurable:true,set(){throw Error('import sync failed');}});
+    try{fault.resolve(json);await tick();}finally{delete mode.value;}
+    check(draft()===start+3 && el('status').textContent==='import sync failed','accepted read sync failure');
+    const change=(id,v,event='change')=>{el(id).value=v;el(id).dispatchEvent(new Event(event));};
+    for(const [id,edit] of [
+      ['age_years',()=>change('age_years','44','input')],
+      ['height_m',()=>change('height_m','1.75','input')],
+      ['mode',()=>change('mode','advanced')],
+      ['stage',()=>change('body-life-stage','toddlerhood')],
+      ['chronological',()=>change('body-chronological-age','77')],
+      ['functional',()=>change('body-functional-capability','assisted_mobility')],
+      ['API',()=>api.setDesign(base)]
+    ]){
+      const pending=select(),before=draft();
+      const slider=id==='age_years'||id==='height_m';
+      const target=slider?el(id+'-out'):el('mode'),key=slider?'textContent':'value';
+      const descriptor=Object.getOwnPropertyDescriptor(slider?Node.prototype:HTMLSelectElement.prototype,key);
+      let observed;
+      Object.defineProperty(target,key,{configurable:true,get:descriptor.get,set(v){
+        observed??=draft();descriptor.set.call(this,v);
+      }});
+      try{edit();}finally{delete target[key];}
+      check(observed===before+1,id+' invalidation order');
+      pending.resolve(json);await tick();
+      check(draft()===before+1,id+' stale import');
+    }
+    const before=draft();
+    try{api.setDesign({});}catch{}
+    check(before===draft(),'pre-assignment refusal');
+  })()`);
+  report.checks.push('import races and seven edit paths invalidate before UI writes');
+  await call('Page.reload');await until(loaded);
+  await until("window.bodyShapeStudio?.getSourceStatus().lifeStages===true");
   await value(`window.bodyWitnessInspect=async function(bytes){
     const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),jsonLength=view.getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+jsonLength))),primitive=doc.meshes[0].primitives[0],accessor=doc.accessors[primitive.attributes.POSITION],buffer=doc.bufferViews[accessor.bufferView],offset=28+jsonLength+(buffer.byteOffset||0)+(accessor.byteOffset||0),body=bytes.subarray(offset,offset+accessor.count*12),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),v=>v.toString(16).padStart(2,'0')).join('');
     return {hash,vertices:accessor.count,primitives:doc.meshes[0].primitives.length,skins:doc.skins.length,wardrobe:doc.extras.oneirifact_wardrobe,preview:doc.extras.oneirifact_studio_preview,bodyIndices:doc.accessors[primitive.indices].count,completeIndices:doc.accessors[primitive.extras?.oneirifact_body_visibility?.original_indices_accessor??primitive.indices].count,bodyBounds:{min:accessor.min,max:accessor.max}};

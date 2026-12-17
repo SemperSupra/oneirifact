@@ -182,8 +182,9 @@ export function initializeBodyShapeStudio({document:doc=globalThis.document,stor
     const input=element('input',{type:'range',id:key,min,max,step:key==='age_years'||key==='spine_flexion_deg'?1:.01});
     label.append(output);$('fields').append(label,input);
     input.addEventListener('input',()=>{
-      (regional?design.shape.regional:design.shape.common)[key]=Number(input.value);output.textContent=input.value;
-      if(key==='age_years')syncLife();dirty();
+      (regional?design.shape.regional:design.shape.common)[key]=Number(input.value);
+      dirty();output.textContent=input.value;
+      if(key==='age_years')syncLife();
     });
   }
 
@@ -233,23 +234,23 @@ export function initializeBodyShapeStudio({document:doc=globalThis.document,stor
     syncLife();
   }
 
-  function edit(patch){try{design=transition(design,patch);sync();dirty();}catch(error){sync();status(error.message+'. Choose an explicit supported gender and presentation before changing modes.','held');}}
+  function edit(patch){try{design=transition(design,patch);dirty();sync();}catch(error){sync();status(error.message+'. Choose an explicit supported gender and presentation before changing modes.','held');}}
   for(const id of ['mode','gender','presentation'])$(id).addEventListener('change',()=>edit({[id]:$(id).value}));
   $('linked').addEventListener('change',()=>edit({linked:$('linked').checked}));$('anatomy').addEventListener('change',()=>edit({anatomy:$('anatomy').value}));$('mix').addEventListener('input',()=>edit({mix:Number($('mix').value)}));
 
   function sourceDesign(options,base=design){if(!lifeBasis)throw Error(lifeFailure||'Life-stage source is still loading.');return parseHumanDesign(createLifeStageDesign(base,options,{adultData,lifeBasis}));}
   stage.addEventListener('change',()=>{
-    try{design=stage.value==='adult_source'?preset(design.presentation==='masculine'?'male':'female'):sourceDesign({stage:stage.value});sync();dirty();}
+    try{design=stage.value==='adult_source'?preset(design.presentation==='masculine'?'male':'female'):sourceDesign({stage:stage.value});dirty();sync();}
     catch(error){sync();status(error.message,'held');}
   });
   chronological.addEventListener('change',()=>{
-    try{if(!chronological.checkValidity())throw Error('Chronological age must be from 0 to 130, or left unspecified.');design=sourceDesign({chronologicalAgeYears:chronological.value===''?null:Number(chronological.value),heightM:design.shape.common.height_m});sync();dirty();}
+    try{if(!chronological.checkValidity())throw Error('Chronological age must be from 0 to 130, or left unspecified.');design=sourceDesign({chronologicalAgeYears:chronological.value===''?null:Number(chronological.value),heightM:design.shape.common.height_m});dirty();sync();}
     catch(error){sync();status(error.message,'held');}
   });
-  functional.addEventListener('change',()=>{try{design=sourceDesign({functionalCapability:functional.value,heightM:design.shape.common.height_m});sync();dirty();}catch(error){sync();status(error.message,'held');}});
+  functional.addEventListener('change',()=>{try{design=sourceDesign({functionalCapability:functional.value,heightM:design.shape.common.height_m});dirty();sync();}catch(error){sync();status(error.message,'held');}});
 
   for(const sex of ['male','female'])$(sex).addEventListener('click',()=>{
-    try{const previous=design,next=preset(sex);design=nativeDesign(previous)?sourceDesign({morphologyAgeYears:previous.shape.common.age_years,chronologicalAgeYears:previous.life_profile.chronological_age_years,functionalCapability:previous.life_profile.functional_capability},next):next;sync();if(basis)update();}
+    try{const previous=design,next=preset(sex);design=nativeDesign(previous)?sourceDesign({morphologyAgeYears:previous.shape.common.age_years,chronologicalAgeYears:previous.life_profile.chronological_age_years,functionalCapability:previous.life_profile.functional_capability},next):next;dirty();sync();if(basis)update();}
     catch(error){status(error.message,'held');}
   });
 
@@ -297,7 +298,25 @@ export function initializeBodyShapeStudio({document:doc=globalThis.document,stor
   $('apply').addEventListener('click',update);
   $('save').addEventListener('click',()=>{try{download(JSON.stringify(parseHumanDesign(design),null,2)+'\n','application/json','shared-human-design.json');}catch(error){status(error.message,'held');}});
   saveGLB.addEventListener('click',()=>{try{download(exportModel(),'model/gltf-binary','human-body-design.glb');}catch(error){status(error.message,'held');}});
-  $('load').addEventListener('change',async()=>{try{const file=$('load').files[0];if(!file||file.size>65536)throw Error('Design file must be at most 64 KiB.');design=parseHumanDesign(await file.text());sync();dirty();}catch(error){status(error.message,'held');}});
+  let selection=0;
+  $('load').addEventListener('change',async()=>{
+    // Even an invalid newer selection supersedes an outstanding read.
+    const request=++selection, draft=exportsState.snapshot().draft;
+    const current=()=>request===selection && draft===exportsState.snapshot().draft;
+    let next;
+    try{
+      const file=$('load').files[0];
+      if(!file||file.size>65536)throw Error('Design file must be at most 64 KiB.');
+      const text=await file.text();
+      if(!current())return;
+      next=parseHumanDesign(text);
+    }catch(error){
+      if(current())status(error.message,'held');
+      return;
+    }
+    design=next;
+    try{dirty();sync();}catch(error){status(error.message,'held');}
+  });
 
   sync();updateClothingNote();
   const ready=(async()=>{
@@ -309,7 +328,7 @@ export function initializeBodyShapeStudio({document:doc=globalThis.document,stor
     }catch(error){status(error.message,'error');return false;}
   })();
   const api=Object.freeze({ready,getDesign:()=>parseHumanDesign(design),getDisplayedDesign:()=>displayedDesign&&clone(displayedDesign),
-    setDesign(input,{apply=false}={}){design=parseHumanDesign(input);sync();dirty();return apply?update():true;},
+    setDesign(input,{apply=false}={}){design=parseHumanDesign(input);dirty();sync();return apply?update():true;},
     apply:update,setClothingVisible,getClothingVisible:()=>clothingVisible,
     exportModel,getExportState:exportsState.snapshot,
     getWardrobeReceipt:()=>currentBinding&&clone(currentBinding.receipt),getPreviewReceipt:()=>currentPreview&&clone(currentPreview.receipt),

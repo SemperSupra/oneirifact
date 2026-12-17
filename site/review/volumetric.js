@@ -509,3 +509,22 @@
   }
   render('offset');
 })();
+
+(() => {
+  const method = document.getElementById('method');
+  const widths = document.getElementById('widths');
+  function compareWidths() {
+    const {m, f} = method.selectedOptions[0].dataset;
+    widths.querySelectorAll('label').forEach((row, i) => {
+      const value = i === 0 ? m : f;
+      row.querySelector('meter').value = Number(value);
+      row.querySelector('span').textContent = value + ' mm';
+    });
+    const delta = Number(m) - Number(f);
+    widths.querySelector('strong').textContent =
+      'Male reference is ' + Math.abs(delta).toFixed(3) + ' mm ' +
+      (delta < 0 ? 'narrower.' : 'wider.');
+  }
+  method.addEventListener('change', compareWidths);
+  compareWidths();
+})();

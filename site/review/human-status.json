@@ -1,6 +1,6 @@
 {
   "schema": "oneirifact.human-demo-status/v1",
-  "as_of": "2026-12-16",
+  "as_of": "2026-12-17",
   "source": "1dae54312f81b23c8da15e627713964f2c81b878",
   "scope": "RESEARCH_DIAGNOSTICS",
   "qualification": {
@@ -111,8 +111,44 @@
     "evidence": "quality.json",
     "media": "craniofacial/receipt.json",
     "reopen": "volumetric.html#reopen",
-    "contact": "volumetric.html#pairs"
+    "contact": "volumetric.html#pairs",
+    "stationary": "volumetric.html#stationary"
   },
-  "review_base": "196cabcc4700469c7a87778531fa3ff7375e1b65",
-  "source_role": "media_reference"
+  "review_base": "3f0ce94e5895d23e4b6384432400adaba16e83bc",
+  "source_role": "media_reference",
+  "stationary": {
+    "scope": "male_reference_display",
+    "original_flags": 448,
+    "previous_holds": 224,
+    "remaining": 200,
+    "both": 198,
+    "meshlab_only": 1,
+    "meshlib_only": 1,
+    "by_layer": {
+      "muscular": 145,
+      "connective": 22,
+      "other": 15,
+      "vascular": 3,
+      "reproductive": 3,
+      "skeletal": 3,
+      "sensory": 2,
+      "respiratory": 2,
+      "skin": 2,
+      "digestive": 2,
+      "neural": 1
+    },
+    "changed": 39,
+    "directional_exceptions": 9,
+    "objects": 2234,
+    "triangles": 1035600,
+    "faults_rejected": 6,
+    "stature_mm": 1850,
+    "shoulder_delta_mm": {
+      "fixed": -9.299,
+      "reselected": 41.196,
+      "joint_x": 38.476
+    },
+    "cross_organ": "NOT_TESTED",
+    "anatomical_acceptance": "HOLD"
+  }
 }

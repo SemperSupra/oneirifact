@@ -70,8 +70,8 @@ try{
     }
     const tick=()=>new Promise(done=>setTimeout(done,0));
     const a=select(),b=select(),start=draft();
-    b.resolve(json);await tick();a.resolve(json);await tick();
-    check(draft()===start+1 && el('status').dataset.state==='dirty','older read after success');
+    b.resolve(json);await tick();a.resolve(JSON.stringify({...base,shape:{...base.shape,common:{...base.shape.common,age_years:46}}}));await tick();
+    check(api.getDesign().shape.common.age_years===base.shape.common.age_years && draft()===start+1 && el('status').dataset.state==='dirty','older read after success');
     const old=select(),bad=select();
     bad.resolve('invalid');await tick();old.resolve(json);await tick();
     check(draft()===start+1 && el('status').dataset.state==='held','older read after rejection');
@@ -86,7 +86,7 @@ try{
     for(const [id,edit] of [
       ['age_years',()=>change('age_years','44','input')],
       ['height_m',()=>change('height_m','1.75','input')],
-      ['mode',()=>change('mode','advanced')],
+      ['mode',()=>el('mode').dispatchEvent(new Event('change'))],
       ['stage',()=>change('body-life-stage','toddlerhood')],
       ['chronological',()=>change('body-chronological-age','77')],
       ['functional',()=>change('body-functional-capability','assisted_mobility')],
@@ -94,6 +94,8 @@ try{
     ]){
       const pending=select(),before=draft();
       const slider=id==='age_years'||id==='height_m';
+      // Set the simulated user's choice before observing controller writes.
+      if(id==='mode')el('mode').value='advanced';
       const target=slider?el(id+'-out'):el('mode'),key=slider?'textContent':'value';
       const descriptor=Object.getOwnPropertyDescriptor(slider?Node.prototype:HTMLSelectElement.prototype,key);
       let observed;

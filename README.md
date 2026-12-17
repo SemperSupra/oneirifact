@@ -87,3 +87,9 @@ Restore exact public assets with `python3 gallery/restore_motion_release.py`; it
 ## MotionScore semantic review
 
 MotionScore R261 presents ten typed scenarios with phrase sequencing, parallel actors, repeats, contact-intent events and expressive styles, with English, German and Thai labels. Scores can be inspected as timelines and downloaded as JSON. They are semantic plans, not new rendered 3D clips, accepted choreography or a physical solver. Existing source recordings and generated Activity Lab motion retain their own qualification. See [the motion-language contract and open work](docs/motion-language-r261.md).
+
+### Body Shape export state and appearance
+
+Use `getExportState().canExport` to check whether the current draft has a successful build. The draft and applied counters are local to one controller instance. They reset on reload and cannot identify a saved design or a revision across sessions. A new file selection supersedes pending reads, even when the new file is invalid. Editing while a read is pending keeps the edit.
+
+The guide, Motion help and human status pages load shared appearance JavaScript. Their static content remains readable without that enhancement.

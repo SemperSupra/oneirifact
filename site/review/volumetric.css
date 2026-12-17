@@ -87,3 +87,11 @@ section{padding:2.55rem 0;border-bottom:1px solid var(--border)}section.first{pa
   #points th:first-child { font-size:.79rem; width:45% }
   #points td { font-size:.9rem; padding:.45rem 0 }
 }
+
+.measure{padding:1.2rem;background:var(--surface);border:1px solid var(--border);border-radius:1rem;margin:1rem 0 1.6rem}
+.measure select{display:block;max-width:100%;margin:.4rem 0 1rem;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--muted);border-radius:.5rem;padding:.6rem}
+#widths label,.layers label{display:grid;grid-template-columns:5em 1fr auto;align-items:center;gap:.65rem;margin:.5rem 0;font-variant-numeric:tabular-nums}
+.layers label{grid-template-columns:7em 1fr 2em;text-transform:capitalize}
+#stationary meter{width:100%;min-width:0;height:1.45rem}
+#widths strong{display:block;color:var(--accent);margin-top:1rem}
+#stationary details{margin:.65rem 0}

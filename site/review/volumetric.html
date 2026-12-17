@@ -12,16 +12,52 @@
 <a class="skip" href="#main">Skip to review</a>
 <header><div class="wrap bar">
 <a class="brand" href="../"><svg width="26" height="27" viewBox="0 0 28 30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2 26 9v12l-12 7-12-7V9Z M2 9l12 7 12-7M14 16v12M8 5.5l12 7v7"/></svg> Oneirifact</a>
-<nav aria-label="On this page"><a href="#anatomy">3D atlas</a><a href="#jaw">Jaw</a><a href="#pairs">Contact</a><a href="#reopen">Reopen</a><a href="#evidence">Status</a></nav>
+<nav aria-label="On this page"><a href="#stationary">Stationary</a><a href="#anatomy">3D atlas</a><a href="#jaw">Jaw</a><a href="#pairs">Contact</a><a href="#reopen">Reopen</a><a href="#evidence">Status</a></nav>
 </div></header>
 <main id="main" class="wrap">
 <div class="intro">
-<div><p class="label">Research review &nbsp; / &nbsp; <time datetime="2026-12-16">16 Dec 2026</time></p>
+<div><p class="label">Research review &nbsp; / &nbsp; <time datetime="2026-12-17">17 Dec 2026</time></p>
 <h1>Volumetric humans</h1>
 <p class="lede">Inspect the anatomy, compare jaw positions and see which checks still block a full human model.</p></div>
 <aside id="admission" role="status"><span>Model qualification</span><strong>Checking record…</strong><a href="./">See all requirements →</a></aside>
 </div>
 <noscript>Interactive views require JavaScript. The linked workbenches and source notices remain available below.</noscript>
+<section id="stationary" class="first">
+<p class="label">Stationary study &nbsp; / &nbsp; 17 Dec 2026</p>
+<h2>How wide are the shoulders?</h2>
+<p>Both reference bodies stand 1,850 mm tall. Compare the male and female widths using three measurement methods. The same bodies can switch order when the selected surface points change.</p>
+<div class="measure">
+<label for="method">Measurement method</label>
+<select id="method">
+<option value="fixed" data-m="355.274" data-f="364.573">Fixed surface points</option>
+<option value="reselected" data-m="405.769" data-f="364.573">Reselected surface points</option>
+<option value="joint_x" data-m="409.062" data-f="370.586">Joint centres along X</option>
+</select>
+<div id="widths" aria-live="polite">
+<label>Male <meter min="0" max="450" value="355.274"></meter><span>355.274 mm</span></label>
+<label>Female <meter min="0" max="450" value="364.573"></meter><span>364.573 mm</span></label>
+<strong>Male reference is 9.299 mm narrower.</strong></div>
+<p class="caption">Common scale from 0 to 450 mm. Recorded values only. Independent shoulder tip and midline labels are still needed.</p>
+</div>
+<h3>200 of 448 surface flags remain</h3>
+<p>In the latest pass, 23 muscle cases and one sensory case cleared both detectors. Of the 200 still flagged, both tools identified 198. MeshLab alone flagged one sensory case and MeshLib alone flagged one connective case.</p>
+<details><summary>Inspect the remaining cases by layer</summary>
+<div class="layers"><label>muscular<meter min="0" max="200" value="145"></meter>145</label>
+<label>connective<meter min="0" max="200" value="22"></meter>22</label>
+<label>other<meter min="0" max="200" value="15"></meter>15</label>
+<label>vascular<meter min="0" max="200" value="3"></meter>3</label>
+<label>reproductive<meter min="0" max="200" value="3"></meter>3</label>
+<label>skeletal<meter min="0" max="200" value="3"></meter>3</label>
+<label>sensory<meter min="0" max="200" value="2"></meter>2</label>
+<label>respiratory<meter min="0" max="200" value="2"></meter>2</label>
+<label>skin<meter min="0" max="200" value="2"></meter>2</label>
+<label>digestive<meter min="0" max="200" value="2"></meter>2</label>
+<label>neural<meter min="0" max="200" value="1"></meter>1</label></div>
+<p>Counts refer to individual structures in the male display model. Collisions between organs have yet to be tested.</p></details>
+<details><summary>What passed when the scene reopened?</summary>
+<p>Blender 4.3.2 read back 2,234 objects and 1,035,600 triangles. The check caught all six deliberate changes to coordinates, identity, layer membership, placement, units and triangle winding.</p>
+<p>Nine of 39 changed structures had a larger error in at least one direction. The scene remains under review. The chest viewer below uses three earlier reference layers.</p></details>
+</section>
 <section id="anatomy" class="first">
 <p class="label">01 &nbsp; / &nbsp; Adult reference</p>
 <h2>Inside the chest</h2>

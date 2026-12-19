@@ -1,0 +1,58 @@
+name: aerodigestive-anatomical-render-sync
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_anatomical_render_sync/**'
+      - '.github/workflows/rdte-aerodigestive-anatomical-render-sync.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted atlas and motion source
+        run: |
+          set -euxo pipefail
+          python3 gallery/restore_motion_release.py
+          python3 gallery/restore_anatomy_release.py
+      - name: Native render and media tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-pil python3-numpy fonts-dejavu-core
+      - name: Generate actual source-derived raster diagnostics
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          sha256sum research/aerodigestive_anatomical_render_sync/* > evidence/source-fingerprints.txt
+          ffmpeg -version > evidence/runtime.txt
+          test "$(git rev-parse HEAD:site/human/contact-audit.js)" = 403c5c99ea64efef7cc139a4a6753864307c432a
+          test "$(git rev-parse HEAD:gallery/render_craniofacial_review.py)" = ca23b18a984146035902253ecc9f9fe57b496aef
+          cp site/anatomy/data/female-attribution.txt evidence/female-attribution.txt
+          printf '%s\n' 'Existing admitted public MakeHuman pose units: https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/poseunits' > evidence/exterior-attribution.txt
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          node research/aerodigestive_anatomical_render_sync/source.mjs female evidence "$scratch/input.json"
+          /usr/bin/python3 research/aerodigestive_anatomical_render_sync/generate.py evidence "$scratch/input.json"
+      - name: Independent blind decoded raster and audio observer
+        run: |
+          set -euxo pipefail
+          /usr/bin/python3 research/aerodigestive_anatomical_render_sync/observe.py evidence/blind evidence/observations.json
+          /usr/bin/python3 research/aerodigestive_anatomical_render_sync/score.py evidence
+          test ! -e evidence/input.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anatomical-render-sync-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

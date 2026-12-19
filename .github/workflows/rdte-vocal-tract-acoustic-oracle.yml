@@ -1,0 +1,33 @@
+name: vocal-tract-acoustic-oracle
+on:
+  pull_request:
+    paths:
+      - 'research/vocal_tract_acoustic/**'
+      - '.github/workflows/rdte-vocal-tract-acoustic-oracle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute original synthetic experiment
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          python3 --version > evidence/runtime.txt
+          sha256sum research/vocal_tract_acoustic/experiment.py > evidence/experiment-fingerprint.txt
+          python3 research/vocal_tract_acoustic/experiment.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vocal-tract-acoustic-oracle-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

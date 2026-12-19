@@ -1,0 +1,42 @@
+name: aerodigestive-av-critic
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_av_critic/**'
+      - '.github/workflows/rdte-aerodigestive-av-critic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install native media tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Generate original encoded media and blind inputs
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          ffmpeg -version > evidence/runtime.txt
+          python3 research/aerodigestive_av_critic/generate.py evidence
+          python3 research/aerodigestive_av_critic/blind.py evidence
+      - name: Independent decode and withheld truth scoring
+        run: |
+          set -euxo pipefail
+          python3 research/aerodigestive_av_critic/observe.py evidence/blind evidence/observations.json
+          python3 research/aerodigestive_av_critic/score.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-av-critic-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

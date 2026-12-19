@@ -1,0 +1,64 @@
+name: aerodigestive-lumen-atlas
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_lumen_atlas/**'
+      - '.github/workflows/rdte-aerodigestive-lumen-atlas.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute original topology controls
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          python3 research/aerodigestive_lumen_atlas/lumen.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-lumen-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
+  atlas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [male, female]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted atlas and motion source packs
+        run: |
+          set -euxo pipefail
+          python3 gallery/restore_motion_release.py
+          python3 gallery/restore_anatomy_release.py
+      - name: Execute actual source atlas audit
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          node research/aerodigestive_lumen_atlas/atlas.mjs ${{ matrix.dataset }} evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-aerodigestive-${{ matrix.dataset }}-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

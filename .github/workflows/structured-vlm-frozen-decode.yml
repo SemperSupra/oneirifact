@@ -1,0 +1,59 @@
+name: Frozen synthetic VLM decoding diagnostic
+on:
+  pull_request:
+    paths:
+      - 'research/structured_training/vlm_frozen_decode.py'
+      - '.github/workflows/structured-vlm-frozen-decode.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONHASHSEED: '0'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify unchanged original training sources
+        run: |
+          test "$(git hash-object research/structured_training/train.py)" = 23c1d4775303a007e81e1cbb1eb464f4a4004e6d
+          test "$(git hash-object research/structured_training/vlm_sft.py)" = 43ad910c09cd7cb33ba11666b7dbdbb927de00f9
+          python3 -m py_compile research/structured_training/vlm_frozen_decode.py
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: SemperSupra/model-artifact-foundry
+          ref: 5eecfbbc0070d401b5135425673414a57ec42bd3
+          path: .candidate-foundry
+          persist-credentials: false
+      - name: Restore exact public adapter evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method GET repos/SemperSupra/oneirifact/actions/artifacts/16678796788/zip > "$RUNNER_TEMP/adapter.zip"
+          echo "3cd685d8297e1aff53539833f60bbfdca4ab96d02d27c7a1b1744d9e6de02333  $RUNNER_TEMP/adapter.zip" | sha256sum --check
+      - name: Acquire verified model and CPU dependencies
+        run: |
+          python3 .candidate-foundry/tools/intake_smolvlm.py acquire --out "$RUNNER_TEMP/candidate"
+          python3 .candidate-foundry/tools/intake_smolvlm.py verify --out "$RUNNER_TEMP/candidate"
+          python3 -m venv "$RUNNER_TEMP/vlm-venv"
+          "$RUNNER_TEMP/vlm-venv/bin/python" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
+          "$RUNNER_TEMP/vlm-venv/bin/python" -m pip install --disable-pip-version-check -r research/structured_training/requirements-vlm.txt
+      - name: Frozen-model paired diagnostic (no optimizer)
+        run: |
+          "$RUNNER_TEMP/vlm-venv/bin/python" research/structured_training/train.py export --out "$RUNNER_TEMP/vlm-data" --seed 37 --train 64 --valid 16 --test 16
+          "$RUNNER_TEMP/vlm-venv/bin/python" research/structured_training/vlm_frozen_decode.py --candidate "$RUNNER_TEMP/candidate" --data "$RUNNER_TEMP/vlm-data" --artifact "$RUNNER_TEMP/adapter.zip" --out "$RUNNER_TEMP/frozen-result"
+      - name: Preserve diagnostic outputs only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frozen-synthetic-vlm-diagnostic
+          path: |
+            ${{ runner.temp }}/frozen-result/*.json
+          if-no-files-found: warn
+          retention-days: 7

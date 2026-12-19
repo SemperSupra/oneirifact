@@ -1,0 +1,3 @@
+# R4 bounded original research
+
+TRIZ segmentation, conditional separation and preliminary action nominate methods; frozen DOE and independent references select. Nonlinear closure is a plane-embedded four-bar endpoint diagnostic, not general 6DOF or physiology. Actual graph thread intervals distinguish concurrency from performance. CT uses prior exact female archive and attempts separate pinned male acquisition only with verified license and SHA; no silent substitution or joint admission. Preserve all holds, reference and output hashes. Standard public CPU only. No production code, private source, paid minutes, or Pages promotion.

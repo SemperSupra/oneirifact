@@ -1,0 +1,57 @@
+name: TRIZ DOE synthetic evidence screens
+on:
+  pull_request:
+    paths:
+      - 'research/triz_doe_regional_v1/**'
+      - 'research/triz_doe_methodology_v1/**'
+      - '.github/workflows/rdte-triz-doe-v1.yml'
+permissions:
+  contents: read
+jobs:
+  screen:
+    name: triz-doe-${{ matrix.cell }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [regional, methodology]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Pinned numerical dependencies
+        if: matrix.cell == 'regional'
+        run: |
+          python3 -m venv /tmp/triz-doe-venv
+          /tmp/triz-doe-venv/bin/python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3
+      - name: Execute frozen design
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
+          cd research/triz_doe_${{ matrix.cell }}_v1
+          if [ "${{ matrix.cell }}" = regional ]; then
+            /tmp/triz-doe-venv/bin/python experiment.py
+          else
+            python3 experiment.py
+          fi
+          python3 verify.py
+          python3 -c 'import json,os; assert json.load(open("evidence/receipt.json"))["source_sha"]==os.environ["SOURCE_REVISION"]'
+          sha256sum evidence/* > evidence-sha256.txt
+          git rev-parse HEAD
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: triz-doe-${{ matrix.cell }}-evidence
+          path: |
+            research/triz_doe_${{ matrix.cell }}_v1/evidence/
+            research/triz_doe_${{ matrix.cell }}_v1/evidence-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7

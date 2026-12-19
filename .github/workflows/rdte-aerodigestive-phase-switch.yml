@@ -1,0 +1,53 @@
+name: aerodigestive-phase-switch
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_phase_switch/**'
+      - '.github/workflows/rdte-aerodigestive-phase-switch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: SemperSupra/stable-character-pipeline
+          ref: 35c4fb70563de2a0da81b4a15207a7b585ee92e9
+          path: donor
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - name: Qualify exact original donor and phase-switch candidates
+        env:
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+          GOTOOLCHAIN: 'local'
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          export RDTE_OUT="$PWD/evidence"
+          git -C donor rev-parse HEAD HEAD^{tree} > evidence/donor-revision.txt
+          test "$(git -C donor rev-parse HEAD)" = 35c4fb70563de2a0da81b4a15207a7b585ee92e9
+          test "$(git -C donor rev-parse HEAD:research/physical-medium/continuous/resonator.go)" = 4cf77ad6dec073594174af519f06ab9b42a089bc
+          (cd donor/research/physical-medium && go test -race -count=1 ./continuous && go vet ./continuous) 2>&1 | tee evidence/original-donor.log
+          cp research/aerodigestive_phase_switch/phase_test.go donor/research/physical-medium/continuous/oneirifact_phase_test.go
+          (cd donor/research/physical-medium && go test -race -count=1 ./continuous -run '^TestPhaseSwitchV1$' -v && go vet ./continuous) 2>&1 | tee evidence/candidate.log
+          git -C donor diff --exit-code
+          python3 research/aerodigestive_phase_switch/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase-switch-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

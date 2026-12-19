@@ -1,0 +1,37 @@
+name: aerodigestive-finite-gate-load
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_finite_gate_load/**'
+      - '.github/workflows/rdte-aerodigestive-finite-gate-load.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Native numerical tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-numpy python3-scipy
+      - name: Frozen DOE and independent pressure-flow reference
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          sha256sum research/aerodigestive_finite_gate_load/*.py > evidence/source-fingerprints.txt
+          /usr/bin/python3 research/aerodigestive_finite_gate_load/experiment.py evidence
+          /usr/bin/python3 research/aerodigestive_finite_gate_load/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finite-gate-load-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

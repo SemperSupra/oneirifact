@@ -1,0 +1,43 @@
+{
+  "schema": "fibre-force-law-v1",
+  "fixed": {
+    "donor_core": "0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c",
+    "donor_models": "e37be3f1b4831f347c055cbf7124b6bd57414f98",
+    "fibres": 1804,
+    "bundles": 32
+  },
+  "factors": {
+    "length_ratio": [
+      0.8,
+      1,
+      1.2
+    ],
+    "rate_per_reference_length": [
+      -0.1,
+      0,
+      0.1
+    ],
+    "excitation": [
+      0,
+      0.1,
+      0.5
+    ],
+    "alternate_rest_ratio": [
+      0.5,
+      1,
+      1.5
+    ]
+  },
+  "responses": [
+    "force",
+    "dFdl",
+    "dFdldot"
+  ],
+  "comparisons_per_reviewed_fibre": 81,
+  "known_classes": [
+    "ConstantAxialMuscle",
+    "LinearAxialMaterial"
+  ],
+  "unknown_policy": "HELD_UNREVIEWED_MATERIAL",
+  "scope": "Detached clone finite grid and exact source law; source anatomy unchanged."
+}

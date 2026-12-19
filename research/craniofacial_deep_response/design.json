@@ -1,0 +1,75 @@
+{
+  "schema": "craniofacial-paired-response-v1",
+  "mode": "deep",
+  "blocks": [
+    "authored"
+  ],
+  "levels": [
+    0.5,
+    0.625,
+    0.75,
+    0.875,
+    1
+  ],
+  "anchors": [
+    0.5,
+    0.75,
+    1
+  ],
+  "heldout": [
+    0.625,
+    0.875
+  ],
+  "ordered_trials": [
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0.1
+    ],
+    [
+      0.625,
+      0
+    ],
+    [
+      0.625,
+      0.1
+    ],
+    [
+      0.5,
+      0
+    ],
+    [
+      0.5,
+      0.1
+    ],
+    [
+      0.875,
+      0
+    ],
+    [
+      0.875,
+      0.1
+    ],
+    [
+      0.75,
+      0
+    ],
+    [
+      0.75,
+      0.1
+    ]
+  ],
+  "max_step_s": 0.0005,
+  "target": "OOM",
+  "release_s": 0.03,
+  "end_s": 0.04,
+  "sample_step_s": 0.01,
+  "source_pins": {
+    "core": "0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c",
+    "models": "e37be3f1b4831f347c055cbf7124b6bd57414f98"
+  },
+  "analysis": "fit endpoints linear and all three anchors quadratic, evaluate held-out factor levels; no pooling incomplete blocks"
+}

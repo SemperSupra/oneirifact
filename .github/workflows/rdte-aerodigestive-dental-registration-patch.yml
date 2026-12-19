@@ -1,0 +1,45 @@
+name: aerodigestive-dental-registration-patch
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_dental_registration_patch/**'
+      - '.github/workflows/rdte-aerodigestive-dental-registration-patch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [female]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted atlas and motion source
+        run: |
+          set -euxo pipefail
+          python3 gallery/restore_motion_release.py
+          python3 gallery/restore_anatomy_release.py
+      - name: Compare original and registered source frames
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          test "$(git rev-parse HEAD:site/human/contact-audit.js)" = 403c5c99ea64efef7cc139a4a6753864307c432a
+          node research/aerodigestive_dental_registration_patch/experiment.mjs ${{ matrix.dataset }} evidence
+          python3 research/aerodigestive_dental_registration_patch/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dental-registration-patch-${{ matrix.dataset }}-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,32 @@
+name: Écorché semantic occurrence correspondence
+on:
+  pull_request:
+    paths:
+      - 'research/ecorche_semantic_crosswalk/**'
+      - '.github/workflows/rdte-ecorche-semantic-crosswalk.yml'
+permissions:
+  contents: read
+jobs:
+  semantic:
+    if: github.event.pull_request.head.ref == 'rdte/ecorche-semantic-crosswalk-v1' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact candidate and synthetic admission controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python3 research/ecorche_semantic_crosswalk/crosswalk.py --self-test
+      - name: Pinned public metadata and atlas lexical screen
+        run: python3 research/ecorche_semantic_crosswalk/crosswalk.py --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ecorche-semantic-crosswalk-aggregate
+          path: evidence/receipt.json
+          if-no-files-found: error
+          retention-days: 7

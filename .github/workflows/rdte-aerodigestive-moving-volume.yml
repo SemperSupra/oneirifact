@@ -1,0 +1,31 @@
+name: aerodigestive-moving-volume
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_moving_volume/**'
+      - '.github/workflows/rdte-aerodigestive-moving-volume.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute original moving-volume analytic DOE
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          python3 research/aerodigestive_moving_volume/experiment.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moving-volume-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

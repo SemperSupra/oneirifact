@@ -1,0 +1,32 @@
+name: Female atlas pinned source census
+on:
+  pull_request:
+    paths:
+      - 'research/female_atlas_inventory_source/**'
+      - '.github/workflows/rdte-female-atlas-inventory-source.yml'
+permissions:
+  contents: read
+jobs:
+  census:
+    if: github.event.pull_request.head.ref == 'rdte/female-atlas-inventory-source-20261210' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Pinned candidate and synthetic controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python3 research/female_atlas_inventory_source/census.py --self-test
+      - name: Read-only public release source census
+        run: python3 research/female_atlas_inventory_source/census.py --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: female-atlas-source-census-aggregate
+          path: evidence/receipt.json
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,48 @@
+name: TRIZ DOE certified coupling and exact decomposition
+on:
+  pull_request:
+    paths:
+      - 'research/triz_doe_coupling_v2/**'
+      - '.github/workflows/rdte-triz-doe-coupling-v2.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [adaptive, schur]
+    name: triz-coupling-${{ matrix.cell }}
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: |
+          python3 -m venv /tmp/triz-coupling-venv
+          /tmp/triz-coupling-venv/bin/python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3
+      - name: Execute and independently verify
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          export SOURCE_REVISION=$(git rev-parse HEAD)
+          test "$SOURCE_REVISION" = "$EXPECTED_HEAD"
+          cd research/triz_doe_coupling_v2
+          /tmp/triz-coupling-venv/bin/python ${{ matrix.cell }}.py
+          python3 verify.py
+          sha256sum evidence/* > evidence-sha256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: triz-coupling-${{ matrix.cell }}-evidence
+          path: |
+            research/triz_doe_coupling_v2/evidence/
+            research/triz_doe_coupling_v2/evidence-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7

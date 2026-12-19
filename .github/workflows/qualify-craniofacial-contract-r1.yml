@@ -1,0 +1,81 @@
+name: craniofacial-actual-display-bridge-r1
+on:
+  pull_request:
+    paths:
+      - 'research/craniofacial_contract_r1/**'
+      - '.github/workflows/qualify-craniofacial-contract-r1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  atlas-provenance:
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [male, female]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted public atlas and motion source
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_anatomy_release.py
+          python3 gallery/restore_motion_release.py
+      - name: Test actual source identities and negatives
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          node research/craniofacial_contract_r1/atlas_contract.mjs ${{ matrix.dataset }} evidence > evidence/result.log
+          cp evidence/receipt.json evidence/repeated.json
+          node research/craniofacial_contract_r1/atlas_contract.mjs ${{ matrix.dataset }} evidence >> evidence/result.log
+          cmp evidence/repeated.json evidence/receipt.json
+          sha256sum evidence/receipt.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: craniofacial-r1-atlas-${{ matrix.dataset }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
+  surface-transport:
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [male, female]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact public human motion source
+        run: |
+          set -euo pipefail
+          python3 gallery/restore_motion_release.py
+      - name: Run actual skinned-surface barycentric oracle and negatives
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          node research/craniofacial_contract_r1/skin_transport.mjs ${{ matrix.dataset }} evidence > evidence/result.log
+          cp evidence/receipt.json evidence/repeated.json
+          node research/craniofacial_contract_r1/skin_transport.mjs ${{ matrix.dataset }} evidence >> evidence/result.log
+          cmp evidence/repeated.json evidence/receipt.json
+          sha256sum evidence/receipt.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: craniofacial-r1-surface-${{ matrix.dataset }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

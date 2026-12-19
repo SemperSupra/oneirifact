@@ -1,0 +1,37 @@
+name: aerodigestive-gated-branch-event
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_gated_branch_event/**'
+      - '.github/workflows/rdte-aerodigestive-gated-branch-event.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Independent matrix exponential reference tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-numpy python3-scipy
+      - name: Frozen aligned and snapped gate DOE
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          sha256sum research/aerodigestive_gated_branch_event/*.py > evidence/source-fingerprints.txt
+          /usr/bin/python3 research/aerodigestive_gated_branch_event/experiment.py evidence
+          /usr/bin/python3 research/aerodigestive_gated_branch_event/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gated-branch-event-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

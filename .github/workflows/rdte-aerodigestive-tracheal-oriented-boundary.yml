@@ -1,0 +1,46 @@
+name: aerodigestive-tracheal-oriented-boundary
+on:
+  pull_request:
+    paths:
+      - 'research/aerodigestive_tracheal_oriented_boundary/**'
+      - '.github/workflows/rdte-aerodigestive-tracheal-oriented-boundary.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [male, female]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore exact admitted atlas and motion source
+        run: |
+          set -euxo pipefail
+          python3 gallery/restore_motion_release.py
+          python3 gallery/restore_anatomy_release.py
+      - name: Source contour diagnostics and independent aggregate checks
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD HEAD^{tree} > evidence/source-revision.txt
+          sha256sum research/aerodigestive_tracheal_oriented_boundary/* > evidence/source-fingerprints.txt
+          node --check research/aerodigestive_tracheal_oriented_boundary/experiment.mjs
+          node research/aerodigestive_tracheal_oriented_boundary/experiment.mjs ${{ matrix.dataset }} evidence
+          python3 research/aerodigestive_tracheal_oriented_boundary/audit.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tracheal-oriented-boundary-${{ matrix.dataset }}-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

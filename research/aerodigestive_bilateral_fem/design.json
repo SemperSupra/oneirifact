@@ -1,0 +1,43 @@
+{
+  "schema": "bilateral-fem-factorial-v1",
+  "model": "artisynth.models.face.BadinJawTongueFaceDemo",
+  "native_step_s": [
+    0.0005,
+    0.00025
+  ],
+  "integrator": "Trapezoidal",
+  "order": [
+    [
+      "rest",
+      0,
+      0
+    ],
+    [
+      "left",
+      0.05,
+      0
+    ],
+    [
+      "right",
+      0,
+      0.05
+    ],
+    [
+      "both",
+      0.05,
+      0.05
+    ]
+  ],
+  "clock_s": [
+    0,
+    0.01,
+    0.02,
+    0.03
+  ],
+  "release_s": 0.02,
+  "prior_blob": "3d1f22046e9be44e43ffcf1f61990f344468ceb8",
+  "source_pins": {
+    "core": "0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c",
+    "models": "e37be3f1b4831f347c055cbf7124b6bd57414f98"
+  }
+}

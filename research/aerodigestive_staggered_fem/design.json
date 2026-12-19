@@ -1,0 +1,49 @@
+{
+  "schema": "staggered-asymmetric-bilateral-fem-v1",
+  "model": "artisynth.models.face.BadinJawTongueFaceDemo",
+  "native_step_s": [
+    0.0005,
+    0.00025
+  ],
+  "integrator": "Trapezoidal",
+  "order": [
+    [
+      "rest",
+      0,
+      0
+    ],
+    [
+      "left",
+      0.025,
+      0
+    ],
+    [
+      "right",
+      0,
+      0.075
+    ],
+    [
+      "both",
+      0.025,
+      0.075
+    ]
+  ],
+  "clock_s": [
+    0,
+    0.01,
+    0.02,
+    0.03
+  ],
+  "release_s": 0.02,
+  "prior_blob": "3d1f22046e9be44e43ffcf1f61990f344468ceb8",
+  "source_pins": {
+    "core": "0c5c573d7f639d055fa5b0c6b7d330f07e1cf45c",
+    "models": "e37be3f1b4831f347c055cbf7124b6bd57414f98"
+  },
+  "onset_s": {
+    "left": 0,
+    "right": 0.01
+  },
+  "command_sampling": "Right activation set immediately after the 10ms advance, before frame-1 control readback; both released after frame-2 readback and before the 20-30ms advance.",
+  "parent_public_head": "1df3c0657937d54cf6ac9a3c19cbcf9444ce0c90"
+}

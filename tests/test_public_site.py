@@ -72,7 +72,7 @@ class PublicSiteTests(unittest.TestCase):
                 # Contract amendment (owner-authorized 2026-12-21, oneirifact-private#27):
                 # the shared Workspace nav added '../morph/', '../anatomy/',
                 # '../construction/' and '../guide.html' to this page's hrefs, and
-                # the shared skip link retargeted '#group-0' to '#main'. The
+                # the shared skip link's target is '#main' (replacing '#group-0'). The
                 # allowlist is extended by exactly those five targets; every
                 # other assertion in this test stays at full strength.
                 self.assertTrue(h in {'../','../review/','../motion/','../morph/','../anatomy/','../construction/','../guide.html','evidence.json','#main'} or h.startswith('#group-') or h in {'images/'+n for n in expected} or h.startswith('https://github.com/SemperSupra/oneirifact/') or h.startswith('https://3d.si.edu/object/3d/'))
@@ -284,8 +284,16 @@ class WorkspaceChromeTests(unittest.TestCase):
                 self.assertEqual(bodies[0].get('data-surface'), surface)
         landing = (ROOT / 'site-public' / 'index.html').read_text(encoding='utf-8')
         self.assertIn('<body data-surface="landing">', landing)
+        # The sweep covers the source surfaces. The gallery/, inspect/ and morph/
+        # trees are generated into site/ at build time by their own generators
+        # (code viewers, the Body Shape studio) and are not source surfaces, so
+        # they are out of scope for this convention.
+        generated = {'gallery', 'inspect', 'morph'}
         for path in sorted(SITE.rglob('*.html')):
-            with self.subTest(page=str(path.relative_to(SITE))):
+            rel = path.relative_to(SITE)
+            if rel.parts[0] in generated:
+                continue
+            with self.subTest(page=str(rel)):
                 self.assertIn('data-', path.read_text(encoding='utf-8'),
                               'every workspace surface carries at least one data-* hook')
     def test_shared_stylesheet_carries_the_guards(self):

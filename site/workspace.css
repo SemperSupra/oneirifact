@@ -1,0 +1,12 @@
+/* Oneirifact shared workspace chrome (UI/UX scrub, oneirifact-private#27).
+   Loaded last by every workspace surface: skip link, shared workspace nav,
+   one visible-focus rule and one reduced-motion guard for all surfaces. */
+.skip-link{position:absolute;left:-999px;top:.5rem;z-index:100;padding:.55rem .9rem;background:Canvas;color:CanvasText;border:2px solid currentColor;border-radius:.4rem}
+.skip-link:focus{left:.75rem}
+.workspace-nav{display:flex;flex-wrap:wrap;gap:.25rem 1.1rem;align-items:center;padding:.45rem clamp(.8rem,3vw,2rem);border-bottom:1px solid color-mix(in srgb,CanvasText 22%,Canvas);font-size:.92rem}
+.workspace-nav a{display:inline-flex;align-items:center;min-height:44px;color:LinkText;text-underline-offset:.15em}
+.workspace-nav a[aria-current="page"]{font-weight:700;text-decoration-thickness:.14em}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

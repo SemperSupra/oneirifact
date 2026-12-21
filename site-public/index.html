@@ -14,7 +14,7 @@ main{max-width:42rem;margin:auto;padding:clamp(2rem,8vw,5rem) clamp(1rem,4vw,2re
 .eyebrow{font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
 h1{font-size:clamp(2.4rem,7vw,4rem);line-height:1.05;letter-spacing:-.04em;margin:.2rem 0 1rem}
 p{max-width:60ch}
-a{color:LinkText;text-underline-offset:.15em}
+a{color:LinkText;text-underline-offset:.15em}a:focus-visible{outline:3px solid currentColor;outline-offset:3px}header,footer{max-width:42rem;margin:auto;padding:0 clamp(1rem,4vw,2rem)}header{padding-top:clamp(2rem,8vw,5rem)}footer{padding-bottom:clamp(2rem,8vw,5rem)}main{padding-top:1rem}
 footer{margin-top:3rem;font-size:.9rem;opacity:.75}
 </style>
 <style>
@@ -27,13 +27,13 @@ html:has(.appearance option[value=contrast]:checked) :is(body,main,header,sectio
 html:has(.appearance option[value=contrast]:checked) a{color:#ffeb65;text-decoration:underline}
 </style></head>
 <body>
+<header><p class="eyebrow">Dreams Made Digital</p>
+<h1>Oneirifact</h1></header>
 <main><label class="appearance">Theme <select aria-label="Theme for this page"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
-<p class="eyebrow">Dreams Made Digital</p>
-<h1>Oneirifact</h1>
 <p>Procedural 3D research — human modeling, motion, anatomy, and construction, built and qualified from source.</p>
 <p>The project workspace, including current results and editable workbenches, is private and access-controlled. This page is the public landing only.</p>
 <p><a href="workspace/">Sign in to the workspace</a></p>
-<footer><a href="https://github.com/SemperSupra/oneirifact">Source repository</a> · <a href="https://github.com/SemperSupra/oneirifact/issues">Feedback</a></footer>
 </main>
+<footer><a href="https://github.com/SemperSupra/oneirifact">Source repository</a> · <a href="https://github.com/SemperSupra/oneirifact/issues">Feedback</a></footer>
 </body>
 </html>

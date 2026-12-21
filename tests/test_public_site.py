@@ -33,7 +33,7 @@ class PublicSiteTests(unittest.TestCase):
     def test_static_showcase_only(self):
         names={p.name for p in SITE.iterdir()}
         self.assertTrue({'anatomy','construction','index.html','motion','review','archive.html'}<=names)
-        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human','ux-capabilities.json','guide.html','viewer-panel-controls.js','viewer-panel-controls.css','review','archive.html','reconstruction-review'})
+        self.assertTrue(names <= {'anatomy','construction','gallery','index.html','inspect','morph','motion','human','ux-capabilities.json','guide.html','viewer-panel-controls.js','viewer-panel-controls.css','review','archive.html','reconstruction-review','workspace.css'})
         self.assertFalse((SITE/'index.html').is_symlink())
         self.assertIn('Review the newest human models',self.home.text)
         self.assertIn('QA-gated human review',' '.join(self.home.text))
@@ -75,7 +75,7 @@ class PublicSiteTests(unittest.TestCase):
         self.assertIn('Historical archive', self.archive.text)
         self.assertFalse(set(self.archive.tags) & {'img', 'video', 'model-viewer'})
         self.assertEqual(links(self.archive), {
-            './', 'review/',
+            './', 'review/', 'motion/', 'morph/', 'anatomy/', 'construction/', 'guide.html', '#main',
             'https://github.com/SemperSupra/oneirifact/tree/fe3342dc148fc536c61cecca94a9feca1c86bc25/gallery',
         })
     def test_semantic_document(self):
@@ -107,7 +107,7 @@ class PublicSiteTests(unittest.TestCase):
         for tag,a in p.attrs:
             self.assertFalse(any(k.startswith('on') for k in a))
             if tag=='script':self.assertEqual(a,{'type':'module','src':'review.js'})
-            if tag=='link':self.assertEqual(a,{'rel':'stylesheet','href':'review.css'})
+            if tag=='link':self.assertIn(a,({'rel':'stylesheet','href':'review.css'},{'rel':'stylesheet','href':'../workspace.css'}))
     def test_current_catalog(self):
         c=json.loads((SITE/'review/catalog.json').read_text())
         self.assertEqual(c['schema'],'oneirifact.current-human-review/v1')
@@ -176,5 +176,42 @@ class PublicSiteTests(unittest.TestCase):
             r['source_commit']=source;p.write_text(json.dumps(r));c['gates']['internal_anatomy']['receipt_sha256']=sha(p)
             model.write_bytes(blob[:-1]+b'X')
             with self.assertRaises(ValueError):evaluate(root,m)
+
+class WorkspaceChromeTests(unittest.TestCase):
+    """UI/UX scrub invariants (oneirifact-private#27): shared workspace nav with
+    aria-current, a skip link and one focus/reduced-motion guard per surface."""
+    PAGES = ('index.html', 'guide.html', 'archive.html', 'anatomy/index.html',
+             'anatomy/coverage.html', 'construction/index.html', 'motion/index.html',
+             'motion/help.html', 'motion/contact-stress.html', 'review/index.html',
+             'review/diagnostics.html', 'review/human-status.html',
+             'review/volumetric.html', 'review/craniofacial.html')
+    def test_shared_chrome_on_every_workspace_surface(self):
+        for rel in self.PAGES:
+            with self.subTest(page=rel):
+                raw = (SITE / rel).read_text(encoding='utf-8')
+                p = parse(SITE / rel)
+                navs = [a for tag, a in p.attrs if tag == 'nav' and a.get('aria-label') == 'Workspace']
+                self.assertEqual(len(navs), 1, 'exactly one shared Workspace nav')
+                if rel != 'archive.html':  # archive is not one of the nav sections
+                    self.assertTrue(
+                        any(a.get('aria-current') == 'page' for tag, a in p.attrs if tag == 'a'),
+                        'current section marked with aria-current="page"')
+                skips = [a for tag, a in p.attrs if tag == 'a'
+                         and 'skip' in a.get('class', '') and a.get('href', '').startswith('#')]
+                self.assertTrue(skips, 'skip link present')
+                linked = any(tag == 'link' and a.get('href', '').endswith('workspace.css')
+                             for tag, a in p.attrs)
+                self.assertTrue(linked or (':focus-visible' in raw and 'prefers-reduced-motion' in raw),
+                                'focus + reduced-motion guards linked or inlined')
+    def test_shared_stylesheet_carries_the_guards(self):
+        css = (SITE / 'workspace.css').read_text(encoding='utf-8')
+        for needle in ('.skip-link', '.workspace-nav', ':focus-visible', 'prefers-reduced-motion'):
+            self.assertIn(needle, css)
+    def test_landing_landmarks_and_focus(self):
+        raw = (ROOT / 'site-public' / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('<header>', raw)
+        self.assertIn('a:focus-visible', raw)
+        self.assertLess(raw.index('</main>'), raw.index('<footer>'),
+                        'landing footer must not be nested in <main>')
 
 if __name__=='__main__':unittest.main()

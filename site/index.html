@@ -16,8 +16,21 @@ html:has(.appearance option[value=dark]:checked){color-scheme:dark}
 html:has(.appearance option[value=contrast]:checked){color-scheme:dark;--edge:white;--line:white;--muted:white}
 html:has(.appearance option[value=contrast]:checked) :is(body,main,header,section,article,footer,summary,p,h1,h2,h3){background:black;color:white;border-color:white}
 html:has(.appearance option[value=contrast]:checked) a{color:#ffeb65;text-decoration:underline}
+</style><style>
+/* Oneirifact shared workspace chrome (UI/UX scrub, oneirifact-private#27).
+   Loaded last by every workspace surface: skip link, shared workspace nav,
+   one visible-focus rule and one reduced-motion guard for all surfaces. */
+.skip-link{position:absolute;left:-999px;top:.5rem;z-index:100;padding:.55rem .9rem;background:Canvas;color:CanvasText;border:2px solid currentColor;border-radius:.4rem}
+.skip-link:focus{left:.75rem}
+.workspace-nav{display:flex;flex-wrap:wrap;gap:.25rem 1.1rem;align-items:center;padding:.45rem clamp(.8rem,3vw,2rem);border-bottom:1px solid color-mix(in srgb,CanvasText 22%,Canvas);font-size:.92rem}
+.workspace-nav a{display:inline-flex;align-items:center;min-height:44px;color:LinkText;text-underline-offset:.15em}
+.workspace-nav a[aria-current="page"]{font-weight:700;text-decoration-thickness:.14em}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style></head>
-<body><main>
+<body><a class="skip-link" href="#main">Skip to main content</a><nav class="workspace-nav" aria-label="Workspace"><a href="./" aria-current="page">Home</a><a href="review/">Review</a><a href="motion/">Motion</a><a href="morph/">Body Shape</a><a href="anatomy/">Anatomy</a><a href="construction/">Construction</a><a href="guide.html">Guide</a></nav><main id="main">
 <header><div><p class="eyebrow">Dreams Made Digital</p><h1>Oneirifact</h1></div><nav aria-label="Project navigation"><a href="review/">Latest results</a><a href="review/craniofacial.html">Craniofacial research</a><a href="guide.html">Guide</a><a href="archive.html">Historical archive</a></nav><label class="appearance">Theme <select aria-label="Theme for this page"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label></header>
 <h2>Editable workbenches</h2><div class="product-hub" id="product-hub">
 <section class="status"><h2>Motion Studio</h2><p>Edit authored activities on the versioned source rig; older clips are in the recorded collection.</p><p><a href="motion/">Open motion editor</a></p></section>

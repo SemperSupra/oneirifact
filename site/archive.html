@@ -9,7 +9,8 @@
     :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.6; }
     body { margin: 0; background: Canvas; color: CanvasText; }
     main { max-width: 42rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem); }
-    footer { max-width: 42rem; margin: auto; padding: 0 clamp(1.25rem, 5vw, 3rem) 2rem; }
+    header, footer { max-width: 42rem; margin: auto; padding: 0 clamp(1.25rem, 5vw, 3rem); }
+    footer { padding-bottom: 2rem; }
     h1 { font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.15; }
     a { color: LinkText; text-underline-offset: .18em; }
     a:focus-visible { outline: .15rem solid currentColor; outline-offset: .25rem; }
@@ -37,8 +38,9 @@ html:has(.appearance option[value=contrast]:checked) a{color:#ffeb65;text-decora
 }
 </style></head>
 <body><a class="skip-link" href="#main">Skip to main content</a><nav class="workspace-nav" aria-label="Workspace"><a href="./">Home</a><a href="review/">Review</a><a href="motion/">Motion</a><a href="morph/">Body Shape</a><a href="anatomy/">Anatomy</a><a href="construction/">Construction</a><a href="guide.html">Guide</a></nav>
+  <header><p><a href="./">Oneirifact</a></p></header>
   <main id="main"><label class="appearance">Theme <select aria-label="Theme for this page"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
-    <header><p><a href="./">Oneirifact</a></p></header>
+    
     <h1>Historical archive</h1>
     <p>The standalone Blender studies and earlier human diagnostics have moved out of the website.</p>
     <ul>

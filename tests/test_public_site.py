@@ -180,29 +180,62 @@ class PublicSiteTests(unittest.TestCase):
 class WorkspaceChromeTests(unittest.TestCase):
     """UI/UX scrub invariants (oneirifact-private#27): shared workspace nav with
     aria-current, a skip link and one focus/reduced-motion guard per surface."""
-    PAGES = ('index.html', 'guide.html', 'archive.html', 'anatomy/index.html',
-             'anatomy/coverage.html', 'construction/index.html', 'motion/index.html',
-             'motion/help.html', 'motion/contact-stress.html', 'review/index.html',
-             'review/diagnostics.html', 'review/human-status.html',
-             'review/volumetric.html', 'review/craniofacial.html')
-    def test_shared_chrome_on_every_workspace_surface(self):
-        for rel in self.PAGES:
+    # rel path -> (link prefix, href of the current section inside the shared nav)
+    NAV_PAGES = {
+        'index.html': ('', './'), 'guide.html': ('', 'guide.html'),
+        'archive.html': ('', None), 'anatomy/coverage.html': ('../', '../anatomy/'),
+        'construction/index.html': ('../', '../construction/'),
+        'motion/help.html': ('../', '../motion/'),
+        'motion/contact-stress.html': ('../', '../motion/'),
+        'review/index.html': ('../', '../review/'),
+        'review/diagnostics.html': ('../', '../review/'),
+        'review/human-status.html': ('../', '../review/'),
+        'review/volumetric.html': ('../', '../review/'),
+        'review/craniofacial.html': ('../', '../review/'),
+    }
+    # Human-demo surfaces carry the tested human.js shared header nav instead of
+    # the static bar (a second static nav broke their browser qualification).
+    HUMAN_PAGES = ('anatomy/index.html', 'motion/index.html')
+    def test_shared_nav_on_workspace_surfaces(self):
+        for rel, (prefix, current) in self.NAV_PAGES.items():
             with self.subTest(page=rel):
                 raw = (SITE / rel).read_text(encoding='utf-8')
                 p = parse(SITE / rel)
                 navs = [a for tag, a in p.attrs if tag == 'nav' and a.get('aria-label') == 'Workspace']
                 self.assertEqual(len(navs), 1, 'exactly one shared Workspace nav')
-                if rel != 'archive.html':  # archive is not one of the nav sections
-                    self.assertTrue(
-                        any(a.get('aria-current') == 'page' for tag, a in p.attrs if tag == 'a'),
-                        'current section marked with aria-current="page"')
+                block = re.search(r'<nav class="workspace-nav"[^>]*>(.*?)</nav>', raw, re.S)
+                self.assertIsNotNone(block)
+                hrefs = re.findall(r'href="([^"]+)"', block.group(1))
+                home = '../' if prefix else './'
+                self.assertEqual(hrefs, [home] + [prefix + h for h in
+                    ('review/', 'motion/', 'morph/', 'anatomy/', 'construction/', 'guide.html')])
+                currents = re.findall(r'href="([^"]+)" aria-current="page"', block.group(1))
+                self.assertEqual(currents, [current] if current else [])
                 skips = [a for tag, a in p.attrs if tag == 'a'
                          and 'skip' in a.get('class', '') and a.get('href', '').startswith('#')]
                 self.assertTrue(skips, 'skip link present')
+                self.assertLess(raw.index('skip'), raw.index('workspace-nav'),
+                                'skip link must be the first focusable element')
                 linked = any(tag == 'link' and a.get('href', '').endswith('workspace.css')
                              for tag, a in p.attrs)
                 self.assertTrue(linked or (':focus-visible' in raw and 'prefers-reduced-motion' in raw),
                                 'focus + reduced-motion guards linked or inlined')
+    def test_human_demo_surfaces_keep_their_shared_header(self):
+        for rel in self.HUMAN_PAGES:
+            with self.subTest(page=rel):
+                raw = (SITE / rel).read_text(encoding='utf-8')
+                self.assertIn('id="human-header"', raw)
+                self.assertIn('workspace.css', raw)
+                self.assertIn('skip', raw)
+    def test_inlined_copies_match_shared_stylesheet(self):
+        css = (SITE / 'workspace.css').read_text(encoding='utf-8')
+        for rel in ('index.html', 'archive.html'):
+            self.assertIn(css, (SITE / rel).read_text(encoding='utf-8'),
+                          f'{rel} must inline workspace.css verbatim (no external resources allowed)')
+    def test_reconstruction_review_skip_and_motion_guard(self):
+        raw = (SITE / 'reconstruction-review/index.html').read_text(encoding='utf-8')
+        self.assertIn('class="skip-link"', raw)
+        self.assertIn('prefers-reduced-motion', raw)
     def test_shared_stylesheet_carries_the_guards(self):
         css = (SITE / 'workspace.css').read_text(encoding='utf-8')
         for needle in ('.skip-link', '.workspace-nav', ':focus-visible', 'prefers-reduced-motion'):

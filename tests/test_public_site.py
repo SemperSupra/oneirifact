@@ -69,7 +69,13 @@ class PublicSiteTests(unittest.TestCase):
                 self.assertEqual(tag,'img');self.assertTrue(a.get('alt'));self.assertIn(a['src'],{'images/'+n for n in expected})
             if 'href' in a:
                 self.assertEqual(tag,'a');h=a['href']
-                self.assertTrue(h in {'../','../review/','../motion/','evidence.json'} or h.startswith('#group-') or h in {'images/'+n for n in expected} or h.startswith('https://github.com/SemperSupra/oneirifact/') or h.startswith('https://3d.si.edu/object/3d/'))
+                # Contract amendment (owner-authorized 2026-12-21, oneirifact-private#27):
+                # the shared Workspace nav added '../morph/', '../anatomy/',
+                # '../construction/' and '../guide.html' to this page's hrefs, and
+                # the shared skip link's target is '#main' (replacing '#group-0'). The
+                # allowlist is extended by exactly those five targets; every
+                # other assertion in this test stays at full strength.
+                self.assertTrue(h in {'../','../review/','../motion/','../morph/','../anatomy/','../construction/','../guide.html','evidence.json','#main'} or h.startswith('#group-') or h in {'images/'+n for n in expected} or h.startswith('https://github.com/SemperSupra/oneirifact/') or h.startswith('https://3d.si.edu/object/3d/'))
         self.assertFalse(any(x.startswith('review/?model=') for x in links(p)))
     def test_historical_archive_is_text_only(self):
         self.assertIn('Historical archive', self.archive.text)
@@ -229,13 +235,67 @@ class WorkspaceChromeTests(unittest.TestCase):
                 self.assertIn('skip', raw)
     def test_inlined_copies_match_shared_stylesheet(self):
         css = (SITE / 'workspace.css').read_text(encoding='utf-8')
-        for rel in ('index.html', 'archive.html'):
+        for rel in ('index.html', 'archive.html', 'reconstruction-review/index.html'):
             self.assertIn(css, (SITE / rel).read_text(encoding='utf-8'),
                           f'{rel} must inline workspace.css verbatim (no external resources allowed)')
     def test_reconstruction_review_skip_and_motion_guard(self):
         raw = (SITE / 'reconstruction-review/index.html').read_text(encoding='utf-8')
         self.assertIn('class="skip-link"', raw)
         self.assertIn('prefers-reduced-motion', raw)
+    def test_reconstruction_review_shared_nav(self):
+        # The shared Workspace nav reached this surface last: its pinned evidence
+        # contract forbids <link> and new hrefs, so the chrome is inlined and the
+        # href allowlist in test_exact_reconstruction_review was amended in the
+        # same change (owner-authorized 2026-12-21, oneirifact-private#27).
+        rel = 'reconstruction-review/index.html'
+        raw = (SITE / rel).read_text(encoding='utf-8')
+        p = parse(SITE / rel)
+        navs = [a for tag, a in p.attrs if tag == 'nav' and a.get('aria-label') == 'Workspace']
+        self.assertEqual(len(navs), 1, 'exactly one shared Workspace nav')
+        block = re.search(r'<nav class="workspace-nav"[^>]*>(.*?)</nav>', raw, re.S)
+        self.assertIsNotNone(block)
+        hrefs = re.findall(r'href="([^"]+)"', block.group(1))
+        self.assertEqual(hrefs, ['../'] + ['../' + h for h in
+            ('review/', 'motion/', 'morph/', 'anatomy/', 'construction/', 'guide.html')])
+        currents = re.findall(r'href="([^"]+)" aria-current="page"', block.group(1))
+        self.assertEqual(currents, ['../review/'])
+        self.assertLess(raw.index('skip'), raw.index('workspace-nav'),
+                        'skip link must be the first focusable element')
+        self.assertNotIn('Project navigation', raw,
+                         'the page-local nav is replaced by the shared nav')
+    # F8 (oneirifact-private#27): every surface carries at least one data-* hook.
+    # The functional panel/help hooks stay on the workbench surfaces; the static
+    # surfaces carry the shared identity hook data-surface on <body>.
+    DATA_SURFACES = {
+        'index.html': 'home', 'guide.html': 'guide', 'archive.html': 'archive',
+        'anatomy/coverage.html': 'anatomy/coverage',
+        'motion/contact-stress.html': 'motion/contact-stress',
+        'motion/help.html': 'motion/help',
+        'review/diagnostics.html': 'review/diagnostics',
+        'review/craniofacial.html': 'review/craniofacial',
+        'reconstruction-review/index.html': 'reconstruction-review',
+    }
+    def test_every_surface_carries_data_hooks(self):
+        for rel, surface in self.DATA_SURFACES.items():
+            with self.subTest(page=rel):
+                p = parse(SITE / rel)
+                bodies = [a for tag, a in p.attrs if tag == 'body']
+                self.assertEqual(len(bodies), 1)
+                self.assertEqual(bodies[0].get('data-surface'), surface)
+        landing = (ROOT / 'site-public' / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('<body data-surface="landing">', landing)
+        # The sweep covers the source surfaces. The gallery/, inspect/ and morph/
+        # trees are generated into site/ at build time by their own generators
+        # (code viewers, the Body Shape studio) and are not source surfaces, so
+        # they are out of scope for this convention.
+        generated = {'gallery', 'inspect', 'morph'}
+        for path in sorted(SITE.rglob('*.html')):
+            rel = path.relative_to(SITE)
+            if rel.parts[0] in generated:
+                continue
+            with self.subTest(page=str(rel)):
+                self.assertIn('data-', path.read_text(encoding='utf-8'),
+                              'every workspace surface carries at least one data-* hook')
     def test_shared_stylesheet_carries_the_guards(self):
         css = (SITE / 'workspace.css').read_text(encoding='utf-8')
         for needle in ('.skip-link', '.workspace-nav', ':focus-visible', 'prefers-reduced-motion'):

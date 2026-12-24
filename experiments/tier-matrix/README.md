@@ -69,9 +69,7 @@ app/package or device HIL pass.
   discovery and explicit transfer consent on a bounded authorized execution
   path. Do not provision public stateful infrastructure or incur paid spend.
 
-**DLE authority:** `SemperSupra/oneirifact-private` owner #1, execution #27,
-public #201, portability #193, composition #166, trusted transport #191,
-long-running operations #236. This experiment is separate from the local
+**DLE authority:** access-controlled record (locator retained in private governance record; withheld from public surface). This experiment is separate from the local
 private repository's earlier synthetic `tools/rdte/tiered-delivery-contracts`
 and makes no claim to replace its oracles or source approval. Scope must be
 reconciled before any common-core integration. Publication of actual private

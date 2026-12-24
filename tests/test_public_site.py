@@ -69,7 +69,7 @@ class PublicSiteTests(unittest.TestCase):
                 self.assertEqual(tag,'img');self.assertTrue(a.get('alt'));self.assertIn(a['src'],{'images/'+n for n in expected})
             if 'href' in a:
                 self.assertEqual(tag,'a');h=a['href']
-                # Contract amendment (owner-authorized 2026-12-21, oneirifact-private#27):
+                # Contract amendment (owner-authorized 2026-12-21):
                 # the shared Workspace nav added '../morph/', '../anatomy/',
                 # '../construction/' and '../guide.html' to this page's hrefs, and
                 # the shared skip link's target is '#main' (replacing '#group-0'). The
@@ -184,7 +184,7 @@ class PublicSiteTests(unittest.TestCase):
             with self.assertRaises(ValueError):evaluate(root,m)
 
 class WorkspaceChromeTests(unittest.TestCase):
-    """UI/UX scrub invariants (oneirifact-private#27): shared workspace nav with
+    """UI/UX scrub invariants: shared workspace nav with
     aria-current, a skip link and one focus/reduced-motion guard per surface."""
     # rel path -> (link prefix, href of the current section inside the shared nav)
     NAV_PAGES = {
@@ -246,7 +246,7 @@ class WorkspaceChromeTests(unittest.TestCase):
         # The shared Workspace nav reached this surface last: its pinned evidence
         # contract forbids <link> and new hrefs, so the chrome is inlined and the
         # href allowlist in test_exact_reconstruction_review was amended in the
-        # same change (owner-authorized 2026-12-21, oneirifact-private#27).
+        # same change (owner-authorized 2026-12-21).
         rel = 'reconstruction-review/index.html'
         raw = (SITE / rel).read_text(encoding='utf-8')
         p = parse(SITE / rel)
@@ -263,7 +263,7 @@ class WorkspaceChromeTests(unittest.TestCase):
                         'skip link must be the first focusable element')
         self.assertNotIn('Project navigation', raw,
                          'the page-local nav is replaced by the shared nav')
-    # F8 (oneirifact-private#27): every surface carries at least one data-* hook.
+    # F8: every surface carries at least one data-* hook.
     # The functional panel/help hooks stay on the workbench surfaces; the static
     # surfaces carry the shared identity hook data-surface on <body>.
     DATA_SURFACES = {

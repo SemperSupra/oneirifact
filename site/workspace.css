@@ -1,4 +1,4 @@
-/* Oneirifact shared workspace chrome (UI/UX scrub, oneirifact-private#27).
+/* Oneirifact shared workspace chrome (UI/UX scrub).
    Loaded last by every workspace surface: skip link, shared workspace nav,
    one visible-focus rule and one reduced-motion guard for all surfaces. */
 .skip-link{position:absolute;left:-999px;top:.5rem;z-index:100;padding:.55rem .9rem;background:Canvas;color:CanvasText;border:2px solid currentColor;border-radius:.4rem}

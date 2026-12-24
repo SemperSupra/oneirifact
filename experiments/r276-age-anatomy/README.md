@@ -4,4 +4,4 @@ This workcell consumes the original R275 source-hashed animated GLBs. An indepen
 
 These are diagnostic source-sampled point projections, not photorealistic renderings. The internal adult-reference atlas is not age-fitted, tissue-aware, or anatomically registered; no organ sliding, mass, force, pressure, physiology, pediatric atlas or clinical validity is accepted. R275 rejects automatic adult-organ binding below 18 years.
 
-DLE: SemperSupra/oneirifact-private issues #242, #245 and #167. No private Foundry source, CPE or protected media in public CI. Keep negative controls and source pins intact.
+DLE: access-controlled record (locator retained in private governance record; withheld from public surface). No private Foundry source, CPE or protected media in public CI. Keep negative controls and source pins intact.

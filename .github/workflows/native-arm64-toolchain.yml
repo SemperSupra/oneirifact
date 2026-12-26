@@ -1,0 +1,64 @@
+name: Prepare generic Linux ARM64 toolchain
+on:
+  push:
+    branches: [ci/native-arm64-toolchain-20261227]
+    paths: [.github/workflows/native-arm64-toolchain.yml]
+  workflow_dispatch:
+
+permissions: {}
+jobs:
+  package:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - name: Verify native tools and prepare archive
+        shell: bash
+        env:
+          # Official golang:1.25.14-trixie and node:24-bookworm-slim ARM64 manifests
+          GO_DIGEST: sha256:f5dec0e3d7c346eb12d191a9e2e57bcc2c6ac740396a181bf0dc8ed1e6e715ee
+          NODE_DIGEST: sha256:d7c0d0e26a08caae4633b9be54935402065f0fa12746fbeabc4ce59a2e19c365
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          [[ "$GO_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$NODE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          go_image="docker.io/library/golang@$GO_DIGEST"
+          node_image="docker.io/library/node@$NODE_DIGEST"
+          docker pull --platform linux/arm64 "$go_image"
+          docker pull --platform linux/arm64 "$node_image"
+          mkdir bundle
+          printf '%s\n' "$go_image" "$node_image" > bundle/sources.txt
+          docker build --network=none --platform linux/arm64 -t generic-build:arm64 - <<EOF
+          FROM $node_image AS js
+          FROM $go_image
+          COPY --from=js /usr/local/bin/node /usr/local/bin/node
+          EOF
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            -e GOPROXY=off -e GOTOOLCHAIN=local generic-build:arm64 sh -ec '
+              test "$(go env GOARCH)" = arm64
+              test "$(go env CGO_ENABLED)" = 1
+              go version | grep -F "go1.25.14 linux/arm64"
+              gcc -dumpmachine
+              git --version
+              python3 -c "import sys; assert sys.version_info >= (3,12); print(sys.version)"
+              node -e "if(process.arch!==\"arm64\" || parseInt(process.versions.node)<24) process.exit(1); console.log(process.version)"
+              mkdir /tmp/probe && cd /tmp/probe
+              go mod init example.org/probe
+              printf "package probe\nfunc Ready() bool { return true }\n" > probe.go
+              printf "package probe\nimport \"testing\"\nfunc TestRuntime(t *testing.T) {}\n" > probe_test.go
+              go test -race .
+              go vet .
+              go build ./...
+            ' > bundle/versions.txt
+          docker image inspect generic-build:arm64 --format '{{.Id}}' > bundle/image-id.txt
+          docker save generic-build:arm64 | gzip -1 > bundle/toolchain.tar.gz
+          cd bundle
+          sha256sum sources.txt versions.txt image-id.txt toolchain.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: generic-linux-arm64-toolchain
+          path: bundle/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

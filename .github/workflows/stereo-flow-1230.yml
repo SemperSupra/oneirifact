@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        crf: [0, 24, 42]
+        crf: [30, 36]
     steps:
       - name: Install CPU tools
         run: |

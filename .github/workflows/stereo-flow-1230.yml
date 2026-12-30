@@ -1,0 +1,100 @@
+name: Stereo relief and compression
+on:
+  push:
+    branches: ['rdte/stereo-flow-1230-a8a9']
+    paths: ['.github/workflows/stereo-flow-1230.yml']
+permissions: {}
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        crf: [0, 24, 42]
+    steps:
+      - name: Install CPU tools
+        run: |
+          set -eu
+          if ! command -v ffmpeg; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 -m venv env
+          env/bin/pip install --only-binary=:all: numpy==2.3.5 opencv-python-headless==4.13.0.92
+      - name: Compare displacement with a constant shift
+        run: |
+          set -eu
+          env/bin/python - ${{ matrix.crf }} <<'PY'
+          """Reproducible two-view displacement test. Only image arrays reach estimate()."""
+          import cv2 as cv
+          import numpy as np
+          import subprocess as sp
+          import hashlib, sys
+          cv.setNumThreads(1)
+          cv.ocl.setUseOpenCL(False)
+          
+          def encode(rgb, crf):
+              if crf == 0:
+                  return rgb.copy()
+              h,w=rgb.shape[:2]
+              base=['ffmpeg','-loglevel','error','-threads','1']
+              packet=sp.check_output(base+['-f','rawvideo','-pix_fmt','rgb24','-s',f'{w}x{h}',
+                  '-i','-','-frames:v','1','-c:v','libx264','-threads','1','-pix_fmt','yuv420p',
+                  '-crf',str(crf),'-f','h264','-'],input=rgb.tobytes())
+              raw=sp.check_output(base+['-f','h264','-i','-','-f','rawvideo','-pix_fmt','rgb24','-'],input=packet)
+              return np.frombuffer(raw,np.uint8).reshape(rgb.shape)
+          
+          def estimate(left,right):
+              a,b=[cv.cvtColor(im,cv.COLOR_RGB2GRAY) for im in (left,right)]
+              h,w=a.shape
+              sift=cv.SIFT_create(1800,contrastThreshold=.015)
+              (pa,da),(pb,db)=[sift.detectAndCompute(im,None) for im in (a,b)]
+              seed=np.zeros(2,np.float32)
+              if da is not None and db is not None and len(db)>1:
+                  offsets=[np.subtract(pb[m.trainIdx].pt,pa[m.queryIdx].pt)
+                           for m,n in cv.BFMatcher().knnMatch(da,db,k=2) if m.distance<.75*n.distance]
+                  if len(offsets)>=6:
+                      seed=np.median(offsets,axis=0).astype(np.float32)
+              y,x=np.indices((h,w),np.float32)
+              shifted=cv.remap(b,x+seed[0],y+seed[1],cv.INTER_LINEAR,borderMode=cv.BORDER_REFLECT)
+              flow=cv.DISOpticalFlow_create(cv.DISOPTICAL_FLOW_PRESET_MEDIUM)
+              flow.setFinestScale(0)
+              return flow.calc(a,shifted,None)+seed,seed
+          
+          def scene(seed):
+              rng=np.random.default_rng(seed)
+              y,x=np.indices((384,512),np.float32)
+              u,v=(x-256)/105,(y-192)/139
+              depth=1080-84*np.exp(-.6*(u*u+v*v))-42*np.exp(-15*u*u-4*v*v)
+              depth+=12*np.cos(5*u)*np.exp(-14*(v+.23)**2)
+              if seed%2:
+                  depth+=10*np.sin(4*v+u)
+              texture=rng.normal(0,1,x.shape).astype(np.float32)
+              gray=127+65*cv.GaussianBlur(texture,(5,5),.85)+130*cv.GaussianBlur(texture,(25,25),4)
+              if seed%2:
+                  gray=127+(gray-127)*.16
+              left=np.uint8(np.clip(np.stack([gray+9,gray,gray-12],axis=2),0,255))
+              # Invert the monotone row mapping at right pixel centers.
+              right_x=x-64000/depth
+              assert np.min(np.diff(right_x,axis=1))>0
+              lookup=np.array([np.interp(row,r,row) for row,r in zip(x,right_x)],np.float32)
+              return left,cv.remap(left,lookup,y,cv.INTER_CUBIC),depth,u*u+v*v<1
+          
+          if __name__=='__main__':
+              crf=int(sys.argv[1])
+              print('versions',cv.__version__,np.__version__,sp.check_output(['ffmpeg','-version']).splitlines()[0])
+              for seed in range(20,24):
+                  l,r,z,mask=scene(seed)
+                  a,b=encode(l,crf),encode(r,crf)
+                  f,s=estimate(a,b)
+                  assert np.isfinite(f).all()
+                  print('freeze',seed,hashlib.sha256(f.tobytes()).hexdigest())
+                  if seed==20:
+                      duplicate,_=estimate(a,a)
+                      assert np.median(np.abs(duplicate[mask]))<.1
+                  for label,d in [('flow',-f[:,:,0][mask]),('constant',np.full(mask.sum(),-s[0]))]:
+                      err=np.abs(64000/np.maximum(d,.001)-z[mask])
+                      print('RESULT',crf,seed,label,'median_mm',round(float(np.median(err)),3),
+                            'within10_pct',round(float(np.mean(err<=10)*100),2))
+          PY

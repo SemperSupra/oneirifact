@@ -2,7 +2,6 @@ name: Stereo relief and compression
 on:
   push:
     branches: ['rdte/stereo-flow-1230-a8a9']
-    paths: ['.github/workflows/stereo-flow-1230.yml']
 permissions: {}
 jobs:
   compare:
@@ -94,7 +93,8 @@ jobs:
                       duplicate,_=estimate(a,a)
                       assert np.median(np.abs(duplicate[mask]))<.1
                   for label,d in [('flow',-f[:,:,0][mask]),('constant',np.full(mask.sum(),-s[0]))]:
-                      err=np.abs(64000/np.maximum(d,.001)-z[mask])
+                      valid=(d>=1)&(d<192)
+                      err=np.where(valid,np.abs(64000/np.maximum(d,1)-z[mask]),np.inf)
                       print('RESULT',crf,seed,label,'median_mm',round(float(np.median(err)),3),
-                            'within10_pct',round(float(np.mean(err<=10)*100),2))
+                            'valid_pct',round(float(np.mean(valid)*100),2),'within10_pct',round(float(np.mean(err<=10)*100),2))
           PY
